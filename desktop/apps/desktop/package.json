@@ -1,0 +1,35 @@
+{
+  "name": "souldex-desktop",
+  "version": "0.73.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "desktop": "npm run build && cargo run --locked --manifest-path src-tauri/Cargo.toml",
+    "test": "npm run build && node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "katex": "0.16.47",
+    "lucide-react": "1.93.0",
+    "parse5": "8.1.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "rehype-katex": "7.0.1",
+    "remark-gfm": "4.0.1",
+    "remark-math": "6.0.0",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "playwright": "1.66.0",
+    "rolldown": "1.5.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}

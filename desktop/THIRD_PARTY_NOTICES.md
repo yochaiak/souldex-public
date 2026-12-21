@@ -1,0 +1,11 @@
+# SOULDEX source distribution
+
+This source preview contains the author's AGPL-3.0-only Desktop and Workbench code. The numerical crate under vendor/soul-runtime is a pinned source copy of SOUL Engine under the same terms. The original PANTHEON extracts have local provenance in the application. Language runtimes, Cargo registry code, Node dependencies, wheels, fonts, operating system libraries, OCR models and optional model packs are user-supplied. The [dependency inventory](releases/dependencies.csv) records 396 Cargo entries, 174 npm entries and 22 Python requirements across [data](apps/desktop/scripts/data-requirements.txt) and [Office](apps/desktop/scripts/office-requirements.txt). The Python total counts requirements separately in each scope. The source includes executable scripts and omits compiled application bundles.
+
+The [optional guest](workers/guest/README.md) has its own [eight download pins](workers/guest/assets.json). Neither this guest nor [optional model downloads](docs/LOCAL-MODELS.md) are needed for the saved invoice example. Review their upstream terms separately. A recorded digest alone grants no redistribution rights.
+
+The Hebrew OCR option uses separately provisioned Tesseract data. Its Apache 2.0 terms, source and digest remain in the [resource notice](apps/desktop/src-tauri/resources/ocr/NOTICE) and [license](apps/desktop/src-tauri/resources/ocr/LICENSE). See the [optional local build procedure](docs/INSTALL.md#optional-hebrew-image-ocr). That feature embeds the model in the application executable. Keep the original notices with any future bundle containing the model. Building code locally does not clear redistribution of its dependencies. Before sharing a compiled edition, inventory its exact linked code, notices, modifiable source and replacement obligations. See [the source release guide](docs/RELEASE.md).
+
+## Desktop 0.73.0
+
+The Word calculator uses explicit SI duration factors in original application code. The [BIPM SI Brochure](https://www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf) is a reference for units. This source archive contains no copy of the brochure, model weights, private evaluation transcripts or third-party Word documents. The Desktop and Workbench version change adds no external package to the locked dependency set.

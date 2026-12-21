@@ -1,0 +1,108 @@
+.sdToolbar button:is(.sdCheckProgress,.sdInterrupt) {
+  flex: none;
+  margin-inline-start: auto;
+  margin-inline-end: 4px;
+  color: var(--sd-action);
+  background: var(--sd-soft);
+  font-weight: 540;
+}
+.sdToolbar button:is(.sdCheckProgress,.sdInterrupt):hover { background: #dfe6d3 }
+.sdToolbar :is(.sdCheckProgress,.sdInterrupt) + .sdSend { margin-inline-start: 0 }
+.sdProgress[data-detail=true] {
+  align-items: flex-start;
+  padding: 10px 13px;
+  background: var(--sd-wash);
+  border-radius: 13px;
+  color: var(--sd-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  max-height: min(23vh, 155px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sdProgress[data-detail=true] svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--sd-action);
+}
+.sdProgress[data-detail=true] span {
+  min-width: 0;
+  white-space: pre-line;
+  text-align: start;
+}
+@container (max-width: 430px) {
+  :is(.sdCheckProgress,.sdInterrupt) span { display: none }
+  .sdToolbar button:is(.sdCheckProgress,.sdInterrupt) { min-width: 34px }
+}
+.sdResearchNotice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--sd-action);
+  background: var(--sd-soft);
+  margin-top: 8px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 9px;
+}
+.sdResearchNotice[data-off=true] { color:var(--sd-sub); background:var(--sd-wash) }
+.sdResearchNotice svg { flex:none }
+.sdResearchNotice span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.sdResearchNotice button {
+  flex:none; font-size:inherit; padding:5px; margin-inline-start:auto;
+  color:inherit; font-weight:560; text-decoration:underline; text-underline-offset:3px;
+}
+.sdHistory .sdTitle .sdActiveDot {
+  display: inline-block; flex: none; width: 8px; height: 8px;
+  border-radius: 50%; background: #49835e; box-shadow: 0 0 0 3px #49835e19;
+}
+.sdProgress .sdReturnJob {
+  flex: 1; min-width: 0; justify-content: flex-start;
+  gap: 10px; font-size: 13px; text-align: start;
+}
+.sdReturnJob bdi, .sdReturnJob span {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sdReturnJob bdi { max-width: 38%; color: var(--sd-ink) }
+.sdReturnJob strong { margin-inline-start: auto; white-space: nowrap; color: var(--sd-action) }
+.sdProgress[data-stopping=true] {color:var(--sd-sub)}
+.sdChat .sdToolbar button.sdSend[aria-disabled=true] {opacity:.65;cursor:wait}
+.sdChat .sdToolbar button.sdSend[aria-disabled=true]:hover {background:var(--sd-action)}
+@container (max-width: 440px) {
+  .sdProgress .sdReturnJob {
+    display:grid; grid-template-columns:minmax(0,1fr) auto;
+    column-gap:8px; row-gap:2px;
+  }
+  .sdReturnJob bdi {max-width:100%;grid-column:1;grid-row:1}
+  .sdReturnJob span {grid-column:1;grid-row:2}
+  .sdReturnJob strong {grid-column:2;grid-row:1/3}
+}
+
+.sdProgress[data-native=true] {
+  align-items:flex-start; padding:9px 12px; border-radius:12px; background:var(--sd-wash);
+  color:var(--sd-ink); gap:9px;
+}
+.sdProgress[data-native=true] > svg {margin-top:3px;color:var(--sd-action)}
+.sdNativeProgressBody {flex:1;min-width:0}
+.sdNativeProgressText {line-height:1.55;overflow-wrap:anywhere;text-align:start}
+.sdNativeProgressText bdi {font-variant-numeric:tabular-nums;color:var(--sd-action)}
+.sdNativeProgressBody > .sdReturnJob {width:100%;padding:0 0 5px;min-height:30px;gap:7px}
+.sdNativeProgressBody > .sdReturnJob bdi {max-width:calc(100% - 85px);font-weight:550}
+.sdNativeProgress progress {
+  display:block; width:100%; height:6px; margin-top:7px; border:0; border-radius:4px;
+  background:#dce1d5; overflow:hidden; accent-color:var(--sd-action);
+}
+.sdNativeProgress progress::-webkit-progress-bar {background:#dce1d5;border-radius:4px}
+.sdNativeProgress progress::-webkit-progress-value {background:var(--sd-action);border-radius:4px}
+.sdNativeProgress small {display:block;margin-top:2px;color:var(--sd-sub);font-size:12px}
+@container (max-width:440px) {
+  .sdProgress[data-native=true] {padding:9px 10px;gap:7px}
+  .sdNativeProgressBody > .sdReturnJob bdi {max-width:100%}
+  .sdNativeProgressBody > .sdReturnJob strong {grid-row:1}
+}
+
+.sdAlert[data-model=true]{display:grid;gap:5px;max-height:min(30vh,180px)}
+.sdModelActions{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.sdModelActions button{font:inherit;font-weight:550;border:1px solid #e9d5be;border-radius:7px;background:#ffffff9c;padding:6px 9px;min-height:30px}
+.sdModelActions button:hover{background:white}
+.sdModelActions button[aria-label]{margin-inline-start:auto;border:0;background:transparent}

@@ -1,0 +1,44 @@
+.composer .localDraftButton{
+  flex:none;position:relative;gap:6px;min-width:34px;min-height:36px;
+  padding:7px;color:var(--green);font-size:.88rem;border-radius:7px
+}
+.localDraftButton[data-available=true]{background:var(--tint)}
+.localDraftButton[data-dirty=true]::after{
+  content:"";position:absolute;inset-inline-end:3px;inset-block-start:2px;
+  width:6px;height:6px;border-radius:50%;background:#a06522;border:1px solid var(--paper)
+}
+.localDraft{overflow-wrap:anywhere;line-height:1.5}
+.localDraft p{margin-block:11px}
+.localDraft .draftProject,.localDraft .draftStamp,.localDraft .draftActions,
+.localDraft .textLink{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.draftProject{font-weight:600;color:var(--green)}
+.draftProject bdi{min-width:0}
+.draftSlot{background:#f6f7f1;border:1px solid var(--rule);border-radius:10px;padding:16px;margin-top:18px}
+.draftSlot p:first-child{margin-top:0}
+.draftSlot p:last-child{margin-bottom:0}
+.draftStamp strong{font-weight:600}
+.draftStamp time{font-size:.9rem;color:var(--muted)}
+.draftSlot .row,.localDraft footer.row{flex-wrap:wrap}
+.draftSlot .row{justify-content:flex-end}
+.draftSlot .outline,.localDraft .outline{background:var(--paper)}
+.draftSlot .draftActions{margin-top:14px}
+.localDraft .destructive{color:#943c27}
+.localDraft .destructive:hover{color:#792711}
+.localDraft .draftWarning,.localDraft [role=alert]{color:#81401b}
+.localDraft .draftWarning{border-inline-start:3px solid #bd8046;padding-inline-start:9px}
+.localDraft footer.row{justify-content:space-between;gap:10px}
+.localDraft footer .outline{margin-inline-start:auto}
+@media(max-width:720px),(min-width:800px) and (max-width:1050px),(min-width:1150px) and (max-width:1320px){
+  .localDraftButton span{display:none}
+}
+@media(max-width:550px){
+  .workspace .composer{grid-template-columns:minmax(0,1fr) auto auto auto}
+  .workspace .composer .localDraftButton{grid-column:2;grid-row:1;min-height:32px;min-width:32px}
+  .workspace .composer .model{grid-column:3/5}
+  .workspace .composer textarea{grid-column:1/4}
+  .workspace .composer .submit{grid-column:4}
+  .localDraft .draftActions>*{width:100%;justify-content:center}
+  .draftSlot{padding:12px}
+  .draftSlot .row>*{flex-grow:1}
+  .localDraft footer.row button{width:100%;justify-content:center}
+}

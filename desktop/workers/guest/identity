@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "${0%/*}"
+exec /opt/homebrew/bin/python3 -I -B seal.py identity

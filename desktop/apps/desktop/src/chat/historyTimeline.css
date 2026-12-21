@@ -1,0 +1,13 @@
+.sdChat dialog.sdTimeline {width:min(92vw,600px);max-height:85vh;overflow:auto}
+.sdTimelineTitle {margin:0 0 12px;color:var(--sd-sub);overflow-wrap:anywhere}
+.sdTimelineSearch {box-sizing:border-box;width:100%;padding:9px 11px;margin-bottom:12px;border:1px solid var(--sd-line);border-radius:9px;background:var(--paper,#fcfbf8);color:var(--sd-ink)}
+.sdTimelineList {list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.sdTimelineRow {display:grid;gap:6px;text-align:start;width:100%;padding:11px 12px;border:1px solid var(--sd-line);border-radius:10px;background:transparent;color:var(--sd-ink)}
+.sdTimelineRow:hover {background:var(--sd-wash)}
+.sdTimelineMeta {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--sd-sub);font-size:12px}
+.sdTimelineMeta bdi {font-weight:600;color:var(--sd-action)}
+.sdTimelineMeta bdi:is([data-status=failed],[data-status=stopped],[data-status=partial]) {color:#913e2a}
+.sdTimelineObjective {overflow-wrap:anywhere;font-weight:540}
+.sdTimelineEvidence {display:flex;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--sd-sub)}
+.sdTimelineEvidence bdi {background:var(--sd-wash);border-radius:6px;padding:3px 6px;max-width:100%;overflow-wrap:anywhere}
+.sdTimelineMore {display:block;margin:12px auto 0;padding:7px 11px;border-radius:8px;color:var(--sd-action);background:var(--sd-wash)}

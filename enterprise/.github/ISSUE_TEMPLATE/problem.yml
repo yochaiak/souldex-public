@@ -1,0 +1,54 @@
+name: "Report a problem"
+description: "Show a reproducible installation, behavior or documentation problem."
+title: "[Problem] "
+body:
+  - type: markdown
+    attributes:
+      value: "**Use synthetic examples only.** Keep credentials, local paths, grants, ledgers, billing details and full receipts private. For exposure, permission bypass or unsafe verification, follow SECURITY.md instead."
+  - type: input
+    id: revision
+    attributes:
+      label: "Release and platform"
+      description: "Version or source revision, operating system, architecture and relevant tool versions. Omit account and host names."
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: "What were you trying to do?"
+      description: "Use invented file names, column headings and amounts. Describe the role and expected authorization decision without attaching grants, logs or files."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Smallest example"
+      description: "Give the steps, command, settings and any necessary synthetic data in order."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected behavior"
+      description: "What should have happened? Link the relevant instructions or contract."
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "What happened?"
+      description: "Quote the shortest safe error or describe an incorrect outcome. List retries, workarounds or first-use time if relevant."
+    validations:
+      required: true
+  - type: input
+    id: last-good
+    attributes:
+      label: "Last working revision"
+      description: "If known, include the last version that worked and what changed."
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: "Safe to share"
+      options: [{"label":"I removed private and sensitive details. This report can be public.","required":true}]

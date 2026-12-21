@@ -1,0 +1,97 @@
+# SOULDEX release history
+
+## Desktop source preview 1 · 21 December 2026
+
+Desktop and Workbench 0.73.0 are a matched pair. Source preview numbers identify packaging and documentation changes. They never change runtime compatibility. Check the [version manifest](releases/compatibility.json) and [Engine pin](releases/engine.lock) for a specific build.
+
+- Desktop can calculate a difference between two compatible quantities and cite the paragraphs in a Word document. [Try 37 seconds and 2 minutes](docs/WORD.md).
+- The root workspace now contains only the local engine crate. All three Cargo lockfiles and the dependency ledger cover the Desktop source build.
+- The source includes a [distribution matrix](docs/DISTRIBUTION.md), [license guide](RIGHTS.md) and explicit first-run routes. No installed database is automatically imported.
+
+## Earlier behavior · Desktop 0.72.0
+
+Literal retrieval can return current document fields without invoking a model. The [worked example](README.md#try-a-literal-document-lookup--0720) explains the scope of the timing.
+
+Before moving working data, follow [migration and rollback](docs/UPGRADE.md). Retain the old binary, configuration and its matching backup until you have checked recovery.
+
+## Desktop 0.73.0 local packaging preview
+
+- Select packaged journals beneath the active home and keep loose development journals in the checkout. See [upgrade limits](docs/UPGRADE.md).
+- Look up packaged resources beside the running executable. Optional tools still need verified local assets.
+- Include an optional, read-only support address. No payment is required.
+
+## Dependency preparation in this source preview
+
+The data and Office setup commands check private runtime paths and staged package trees before importing dependencies. [Run the path checks](docs/INSTALL.md#check-the-working-directory) without installing packages. The native app version and data format are unchanged.
+
+## Reviewing claims joined in a sentence
+
+In English and Hebrew, the local reviewer can now check a separate assertion after a negative qualification. A negative statement about several objects can still keep its original scope. [Run the example](docs/CLAIMS.md). This change adds no model call.
+
+## Reviewing short factual answers
+
+A one-word reply can identify a place. The local reviewer can now flag a short factual draft for verification, preserve a matching source citation or leave a requested label alone. [Try the English and Hebrew checks](docs/CLAIMS.md).
+
+## Office source previews
+
+Use stored file content and original coordinates when inspecting imported spreadsheets or presentations. [See the limits on formulas and rendering](docs/OFFICE-SOURCE.md).
+
+## Complete single-column references
+
+Check both directions between two selected local tables. Child references may repeat. Inspect every confirmed match before assigning a business meaning. [Open the two sample CSVs](examples/foreign-key/README.md).
+
+## Compare grouped payments with invoice amounts
+
+After a verified reference match, explicitly choose the keys, amounts and currency. Compare all selected records in integer minor units. Inspect the [example](examples/grouped/README.md) and its [scope](examples/grouped/boundaries.md) before using the result.
+
+## Preserve the exact result when writing a report
+
+Export the current verified comparison to an editable workbook or document. Check currency, exact amounts, full counts and detail limits. Review the [worked example](examples/grouped/EXPORT.md) and [known limits](examples/grouped/EXPORT-LIMITS.md).
+
+## Keep missing evidence in scope
+
+Qualify unsupported assertions of absence in English and Hebrew. See the [two authored cases](docs/ABSENCE.md) and the limits of this local wording check.
+
+## Handle interrupted report exports
+
+Track newly marked report exports during an interrupted write. See [Recovery limits](docs/LIFECYCLE.md) before relying on cleanup. Keep older reports and unrelated files separate.
+
+## Reopen earlier reports
+
+Keep the original proof version when resuming an unfinished report. Reuse a matching file and protect references in other conversations. See [document compatibility](docs/COMPATIBILITY.md).
+
+## Revisit a source
+
+Use an explicit citation to recheck the original wording. Confirm that a possible link between tables still holds before using it in a grouped calculation. See [quotation and table checks](docs/QUOTES.md).
+
+## Compare current text keys
+
+Check eligible directions in two small text tables from current rows after profiling each source. Existing checks remain available for other inputs. See [current text comparisons](docs/PROGRAM.md).
+
+## Save verified quotations in Word
+
+Recheck selected passages and export editable text with its source locations. Resume an interrupted write in the same conversation. See [Word export](docs/QUOTE-WORD.md).
+
+## Check quotations from slides and email
+
+Keep slide positions, line breaks and email provenance with exact quotations. See [Slides and email](docs/MESSAGE-QUOTES.md).
+
+## Save verified quotations in Excel
+
+Export up to four quotations from the preceding verified reply as text cells. Keep the original source positions and source notes with the wording. See [Excel quotations](docs/QUOTE-EXCEL.md).
+
+## Check a rational rule
+
+Use an authorized table of integer pairs to check a proposed rule. A zero denominator leaves the requested value undefined. See [Projective laws](docs/PROJECTIVE.md) for the example and limits.
+
+## Follow a rule through a conversation
+
+[Follow four recorded requests](docs/COMPOSER.md) in English and Hebrew. Compare a reused proof with a fresh check after reopening. See what happens when access changes.
+
+## Try a fraction as input
+
+[Check exact rational requests](docs/RATIONAL.md) using rules fitted to integer observations. See how a fractional input can give a value or reach a zero denominator.
+
+## Compose two exact source relationships
+
+See [the cross-source guide](docs/CROSS-SOURCE-LAWS.md).

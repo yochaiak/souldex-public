@@ -1,0 +1,224 @@
+.sdChat {
+  --sd-sub:#62685f; --sd-line:#dedfd6; --sd-wash:#edeee7; --sd-soft:#e8ecdf;
+  --sd-ink:#20231d; --sd-action:#48543b; --sd-muted:#526047;
+  --sd-content:760px; --sd-edge:clamp(20px,3.5vw,52px);
+  display:flex; min-width:0; min-height:0; height:100%; width:100%;
+  color:var(--sd-ink); background:var(--paper,#fcfbf8); font-size:15px;
+}
+.sdConversation,.sdHistory,.sdModal {min-width:0; min-height:0}
+.sdChat :is(.sdHistory,.sdConversation,.sdModal) button {line-height:1.35}
+.sdChat :is(.sdHistory,.sdConversation,.sdModal) button:disabled {cursor:default}
+.sdChat :is(.sdHistory,.sdConversation,.sdModal) button:disabled:hover:not(.sdPrimary,.sdDelete) {background:transparent}
+.sdChat button.sdPrimary {background:var(--sd-action); color:#fff; font-weight:540}
+.sdChat button.sdPrimary:hover:not(:disabled) {background:#35412b}
+.sdChat button.sdPrimary:disabled {opacity:.55}
+.sdChat .sdDangerText {color:#913e2a}
+.sdChat button.sdDelete {background:#87351f; color:#fff}
+.sdChat button.sdDelete:hover:not(:disabled) {background:#712916}
+.sdChat :is(.sdHistory,.sdConversation,.sdModal) :is(button,input,textarea) {font-family:inherit}
+.sdChat .sdPanelButton {color:var(--sd-sub)}
+.sdChat[dir=rtl] .sdPanelButton svg {transform:scaleX(-1)}
+.sdHistory {
+  width:clamp(242px,19.5vw,300px); flex:none; height:100%; overflow:auto;
+  background:var(--side,#f7f6f2); border-inline-end:1px solid var(--sd-line);
+  display:flex; flex-direction:column; padding:0 14px max(15px,env(safe-area-inset-bottom));
+}
+.sdLogoRow,.sdBar,.sdBarEnd,.sdSearch,.sdLocal,.sdByline,.sdMessageActions,.sdModalTitle,
+.sdToolbar,.sdButtons,.sdProgress,.sdAlert,.sdManage,.sdFileInfo,.sdInterrupted {display:flex; align-items:center}
+.sdLogoRow {min-height:76px; justify-content:space-between; gap:8px; padding-inline-start:7px}
+.sdLogo {font-size:29px; line-height:1.2; font-weight:410; letter-spacing:-.055em; color:#181b14}
+.sdHistory button.sdNew {padding:11px 13px; gap:12px; font-size:15px; justify-content:flex-start; border-radius:10px}
+.sdSearch {
+  background:var(--paper,#fcfbf8); border:1px solid var(--sd-line); border-radius:10px;
+  padding-inline:13px 6px; min-height:39px; gap:9px; color:var(--sd-sub); margin:11px 0 9px;
+}
+.sdSearch input {min-width:0; flex:1; padding:8px 0; color:var(--sd-ink); font:inherit; font-size:14px; border:0; outline:none; background:transparent}
+.sdSearch input::placeholder,.sdChat .sdComposer textarea::placeholder {opacity:1; color:#73776e}
+.sdSearch:focus-within {border-color:#819365; box-shadow:0 0 0 2px #879c631f}
+.sdSearch button {padding:5px}
+.sdPast {flex:1; overflow:auto; min-height:98px; margin:3px -5px 14px; padding:0 5px}
+.sdDate {font-size:12px; color:var(--sd-sub); margin:24px 9px 7px; font-weight:570}
+.sdChat[dir=ltr] .sdDate {letter-spacing:.055em; text-transform:uppercase; font-size:11px}
+.sdPast>:first-child .sdDate,.sdPast>.sdDate:first-child {margin-top:17px}
+.sdPast p {margin:3px 9px; color:var(--sd-sub); font-size:13px; max-width:22ch}
+.sdHistoryRow {display:flex; align-items:center; border-radius:9px; margin:2px 0; min-height:37px}
+.sdHistoryRow:hover,.sdHistoryRow:focus-within {background:var(--sd-wash)}
+.sdHistoryRow[data-current=true] {background:#e6eadf}
+.sdHistoryRow .sdTitle {
+  flex:1; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:2px;
+  background:transparent; padding:9px 10px; font-size:14px;
+}
+.sdTitle bdi,.sdChip bdi {display:block; min-width:0; white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.sdTitle bdi+bdi {font-size:12px; color:var(--sd-sub)}
+.sdMore {color:var(--sd-sub); padding:6px; margin-inline-end:3px}
+.sdMore:hover {background:#111a1010}
+.sdManage {flex:1; gap:2px; flex-wrap:wrap}
+.sdManage button {font-size:13px; padding:7px 6px; gap:5px}
+.sdChat[dir=rtl] .sdManage button {padding-inline:5px}
+@media(hover:hover) {
+  .sdHistoryRow:not([data-current=true],:focus-within,:hover) .sdMore {opacity:0}
+}
+.sdUtility {border-top:1px solid var(--sd-line); padding-top:10px; display:grid; gap:3px; min-width:0}
+.sdUtility>button,.sdLocal {padding:9px 10px; gap:12px; justify-content:flex-start; font-size:14px}
+.sdLocal {color:var(--sd-sub); font-size:13px; padding-block:4px 0; gap:8px}
+.sdLocal button {margin-inline-start:auto; color:inherit}
+.sdSponsor {padding-inline:10px; color:var(--sd-sub); font-size:13px; min-width:0}
+.sdSponsor summary {cursor:pointer; padding-block:8px; color:var(--sd-action)}
+.sdSponsor p {margin-bottom:6px}
+.sdSponsor textarea {
+  display:block; width:100%; min-width:0; margin-top:6px; padding:6px; overflow-wrap:anywhere;
+  border:1px solid var(--sd-line); border-radius:6px; background:var(--paper); color:var(--sd-ink);
+}
+.sdConversation {
+  flex:1; display:flex; height:100%; overflow:hidden; flex-direction:column;
+  background:var(--paper,#fcfbf8); container-type:inline-size;
+}
+.sdPreview {flex:0 0 56%; min-width:0; min-height:0; height:100%; border-inline-start:1px solid var(--sd-line)}
+.sdBar {padding:0 21px; gap:4px; min-height:65px}
+.sdBar h1 {min-width:0; font-size:16px; font-weight:550; letter-spacing:-.018em; padding-inline:8px}
+.sdBar .sdLogo {font-size:23px; padding-inline:6px}
+.sdBarEnd {margin-inline-start:auto; gap:6px}
+.sdBarEnd button {font-size:13px; gap:7px; color:#545c4e; white-space:nowrap}
+.sdBarEnd [aria-pressed=true] {color:#3d502b; background:var(--sd-soft)}
+.sdStage {flex:1; display:flex; flex-direction:column; min-height:0; overflow:hidden; position:relative}
+.sdWelcome {
+  justify-content:safe center; align-items:stretch; overflow:auto; padding-block:25px clamp(55px,16vh,180px);
+}
+.sdGreeting {display:flex; flex-direction:column; align-items:center; gap:19px; margin:0 var(--sd-edge) 31px; text-align:center}
+.sdGreeting h1 {font-weight:520; letter-spacing:-.047em; font-size:clamp(30px,3vw,41px); line-height:1.19; white-space:normal; overflow:visible}
+.sdMark {display:block; color:#60734c}
+.sdMark path {stroke-width:1.42}
+.sdFoot {padding:10px var(--sd-edge) max(24px,env(safe-area-inset-bottom)); position:relative}
+.sdWelcome .sdFoot {padding-block:0}
+.sdComposerRoot {margin:auto; max-width:var(--sd-content)}
+.sdComposer {
+  position:relative; padding:14px 13px 12px; background:#fffefa;
+  border:1px solid #d2d5c9; border-radius:20px;
+  box-shadow:0 2px 5px #28341a08,0 9px 28px -9px #303f2411; transition:border-color .18s,box-shadow .18s;
+}
+.sdComposer:focus-within {border-color:#95a085; box-shadow:0 2px 4px #28341a06,0 9px 28px -9px #303f2416,0 0 0 2px #70865310}
+.sdChat .sdComposer textarea {
+  display:block; width:100%; background:transparent; border:0; resize:none; padding:0 6px;
+  outline:none; font:inherit; line-height:1.55; font-size:16px; min-height:27px;
+  max-height:clamp(56px,28vh,236px); overflow-y:auto; overflow-wrap:anywhere; unicode-bidi:plaintext;
+}
+.sdWelcome .sdComposer textarea {min-height:51px}
+.sdToolbar {gap:5px; margin-top:13px; color:#4d5747}
+.sdToolbar button {min-height:34px; padding:7px 9px; gap:7px; font-size:13px; border-radius:10px}
+.sdToolbar button:hover {background:var(--sd-wash)}
+.sdToolbar button.sdSend {flex:none; border-radius:12px; padding:7px; height:36px; width:36px; margin-inline-start:auto}
+.sdComposer[data-drag=true] {border:1px dashed var(--sd-action)}
+.sdDrop {position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:9px; background:#f4f6edfa; color:var(--sd-action); border-radius:inherit; pointer-events:none}
+.sdAlert,.sdProgress {gap:8px; margin-bottom:10px; padding-inline:6px; font-size:13px; overflow-wrap:anywhere}
+.sdAlert {padding:6px 10px; background:#faf0e8; border:1px solid #e9d5be; border-radius:10px; color:#833a23; max-height:15vh; overflow:auto; justify-content:space-between}
+.sdProgress {color:#4f643b}
+@keyframes sdRotate {to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:no-preference) {.sdSpin {animation:sdRotate 1.5s linear infinite}}
+.sdScroller {flex:1; overflow-y:auto; min-height:0; overflow-anchor:none; outline-offset:-3px}
+.sdThread {margin:auto; padding-block:14px 15px; width:min(var(--sd-content),calc(100% - 2 * var(--sd-edge)))}
+.sdQuestion,.sdResponse {display:flex; flex-direction:column; align-items:stretch; gap:7px; margin-top:28px; min-width:0}
+.sdThread article:first-child {margin-top:0}
+.sdQuestion {align-items:flex-end; gap:5px}
+.sdBubble {
+  background:var(--sd-soft); padding:12px 17px; border-radius:18px; border-end-end-radius:6px;
+  max-width:88%; white-space:pre-wrap; unicode-bidi:plaintext; overflow-wrap:anywhere; font-size:16px; line-height:1.58;
+}
+.sdByline {gap:8px; font-weight:610; color:#414c37; font-size:12px; letter-spacing:.048em; margin-bottom:2px}
+.sdByline .sdMark {height:24px; width:24px}
+.sdByline .sdMark path {stroke-width:2.15}
+.sdConversation[data-project=true] .sdBar {border-bottom:1px solid #e6e5de}
+.sdConversation[data-project=true] .sdBar h1 {font-size:17px; font-weight:600}
+.sdConversation[data-project=true] .sdThread {padding-top:22px}
+.sdProjectRequest {font-size:15px; white-space:normal}
+.sdProjectRequest>div {white-space:pre-wrap; unicode-bidi:plaintext}
+.sdProjectRequest>div[data-folded=true] {display:-webkit-box; -webkit-line-clamp:5; -webkit-box-orient:vertical; overflow:hidden}
+.sdProjectRequest button {margin:7px -5px -5px; padding:5px; gap:4px; font-size:13px; font-weight:550; color:var(--sd-action)}
+.sdProjectRequest button:hover {background:#dce2d1}
+.sdProjectRequest button[aria-expanded=true] svg {transform:rotate(180deg)}
+.sdWorking {display:inline-flex; align-items:center; gap:6px; margin-inline-start:5px; letter-spacing:0; font-weight:450; color:var(--sd-muted)}
+.sdWorking::before {content:""; width:6px; height:6px; background:#778f54; border-radius:50%}
+.sdWorking[data-waiting=true] {color:#865924}
+.sdWorking[data-waiting=true]::before {background:#ae7536}
+.sdMessageActions {gap:2px}
+.sdMessageActions button {padding:6px; color:#697062; border-radius:7px; height:29px; width:29px}
+.sdMessageActions button:hover,.sdCopy:hover {color:#242e1b}
+.sdInterrupted {gap:6px; color:#83451d}
+.sdProject {display:flex; padding:12px 15px; width:min(100%,410px); margin-block:6px; color:var(--sd-action);
+  border:1px solid #d5dbcb; background:#f3f5ed; border-radius:12px; gap:12px}
+.sdProject span {flex:1; display:grid; gap:3px; font-weight:550}
+.sdProject small {font-weight:400}
+.sdProjectContinue {align-self:start; min-height:35px; padding:8px 13px; font-size:13px; gap:7px}
+.sdLatest {position:absolute; inset-inline:0; top:-39px; margin:auto; background:#fff; width:35px; height:35px; border:1px solid var(--sd-line); border-radius:50%; box-shadow:0 2px 8px #242f1919}
+.sdFiles {display:flex; flex-wrap:wrap; gap:6px; width:100%; max-height:min(138px,20vh); overflow:auto; padding:3px}
+.sdQuestion .sdFiles {justify-content:flex-end}
+.sdComposer .sdFiles {margin-bottom:9px}
+.sdChip {display:flex; align-items:center; min-width:0; max-width:100%; background:#f4f5ef; color:var(--sd-action); border:1px solid #dfe3d6; border-radius:10px}
+.sdChip button {min-width:0; font-size:13px; padding:8px 10px; gap:6px}
+.sdChip button+button {padding-inline:6px; flex:none}
+.sdChat dialog.sdModal {padding:21px; max-height:88vh; width:min(92vw,425px); border:1px solid var(--sd-line); border-radius:17px}
+.sdModal .sdModalTitle,.sdFileInfo {justify-content:space-between; gap:8px}
+.sdModalTitle {margin-bottom:16px}
+.sdModalTitle h2 {font-size:19px; overflow-wrap:anywhere; font-weight:570}
+.sdModalTitle button {margin-inline-end:-4px}
+.sdModal p {font-size:14px; margin-block:8px}
+.sdModal form :is(input,textarea) {font:inherit; color:inherit; border:1px solid #d2d5c9; border-radius:9px; padding:9px 11px; width:100%; background:white}
+.sdModal form textarea {resize:vertical; max-height:46vh; min-height:80px; unicode-bidi:plaintext}
+.sdButtons {gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
+.sdButtons button {padding:9px 15px; font-size:14px}
+.sdChat dialog.sdFileDialog {width:min(94vw,695px)}
+.sdFileDialog pre {white-space:pre-wrap; unicode-bidi:plaintext; max-height:57vh; padding:13px; overflow:auto; font-size:13px; background:#f3f3ee; border-radius:9px; tab-size:2}
+.sdFileInfo {margin-bottom:7px}
+.sdChat dialog.sdDrawer {margin:0; margin-inline-end:auto; width:min(91vw,312px); max-height:100%; height:100%; border:0; border-radius:0; padding:0}
+.sdDrawer .sdHistory {width:100%; height:100%; border:none}
+@container (max-width: 580px) {
+  .sdStage {--sd-edge:15px}
+  .sdBar {min-height:56px; padding-inline:8px; gap:2px}
+  .sdBar h1 {font-size:15px; padding-inline:4px}
+  .sdBarEnd {gap:1px}
+  .sdBarEnd span {display:none}
+  .sdBar button {padding:8px}
+  .sdGreeting {margin-bottom:24px; gap:14px}
+  .sdGreeting h1 {font-size:29px}
+  .sdGreeting .sdMark {width:42px; height:42px}
+  .sdBubble {max-width:94%}
+  .sdFoot {padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  .sdComposer {padding:12px 9px 9px; border-radius:16px}
+  .sdToolbar {gap:1px; margin-top:10px}
+  .sdToolbar button {padding-inline:8px}
+}
+@container (max-width: 370px) {
+  .sdStage {--sd-edge:10px}
+  .sdGreeting h1 {font-size:26px}
+  .sdBar .sdLogo {font-size:21px}
+  .sdBarEnd button {padding:7px}
+}
+@media(max-width:809px) {
+  .sdChat>.sdHistory {display:none}
+  .sdChat[data-split=true] .sdConversation {display:none}
+  .sdPreview {flex:1; border:none}
+}
+@media(max-height:545px) {
+  .sdWelcome {padding-block:12px 20px}
+  .sdGreeting {margin-bottom:16px}
+  .sdGreeting .sdMark {display:none}
+  .sdBar {min-height:46px}
+  .sdFoot {padding-bottom:8px}
+  .sdComposer .sdToolbar {margin-top:6px}
+  .sdChat .sdComposer textarea,.sdWelcome .sdComposer textarea {max-height:21vh; min-height:26px}
+  .sdStage .sdFiles {max-height:14vh}
+}
+.sdHistoryProject {display:flex; flex-direction:column; align-items:stretch; gap:5px; margin-top:9px}
+.sdHistoryProject button {font-size:14px; color:#49583a; gap:9px; justify-content:start; padding-inline:12px}
+.sdHistoryRow .sdTitle>span {min-width:0; display:flex; align-items:center; gap:7px}
+.sdTitle>span+ bdi {font-size:12px; color:var(--sd-sub)}
+.sdHistoryRow .sdTitle svg {color:#63764a}
+.sdMessageActions button[aria-pressed=true] {color:var(--sd-action); background:var(--sd-soft)}
+.sdPreferences {list-style:none; margin:14px 0 0; padding:0}
+.sdPreferences li {display:flex; align-items:center; gap:8px; padding:8px 0; border-top:1px solid var(--sd-line)}
+.sdPreferences .sdPreferenceScope {font-size:11px; color:var(--sd-muted); max-width:95px}
+.sdPreferences .sdPreferenceText {flex:1; min-width:0; justify-content:flex-start; text-align:start; font-size:14px; overflow-wrap:anywhere; white-space:pre-wrap}
+.sdPreferences li>button:last-child {color:var(--sd-action); padding:8px}
+
+.sdFactualAudit{font-size:12px;color:var(--sd-muted);margin-block:8px;max-width:100%}
+.sdFactualAudit summary{cursor:pointer;width:fit-content}
+.sdFactualAudit small{display:block;margin-block-start:5px;line-height:1.5}

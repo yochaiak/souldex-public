@@ -1,0 +1,30 @@
+#!/bin/sh
+# Local product bundle. No network, study scripts, release signing or installation.
+set -eu
+umask 077
+cd "$(dirname "$0")/.."
+/opt/homebrew/bin/python3 -IBS -c 'import shutil, sys
+if shutil.disk_usage(".").free < 22 * 1024**3:
+    sys.exit("Free at least 22 GiB before building to allow for staging and the 20 GiB reserve")'
+export CARGO_BUILD_JOBS=2
+cargo build --locked --offline --profile workbench --manifest-path crates/workbench/Cargo.toml
+(
+  cd apps/desktop
+  npm run build
+  ocr_feature=
+  if [ -f src-tauri/resources/ocr/heb.traineddata ]; then
+    ocr_feature="--features hebrew-ocr"
+  fi
+  # Optimize the broker, SOUL and the SHA-256 dependencies used by grant scans.
+  # Leave Tauri's separate sha2 version and the checked build settings alone.
+  # Avoid retaining a new incremental cache for every packaged version.
+  CARGO_INCREMENTAL=0 cargo build --locked --offline ${ocr_feature:-} --manifest-path src-tauri/Cargo.toml \
+    --config profile.dev.package.souldex-desktop.opt-level=2 \
+    --config profile.dev.package.soul-runtime.opt-level=2 \
+    --config 'profile.dev.package."sha2@0.10.9".opt-level=2' \
+    --config 'profile.dev.package."digest@0.10.7".opt-level=2' \
+    --config 'profile.dev.package."block-buffer@0.10.4".opt-level=2' \
+    --config profile.dev.debug-assertions=true \
+    --config profile.dev.overflow-checks=true
+)
+exec /opt/homebrew/bin/python3 -IBS tools/workbench_bundle.py

@@ -1,0 +1,42 @@
+# Reconnect a restored offline Enterprise workspace
+
+Use the matched, approved Enterprise 0.23.0 gateway binary and its source edition. This procedure covers a stopped, complete restore on the qualified Apple Silicon macOS path with a static identity configuration. It supports the native integrity service and the separately approved standalone worker. Set the advertised capabilities accordingly. The gateway opens a loopback listener through its existing service command.
+
+## Capture and approve current authorization
+
+Stop every writer and keep policy changes frozen through reconnection. The policy custodian takes this checkpoint from the current authoritative service after the latest approved revocation or identity change. Use the complete tenant roster from the approved operations inventory. Keep the current identity configuration and checkpoint outside all service backups. Use canonical absolute paths.
+
+    python3.11 -IBS tools/restore_preflight.py capture \
+      --binary "$binary" --binary-sha256 "$approved_gateway_sha256" \
+      --state "$authoritative_state" \
+      --identity "$identity" --identity-sha256 "$approved_identity_config_sha256" \
+      --tenant "$first_tenant" --tenant "$second_tenant" --checkpoint "$current_checkpoint"
+
+An independent approver checks that the checkpoint came from current authority, covers the complete roster and includes the approved policy history, current identity-key observation and exact gateway and config digests. Use the digest received from that approval for startup. The capture output alone identifies a file awaiting approval. Repeat the capture and approval if authoritative policy or identity changes before reconnection.
+
+## Start from the checked restore
+
+Follow the [backup and restoration procedure](../../evaluation/enterprise/OPERATIONS.md#backup-upgrade-and-rollback). Restore into a separate protected directory and verify the complete backup inventory and audit heads. Preserve the existing native gateway lock file. Keep the original backup unchanged and the staged service stopped.
+
+    python3.11 -IBS tools/serve_restored.py \
+      --binary "$binary" --state "$staged_restore" --identity "$identity" \
+      --checkpoint "$current_checkpoint" \
+      --approved-checkpoint-sha256 "$approved_checkpoint_sha256" --mode integrity --port 0
+
+For a previously approved standalone deployment, choose the explicit standalone mode and supply its independently approved worker and manifest digest.
+
+    python3.11 -IBS tools/serve_restored.py \
+      --binary "$binary" --state "$staged_restore" --identity "$identity" \
+      --checkpoint "$current_checkpoint" \
+      --approved-checkpoint-sha256 "$approved_checkpoint_sha256" --mode standalone --port 0 \
+      --runtime "$approved_worker" --trusted-manifest-sha256 "$approved_manifest_sha256"
+
+The approved worker directory belongs outside the restored service state. Use the separately approved local capsule and manifest for the matching host. The native gateway verifies that worker before listening.
+
+The launcher holds the existing gateway lock while it checks the stopped state. Native administration reads a disposable protected copy of the SQLite files, including sidecars. The launcher checks the source database files again after inspection and leaves the backup and staged files untouched until the gateway takes over. It requires disabled connector schedules and a static keyset with an active native observation. The readiness output from the native listener stays on standard output. The checkpoint check result goes to standard error.
+
+Keep administrative writes frozen through the handoff. After startup, check one allowed request and one denied request against the current policy before admitting normal work. A copied physical source can require a fresh authorized job instead of reopening an old analytical receipt.
+
+## If a restore is refused
+
+Keep the restored service stopped. Reconcile stale policy on an isolated copy through authorized operator procedures and obtain independent approval of the resulting current history. Keep the earlier backup and its approval records for audit. Handle referenced files, artifact integrity and migrations through the existing procedures. This guard covers a same-version offline recovery with an approved static identity and complete tenant roster. A live provider, scheduled connectors or changing gateway versions need a separately qualified procedure.

@@ -1,0 +1,166 @@
+.sdWritingCard {
+  width: min(100%, 460px);
+  container-type: inline-size;
+  margin-block: 5px 2px;
+}
+.sdWritingFile {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border: 1px solid #dadecf;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 2px 5px #28341a05;
+}
+.sdWritingOpen {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 8px;
+  gap: 12px;
+}
+.sdWritingIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 44px;
+  background: #e7eddf;
+  color: #4b633a;
+  border-radius: 8px;
+}
+.sdWritingIcon[data-format=pdf] {background:#f6ebe5;color:#874d37}
+.sdWritingCaption {display:grid;min-width:0;gap:4px}
+.sdWritingCaption bdi {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-weight: 570;
+}
+.sdWritingCaption small {font-size:12px;justify-self:start}
+.sdWritingCard .sdWritingShow {
+  color: var(--sd-muted);
+  gap: 6px;
+  margin-inline-end: 3px;
+  min-height: 38px;
+  min-width: 38px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.sdWritingCard button:hover:not(:disabled) {background:#f3f5ee}
+.sdWritingError {padding:7px 12px;color:#933b24;font-size:13px}
+@container (max-width:390px) {
+  .sdWritingCard .sdWritingShow span {display:none}
+}
+
+.sdWritingPane {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.sdWritingBar,.sdWritingActions,.sdWritingPick {display:flex;align-items:center}
+.sdWritingBar {
+  flex: none;
+  border-bottom: 1px solid var(--sd-line);
+  min-height: 65px;
+  padding: 8px 15px;
+  gap: 10px;
+  color: var(--sd-muted);
+  font-size: 13px;
+}
+.sdWritingName {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--sd-ink);
+  font-size: 14px;
+  font-weight: 550;
+}
+.sdWritingPick {
+  position: relative;
+  gap: 6px;
+  border-radius: 8px;
+  padding: 8px;
+  white-space: nowrap;
+  font-weight: 540;
+}
+.sdWritingPick:hover {background:var(--sd-wash)}
+.sdWritingPick:has(select:focus-visible) {outline:2px solid #74845a}
+.sdWritingPick:has(select:disabled) {opacity:.52}
+.sdWritingDrafts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.sdWritingActions {gap:4px;margin-inline-start:auto;flex:none}
+.sdWritingActions button {min-width:35px;min-height:35px;gap:7px;white-space:nowrap}
+.sdWritingSave {background:var(--sd-action);color:white;font-weight:520;padding-inline:13px}
+.sdWritingSave:hover:not(:disabled) {background:#35432b}
+.sdWritingSave bdi {display:none}
+.sdWritingScroll {
+  flex: 1;
+  min-height: 0;
+  background: #efefe9;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(12px, 4cqi, 44px);
+  outline-offset: -3px;
+}
+.sdWritingPaper {
+  max-width: 795px;
+  min-height: 100%;
+  margin: auto;
+  background: white;
+  border: 1px solid #e0e1db;
+  border-radius: 3px;
+  box-shadow: 0 1px 3px #22281b0b, 0 12px 38px -16px #27351c17;
+  padding: clamp(28px, 7cqi, 74px) clamp(20px, 7.5cqi, 80px) clamp(40px, 10cqi, 92px);
+  color: #242e28;
+  font-synthesis: weight style;
+  text-align: start;
+}
+.sdWritingPaper h1 {
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  margin: 0 0 .85em;
+  padding-bottom: .6em;
+  border-bottom: 2px solid #768659;
+  color: #243829;
+  font: bold clamp(23px, 4.8cqi, 36px)/1.23 Georgia,serif;
+  letter-spacing: -.018em;
+}
+.sdWritingPaper h1:dir(rtl) {font-family:Arial,sans-serif;letter-spacing:0}
+.sdWritingPaper .sdMarkdown {font:clamp(15px, 2.2cqi, 17px)/1.59 Arial,sans-serif;color:inherit}
+.sdWritingPaper .sdMarkdown :is(h2,h3,h4,h5,h6) {color:#344c34;font-weight:700}
+.sdWritingPaper .sdMarkdown h3 {font-size:1.28em}
+.sdWritingPaper .sdMarkdown h4 {font-size:1.11em;color:#4d633e}
+.sdWritingPaper .sdMarkdown li::marker {color:#596e46;font-weight:600}
+.sdWritingPaper .sdMarkdown blockquote {background:#f4f6ef;padding:.72em 1em;color:#35482f;border-color:#81965e}
+.sdWritingPaper .sdTable {background:white;border-radius:0;border:none}
+.sdWritingPaper .sdTable th {background:#3e563f;color:white}
+.sdWritingPaper .sdTable tbody tr:nth-child(even) {background:#f3f6f0}
+.sdWritingPaper .sdTable td,.sdWritingPaper .sdTable th {padding:7px 9px}
+.sdWritingPaper .sdTable tbody tr:last-child td {border-bottom:1px solid var(--sd-line)}
+@container (max-width:580px) {
+  .sdWritingActions .sdWritingShow span {display:none}
+}
+@container (max-width:420px) {
+  .sdWritingBar {min-height:55px;padding:7px;gap:4px}
+  .sdWritingActions {gap:1px}
+  .sdWritingPick {padding:8px 5px;gap:3px}
+  .sdWritingSave {padding-inline:9px}
+  .sdWritingSave span {display:none}
+  .sdWritingSave bdi {display:inline}
+  .sdWritingScroll {padding:9px}
+  .sdWritingPaper {padding-inline:18px}
+}

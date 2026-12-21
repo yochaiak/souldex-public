@@ -1,0 +1,115 @@
+.sdDeck,.sdWorkbook {--office-ink:#183b36; --office-green:#106b5b; display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; color:var(--office-ink); background:#eeefe9; outline-offset:-2px}
+.sdDeckNav,.sdSheetTabs,.sdSheetFormula {flex:none; display:flex; align-items:center; gap:8px; padding:6px 12px; min-height:44px; background:#fafaf7; font-size:13px; color:var(--sd-muted); border-bottom:1px solid var(--sd-line)}
+.sdDeckNav {justify-content:center}
+.sdDeckNav label {position:relative; padding:6px 10px; font-size:13px; font-weight:540; border-radius:8px}
+.sdDeckNav label:hover {background:var(--sd-wash)}
+.sdDeckNav label:focus-within {outline:2px solid var(--sd-action)}
+.sdDeckNav label select {position:absolute; inset:0; width:100%; opacity:0; cursor:pointer}
+.sdDeckNav:dir(rtl) svg {transform:scaleX(-1)}
+.sdDeckNav bdi {font-variant-numeric:tabular-nums}
+.sdDeckStage {flex:1; overflow:auto; padding:clamp(9px,3.5cqi,38px); overscroll-behavior:contain; display:flex; flex-direction:column; justify-content:safe center}
+.sdDeckPage {
+  container-type:inline-size; position:relative; width:100%; max-width:1280px; flex:none;
+  margin-inline:auto; aspect-ratio:16/9; background:#f6f8f4; font-family:Arial,sans-serif;
+  overflow:hidden; box-shadow:0 2px 6px #1f382116,0 10px 24px -13px #1f382140;
+}
+.sdDeckPage[data-cover=true] {background:var(--office-ink);color:white}
+.sdDeckRule {position:absolute; top:7.45%; inset-inline-start:6.4%; width:9.9%; height:1%; background:var(--office-green)}
+.sdDeckPage[data-cover=true] .sdDeckRule {background:#aee6c9}
+.sdDeckFolio {position:absolute; top:5.6%; inset-inline-end:6.4%; color:#516861; font-weight:700; font-size:1.46cqi}
+.sdDeckPage[data-cover=true] .sdDeckFolio {color:#aee6c9}
+.sdDeckTitle {position:absolute; top:10.4%; height:15.2%; inset-inline:6.4%; display:flex; align-items:center}
+.sdDeckTitle h2 {width:100%; font:inherit; font-weight:700; letter-spacing:0; line-height:1.14; overflow-wrap:anywhere}
+.sdDeckPage[data-cover=true] .sdDeckTitle {top:13.2%;height:73.33%}
+.sdDeckPage[data-cover=true][data-photo=true] .sdDeckTitle {inset-inline-end:51.45%}
+.sdDeckPage img {position:absolute; inset-inline:6.4%; top:26.7%; width:87.2%; height:67.3%; object-fit:contain}
+.sdDeckPage[data-cover=true] img {top:0; inset-inline-start:auto; inset-inline-end:0; width:45%; height:100%; object-fit:cover}
+.sdDeckPage[data-cover=true] img[data-fit=true] {top:6.4%; inset-inline-end:3.6%; width:41.4%; height:87.2%; object-fit:contain}
+.sdDeckPage[data-inset=true] img {top:29.33%; inset-inline-start:auto; width:32.55%; height:60.27%}
+.sdDeckBody,.sdDeckCredits {position:absolute; top:29.07%; inset-inline:6.4%}
+.sdDeckPage[data-inset=true] .sdDeckBody {inset-inline-end:42.25%}
+.sdDeckBody>div {display:flex; align-items:start; gap:.8cqi; overflow-wrap:anywhere; min-width:0; line-height:1.28}
+.sdDeckBody p {color:inherit; line-height:inherit; flex:1; margin:0; min-width:0}
+.sdDeckBody span {display:inline-block; min-width:2.2cqi; color:var(--office-green); font-weight:bold; align-self:start}
+.sdDeckChart {position:absolute; inset-inline:6.4%; top:27%; height:58%; display:flex; flex-direction:column; direction:ltr}
+.sdDeckChart>div {display:grid; grid-template-columns:30% 1fr minmax(8%,auto); align-items:center; gap:1.4cqi; flex:1; font-size:1.5cqi; line-height:1.1}
+.sdDeckChart bdi {text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sdDeckChart span {height:58%; max-height:4cqi; position:relative; background:#e5ece5}
+.sdDeckChart i {position:absolute; height:100%; background:var(--office-green)}
+.sdDeckLegend {position:absolute; top:90%; inset-inline:6.4%; font-size:1.35cqi; color:#516861; font-weight:bold; overflow-wrap:anywhere}
+.sdDeckCredits>div {height:17.75cqi; overflow-wrap:anywhere}
+.sdDeckCredits strong {display:block; min-height:6cqi; font-size:1.55cqi}
+.sdDeckCredits span {display:block; font-size:1.2cqi; direction:ltr; white-space:pre-wrap; color:var(--office-green)}
+.sdDeckText {margin:12px auto 0; font-size:13px; max-width:1280px; width:100%; color:var(--sd-sub)}
+.sdDeckText summary {cursor:pointer; width:fit-content; padding-block:6px}
+.sdDeckText p {white-space:pre-wrap; overflow-wrap:anywhere; unicode-bidi:plaintext; padding:12px; background:white; color:var(--sd-ink); border-radius:8px; font-size:15px}
+.sdDeckData {overflow:auto; margin-block:8px; background:white; border:1px solid var(--sd-line); border-radius:8px; color:var(--sd-ink)}
+.sdDeckData table {width:100%; border-collapse:collapse; text-align:start; font-variant-numeric:tabular-nums}
+.sdDeckData caption {padding:8px 12px; font-weight:600; text-align:start; overflow-wrap:anywhere}
+.sdDeckData :is(th,td) {padding:8px 12px; border-top:1px solid var(--sd-line); text-align:start; overflow-wrap:anywhere}
+.sdDeckData thead th {background:#e2e9e2; color:#4e655d}
+.sdDeckData tbody th {font-weight:500}
+.sdDeckData td {text-align:end; white-space:nowrap}
+.sdDeckData p {margin:0; border-radius:0; border-top:1px solid var(--sd-line)}
+.sdDeckIndex,.sdSheetTabs {display:flex; flex:none; align-items:center; gap:6px; overflow:auto; padding:12px; background:var(--paper); border-top:1px solid var(--sd-line); overscroll-behavior:contain}
+.sdDeckIndex button {display:grid; gap:5px; flex:none; width:132px; grid-template-columns:minmax(0,1fr); text-align:start; color:var(--sd-ink); background:#f3f4ed; border:1px solid var(--sd-line); padding:10px; font-size:13px}
+.sdDeckIndex bdi {overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.sdDeckIndex bdi:first-child {color:var(--office-green); font-size:12px; font-weight:600; text-align:match-parent}
+.sdDeckIndex button[aria-current=page],.sdSheetTabs button[aria-pressed=true] {border-color:#4f9077; background:#ddf1e6; color:var(--office-ink)}
+.sdSheetTabs {border-top:0; padding-block:8px; background:#f6f8f4}
+.sdSheetTabs button {white-space:nowrap; font-size:13px; border:1px solid transparent}
+.sdSheetFormula {gap:12px; padding-block:4px; background:white}
+.sdSheetFormula>bdi {text-align:center; min-width:48px; padding-inline-end:9px; border-right:1px solid var(--sd-line); font-weight:600}
+.sdSheetFormula i {color:var(--office-green)}
+.sdSheetFormula output {flex:1; font:13px/1.4 ui-monospace,monospace; max-height:78px; overflow:auto; color:var(--sd-ink); overflow-wrap:anywhere; white-space:pre-wrap}
+.sdSheetPage {flex:1; overflow:auto; padding:clamp(9px,2.5cqi,30px); overscroll-behavior:contain}
+.sdSheetPage h2 {font-size:20px; margin-block:6px 16px; overflow-wrap:anywhere}
+.sdSheetGrid {max-height:48vh; overflow:auto; border:1px solid var(--sd-line); border-radius:9px; background:white}
+.sdSheetGrid table {width:100%; text-align:start; border-collapse:separate; border-spacing:0; color:var(--office-ink); line-height:1.45; font-size:13px; font-variant-numeric:tabular-nums}
+.sdSheetGrid td,.sdSheetGrid th {border-inline-end:1px solid #e0e7df; border-bottom:1px solid #e0e7df; padding:0; background:white}
+.sdSheetGrid th {background:#e2e9e2; text-align:center; color:#4e655d; padding:4px 6px; font-size:11px; font-weight:500}
+.sdSheetGrid tbody th {width:32px; min-width:32px}
+.sdSheetGrid thead th {position:sticky; top:0; z-index:3}
+.sdSheetGrid :is(thead,tbody) tr>:first-child {position:sticky; inset-inline-start:0; z-index:2}
+.sdSheetGrid thead tr>:first-child {z-index:4}
+.sdSheetGrid tbody tr:nth-child(even) td {background:#f6f8f4}
+.sdSheetGrid[data-summary=true] {margin-top:16px}
+.sdSheetGrid[data-summary=true] tbody tr td {background:#def2e7; font-weight:570}
+.sdSheetGrid tbody tr:first-child td {background:var(--office-ink); color:white; font-weight:580}
+.sdSheetGrid button {width:100%; min-width:100px; max-width:44ch; display:block; min-height:34px; padding:8px 10px; font:inherit; text-align:start; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:0; background:transparent}
+.sdSheetGrid td[data-number=true] button {text-align:end; white-space:nowrap}
+.sdSheetGrid button:hover {background:#8ab69c30}
+.sdSheetGrid button[aria-pressed=true] {outline:2px solid #4ca082; outline-offset:-2px}
+.sdSheetChart {margin:16px 0 0; border-radius:9px; border:1px solid var(--sd-line); background:white; padding:15px}
+.sdSheetChart figcaption {font-weight:550; margin-bottom:14px; overflow-wrap:anywhere}
+.sdSheetChart>div {overflow:auto; padding:3px}
+.sdSheetPlot {display:grid; grid-template-columns:repeat(var(--cols),minmax(86px,1fr)); min-width:max-content}
+.sdSheetPlot button {display:grid; min-width:0; gap:7px; padding:5px 2px; grid-template-columns:minmax(0,1fr); font-size:12px; font-variant-numeric:tabular-nums}
+.sdSheetPlot button[aria-pressed=true] {background:#e5f4eb}
+.sdSheetPlot span {position:relative; height:130px; display:flex; justify-content:center; border-bottom:1px solid var(--sd-line)}
+.sdSheetPlot span::after {content:"";position:absolute;bottom:var(--zero);width:100%;height:1px;background:#74847a}
+.sdSheetPlot i {display:block;position:absolute; background:var(--office-green); width:58%; max-width:76px}
+.sdSheetPlot bdi {text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+@container (max-width:420px){
+  .sdDeckIndex {padding:8px}
+  .sdDeckIndex button {width:114px}
+  .sdSheetFormula {gap:6px}
+  .sdSheetChart {padding:10px}
+}
+
+.sdOfficeSource {display:flex; flex-direction:column; flex:1; min-height:0; min-width:0; background:var(--paper); color:var(--sd-ink)}
+.sdOfficeSourceNav {display:flex; flex:none; align-items:center; gap:12px; padding:10px 14px; border-bottom:1px solid var(--sd-line); font-size:13px}
+.sdOfficeSourceNav label {display:flex; align-items:center; gap:8px; flex:1; min-width:0}
+.sdOfficeSourceNav select {flex:1; min-width:0; max-width:100%; padding:7px; font:inherit; border:1px solid var(--sd-line); border-radius:7px; background:var(--paper); color:var(--sd-ink)}
+.sdOfficeSourceContent {flex:1; overflow:auto; padding:clamp(12px,2.5cqi,30px); overscroll-behavior:contain}
+.sdOfficeSourceNote {margin:0 0 18px; color:var(--sd-muted); font-size:13px; line-height:1.55}
+.sdOfficeSource>.sdOfficeSourceNote {padding:14px}
+.sdOfficeSourceContent h2 {font-size:20px; margin:0 0 16px; overflow-wrap:anywhere}
+.sdOfficeSourceContent h3 {font-size:15px; margin:18px 0 8px}
+.sdOfficeSourceContent pre {white-space:pre-wrap; overflow-wrap:anywhere; unicode-bidi:plaintext; font:inherit; line-height:1.6}
+.sdOfficeSourceUnavailable {color:var(--sd-muted); font-size:13px}
+.sdOfficeSourceCells {width:100%; table-layout:fixed; border-collapse:collapse; font-size:14px}
+.sdOfficeSourceCells :is(td,th) {border-bottom:1px solid var(--sd-line); padding:8px; text-align:start; vertical-align:top; white-space:pre-wrap; overflow-wrap:anywhere}
+.sdOfficeSourceCells th:first-child {width:96px; font-variant-numeric:tabular-nums}
+.sdOfficeSourceCells tbody th {font-weight:500}
+.sdOfficeSourcePaging {display:flex; align-items:center; justify-content:space-between; gap:8px; padding-block:12px; font-size:13px}

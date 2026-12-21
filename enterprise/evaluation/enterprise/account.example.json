@@ -1,0 +1,7 @@
+{
+  "operation": "account",
+  "tenant": "training",
+  "issuer": "https://identity.example.invalid",
+  "subject": "planner",
+  "enabled": true
+}

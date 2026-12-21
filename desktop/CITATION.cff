@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Cite the application version, exact revision and any experiment or dataset used."
+title: "SOULDEX — A local workspace for verified work"
+type: software
+authors:
+  - family-names: "Akoka"
+    given-names: "Yochai"
+version: "0.73.0"
+license: AGPL-3.0-only

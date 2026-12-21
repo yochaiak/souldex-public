@@ -1,0 +1,10 @@
+{
+  "desktop": "0.73.0",
+  "workbench": "0.73.0",
+  "soul-runtime": "0.1.0",
+  "build": "Desktop source preview",
+  "host": "macOS arm64",
+  "policy": "exact paired Desktop and Workbench",
+  "migration": "explicit transcript copy to new namespace only",
+  "public_distribution_authorized": true
+}

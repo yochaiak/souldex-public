@@ -1,0 +1,136 @@
+.sdChat .sdMarkdown button.sdCite, .sdSourceLink bdi, .sdWebNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 630;
+  font-variant-numeric: tabular-nums;
+  background: #e6ebdc;
+  color: #405330;
+}
+.sdChat .sdMarkdown button.sdCite {vertical-align: 2px; margin-inline: 1px; line-height: 1}
+.sdChat .sdMarkdown button.sdCite:hover {background: #d5dfc8}
+.sdSources {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--sd-sub);
+  margin: 8px 0 4px;
+}
+.sdSources > span {font-weight: 540; margin-inline-end: 3px}
+.sdSources button.sdSourceLink,.sdSources button.sdMoreSources {
+  display:inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 490;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px 4px 5px;
+  background: #fffefb;
+  border: 1px solid var(--sd-line);
+  border-radius: 9px;
+  color: var(--sd-ink);
+}
+.sdSources button.sdMoreSources {padding:6px 9px}
+.sdSourceLink span {white-space:nowrap; min-width:0; overflow:hidden; text-overflow:ellipsis; max-width:164px}
+.sdSourceLink small {font-size:11px; color:var(--sd-sub); white-space:nowrap}
+.sdSourceLink:hover, .sdMoreSources:hover {border-color:#b5c2a6!important; background:#f5f6ee!important}
+.sdReader {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  height:100%;
+  container-type:inline-size;
+  color:var(--sd-ink);
+  background:#f4f4ee;
+}
+.sdReader button {font:inherit; color:inherit; flex-shrink:0}
+.sdReaderTop,.sdReaderTools,.sdReaderSearch,.sdReaderNav,.sdReaderMeta,.sdReaderReturn {
+  display:flex;
+  align-items:center;
+}
+.sdReaderTop,.sdReaderTools,.sdReaderReturn {
+  flex:none;
+  padding:9px 18px;
+  gap:10px;
+  background:var(--paper,#fcfbf8);
+}
+.sdReaderTop {min-height:64px; font-size:14px; color:var(--sd-action)}
+.sdReaderTop > div {display:grid; gap:3px; min-width:0; flex:1}
+.sdReaderTop bdi {color:var(--sd-ink); overflow:hidden; font-size:15px; font-weight:560; white-space:nowrap; text-overflow:ellipsis}
+.sdReaderTop small {font-size:12px; color:var(--sd-sub)}
+.sdReaderTools {justify-content:space-between; padding-block:4px 13px; border-bottom:1px solid var(--sd-line)}
+.sdReaderSearch {
+  gap:7px;
+  border:1px solid var(--sd-line);
+  border-radius:10px;
+  background:#fff;
+  padding-inline:10px 5px;
+  min-width:0;
+  flex:1;
+  max-width:400px;
+  height:34px;
+  color:var(--sd-sub);
+}
+.sdReaderSearch:focus-within {outline:2px solid #82956d; outline-offset:1px}
+.sdReaderSearch input {font:inherit; font-size:13px; flex:1; min-width:0; background:transparent; color:var(--sd-ink); border:0; outline:none}
+.sdReaderNav {font-size:13px; color:var(--sd-sub); font-variant-numeric:tabular-nums; white-space:nowrap; gap:3px}
+[dir=rtl] .sdReaderNav svg {transform:scaleX(-1)}
+.sdReaderNav button:disabled {opacity:.32}
+.sdReaderNav input {width:4ch; border:0; border-radius:5px; padding:2px; font:inherit; text-align:center; color:inherit; background:#edeFE7; appearance:textfield}
+.sdReaderNav input::-webkit-inner-spin-button,.sdReaderNav input::-webkit-outer-spin-button {appearance:none}
+.sdReaderScroll {min-height:0; overflow:auto; flex:1; padding:clamp(10px,3cqi,30px); overscroll-behavior:contain}
+.sdReaderPaper {
+  max-width:790px;
+  min-height:100%;
+  margin:auto;
+  padding:clamp(16px,6.2cqi,54px);
+  padding-top:clamp(15px,3cqi,24px);
+  background:#fff;
+  border:1px solid #e2e2d8;
+  border-radius:8px;
+  box-shadow:0 3px 15px #242a2010;
+}
+.sdReaderMeta {justify-content:space-between; min-height:30px; margin-bottom:24px; color:var(--sd-sub); font-size:12px}
+.sdReaderParagraph {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  tab-size:4;
+  unicode-bidi:plaintext;
+  font-size:16px;
+  line-height:1.75;
+  margin-block:12px;
+  font-variant-numeric:tabular-nums;
+}
+.sdReaderParagraph mark {background:#eef2d3; color:inherit; box-decoration-break:clone; -webkit-box-decoration-break:clone}
+.sdReadingText {white-space:normal}
+.sdReadingText strong {display:block; font-size:1.11em; line-height:1.4; margin-bottom:5px; font-weight:600}
+.sdReadingBreak {display:block; height:1em; white-space:normal}
+.sdReadingTable {display:table; border-collapse:collapse; width:100%; table-layout:fixed; font-size:.9em}
+.sdReadingTable > span {display:table-row}
+.sdReadingTable > span > span {display:table-cell; border-bottom:1px solid var(--sd-line); padding:6px; vertical-align:top}
+.sdReadingTable > span > span:first-child {width:44%}
+.sdReadingTable > span:not(:only-child):first-child {background:#f3f4ed;font-weight:600}
+.sdReaderParagraph mark .sdReadingTable {background:#eef2d3}
+.sdReaderParagraph em {color:var(--sd-sub); font-size:14px}
+.sdReaderImage {max-height:42vh; max-width:100%; display:block; margin:0 auto 12px; border:1px solid var(--sd-line); border-radius:6px}
+.sdReaderImageNote {font-size:13px; color:var(--sd-sub); margin-block-end:20px}
+.sdReaderReturn {justify-content:center; color:var(--sd-action); font-size:13px; border-top:1px solid var(--sd-line)}
+@container (max-width: 420px) {
+  .sdReaderTools {flex-wrap:wrap; gap:5px}
+  .sdReaderTop,.sdReaderTools {padding-inline:11px}
+  .sdReaderSearch {flex-basis:100%}
+  .sdReaderSearch input {font-size:16px}
+  .sdReaderNav {margin:auto}
+  .sdReaderTools {padding-bottom:6px}
+  .sdReaderParagraph {font-size:15px}
+}
+.sdVideoDigest code { display:block; overflow-wrap:anywhere; white-space:normal; }

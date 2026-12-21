@@ -1,0 +1,50 @@
+.sdArt {
+  width:100%; min-width:0; box-sizing:border-box; margin:14px 0 10px;
+  border:1px solid var(--sd-line); border-radius:17px; background:#fffefa;
+  box-shadow:0 6px 22px -16px #25392354; container-type:inline-size;
+}
+.sdChat button.sdArtOpen {
+  display:block; position:relative; width:100%; padding:0; border-radius:16px 16px 0 0;
+  cursor:zoom-in; overflow:hidden; background:var(--sd-wash);
+}
+.sdArtOpen img {display:block; width:100%; height:auto}
+.sdArtOpen span,.sdArtDialog button {
+  display:grid; place-items:center; width:33px; height:33px; color:#fff;
+  background:rgb(11 18 10 / .63); border-radius:50%; position:absolute;
+  inset-block-start:12px; inset-inline-end:12px;
+}
+.sdArt figcaption,.sdArtActions,.sdArt .sdArtSave {display:flex; align-items:center; gap:8px}
+.sdArt figcaption {padding:13px 15px; justify-content:space-between; flex-wrap:wrap}
+.sdArtCaption {display:grid; gap:3px; min-width:0; flex:1 1 120px}
+.sdArtCaption strong {font-weight:560; line-height:1.3; color:var(--sd-ink); font-size:14px; overflow-wrap:anywhere}
+.sdArtCaption small {font-size:12px; color:var(--sd-sub); line-height:1.4}
+.sdArtActions {flex-wrap:wrap; gap:5px; max-width:100%}
+.sdArt .sdCopy {padding:8px; color:var(--sd-sub); border-radius:10px}
+.sdArt .sdArtSave {padding:8px 12px; background:var(--sd-soft); border-radius:10px;
+  font-size:13px; color:var(--sd-action); font-weight:540}
+.sdArt .sdArtSave:hover:not(:disabled),.sdArt .sdCopy:hover {background:#dce4ce}
+.sdArtError {font-size:13px; color:#8a3824; margin:6px 14px 12px}
+.sdArtDialog {
+  background:transparent; max-width:97vw; max-height:96vh; margin:auto; padding:0;
+  overflow:visible; border:0; box-shadow:0 20px 100px #15190e55;
+}
+.sdArtDialog::backdrop {background:rgb(10 13 9 / .85)}
+.sdArtDialog img {display:block; width:auto; height:auto; max-height:94vh; max-width:96vw; object-fit:contain}
+.sdArtDialog button:hover {background:rgb(11 18 10 / .84)}
+@media (hover:hover) {
+  .sdArtOpen span {opacity:0; transition:opacity .16s ease}
+  .sdArtOpen:hover span,.sdArtOpen:focus-visible span {opacity:1}
+}
+@media (prefers-reduced-motion:reduce) {.sdArtOpen span {transition:none}}
+@container (max-width:350px) {
+  .sdArt figcaption {padding:12px; gap:10px}
+  .sdArtCaption {flex-basis:100%}
+  .sdArtActions {justify-content:space-between; width:100%}
+}
+.sdPhoto .sdArtActions button {padding:6px; gap:3px; font-size:12px; color:var(--sd-action); font-weight:530}
+.sdPhoto .sdArtCaption small {overflow-wrap:anywhere}
+.sdPhoto .sdArtActions {gap:2px; margin-inline:-5px}
+@container (max-width:450px) {
+  .sdPhoto .sdArtCaption {flex-basis:100%}
+  .sdPhoto .sdArtActions {flex:1; justify-content:space-between}
+}

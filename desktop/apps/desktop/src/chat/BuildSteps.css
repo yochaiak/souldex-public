@@ -1,0 +1,184 @@
+.sdBuildCard {
+  --plan-inset: 18px;
+  --plan-accent: #586c3e;
+  --plan-wait: #89602a;
+  width: min(100%, 650px);
+  align-self: flex-start;
+  margin-block: 3px 6px;
+  background: #fffef9;
+  border: 1px solid #dcded2;
+  border-radius: 16px;
+  color: var(--sd-ink);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.sdBuildSteps summary {
+  display: block;
+  padding: 15px var(--plan-inset);
+  cursor: pointer;
+  list-style: none;
+  border-radius: 15px;
+}
+.sdBuildSteps summary::-webkit-details-marker { display: none }
+.sdBuildSteps summary:focus-visible { outline-offset: -3px }
+.sdPlanHeading, .sdStepLine, .sdStepFocus, .sdSavedVersion, .sdBuildActions, .sdBuildActions > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sdPlanHeading { font-size: 15px; font-weight: 600; letter-spacing: -.012em }
+.sdPlanHeading svg { color: var(--sd-sub) }
+.sdBuildSteps[open] .sdPlanHeading svg { transform: rotate(180deg) }
+.sdBuildSteps summary:hover .sdPlanHeading { color: var(--plan-accent) }
+.sdStepCount {
+  margin-inline-start: auto;
+  color: var(--sd-sub);
+  font-size: 13px;
+  font-weight: 450;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.sdBuildCard[data-status=checked] .sdStepCount { color: var(--plan-accent) }
+.sdStepTrack { display: flex; gap: 4px; margin-top: 12px }
+.sdStepTrack i { height: 3px; border-radius: 2px; background: #e6e7df; flex: 1 }
+.sdStepTrack i[data-state=checked] { background: var(--plan-accent) }
+.sdStepTrack i[data-state=active] { background: #abb991 }
+.sdStepTrack i[data-state=incomplete] { background: #d6bc94 }
+.sdStepFocus { flex-wrap: wrap; row-gap: 4px; margin-top: 13px }
+.sdStepFocus bdi { flex: 1 1 140px; font-weight: 550 }
+.sdStepFocus small { flex-basis: 100% }
+.sdBuildSteps ol { margin: 4px var(--plan-inset) 2px; padding: 0; list-style: none }
+.sdBuildSteps li {
+  display: grid;
+  grid-template-columns: 17px minmax(0,1fr);
+  align-items: start;
+  gap: 12px;
+  position: relative;
+  padding-bottom: 17px;
+}
+.sdBuildSteps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block: 22px 1px;
+  width: 1px;
+  background: var(--sd-line);
+}
+.sdStepMark {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  border-radius: 50%;
+  color: var(--plan-wait);
+}
+.sdBuildSteps li[data-state=checked] .sdStepMark { background: var(--plan-accent); color: white }
+.sdBuildSteps li[data-state=checked] .sdStepMark svg { stroke-width: 2.8 }
+.sdBuildSteps li[data-state=active] .sdStepMark { border: 1.5px solid var(--plan-accent) }
+.sdBuildSteps li[data-state=active] .sdStepMark::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  background: var(--plan-accent);
+  border-radius: 50%;
+}
+.sdBuildSteps li[data-state=pending] .sdStepMark { border: 1px solid #b4b9ac }
+.sdBuildSteps li[data-state=pending] { color: var(--sd-sub) }
+.sdStepLine { flex-wrap: wrap; row-gap: 4px }
+.sdStepLine bdi { min-width: 0 }
+.sdBuildSteps li:is([data-state=active],[data-state=incomplete]) bdi { font-weight: 600 }
+.sdStepStatus {
+  color: var(--plan-accent);
+  background: #edf1e4;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+.sdBuildCard[data-status=incomplete] .sdStepStatus { background: #f7eee1; color: var(--plan-wait) }
+.sdBuildSteps li p {
+  margin: 5px 0 0;
+  max-width: 62ch;
+  color: #575d51;
+  line-height: 1.55;
+  font-size: 14px;
+  text-align: start;
+}
+.sdBuildSteps small { display: block; margin-top: 4px; color: var(--sd-sub); font-size: 12px }
+.sdBuildActions {
+  border-top: 1px solid #e6e7df;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 12px var(--plan-inset);
+}
+.sdSavedVersion { color: var(--sd-sub); font-size: 13px; font-variant-numeric: tabular-nums }
+.sdBuildActions > div { flex-wrap: wrap; margin-inline-start: auto; gap: 7px }
+.sdBuildActions button { min-height: 35px; padding-inline: 13px; font-size: 13px; font-weight: 550; gap: 6px }
+.sdBuildActions .sdBuildReview { color: var(--sd-action); border: 1px solid #dadfd2 }
+.sdBuildActions .sdBuildReview:hover:not(:disabled) { background: var(--sd-wash) }
+.sdChat[dir=rtl] .sdBuildActions button svg { transform: scaleX(-1) }
+@container (max-width: 475px) {
+  .sdBuildActions:has(button + button) > div { flex: 1 0 100% }
+  .sdBuildActions:has(button + button) button { flex: 1 0 auto; min-height: 39px }
+}
+@container (max-width: 370px) {
+  .sdBuildSteps, .sdBuildActions { --plan-inset: 13px }
+  .sdBuildSteps summary { padding-block: 13px }
+  .sdPlanHeading { font-size: 14px; gap: 6px }
+  .sdStepCount { font-size: 12px }
+  .sdBuildSteps li { gap: 9px }
+  .sdBuildActions button { padding-inline: 9px }
+}
+
+/* Keep the original request out of the collapsed card. */
+.sdBuildSteps button.sdStepInspect {
+  display: flex;
+  width: calc(100% + 6px);
+  margin-inline-start: -6px;
+  margin-block: -5px;
+  padding-block: 5px;
+  padding-inline: 6px 3px;
+  border-radius: 8px;
+  outline-offset: -1px;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: start;
+  font-size: inherit;
+  color: inherit;
+}
+.sdStepInspect .sdStepLine { min-width: 0 }
+.sdStepInspect > svg { flex: none; color: var(--sd-sub) }
+.sdStepInspect[aria-expanded=true] > svg { transform: rotate(180deg) }
+.sdBuildSteps button.sdStepInspect:hover { background: var(--sd-wash) }
+.sdStepDetail {
+  margin-block: 10px 1px;
+  border-inline-start: 2px solid #d9decb;
+  padding-inline: 12px 5px;
+  font-size: 13px;
+}
+.sdStepDetail strong { color: var(--sd-sub); font-weight: 550 }
+.sdBuildSteps li .sdStepDetail p {
+  white-space: pre-wrap;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+  color: var(--sd-ink);
+}
+.sdStepFinding {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 9px;
+  gap: 6px;
+  color: var(--sd-sub);
+  font-variant-numeric: tabular-nums;
+}
+.sdStepFinding[data-checked=true] { color: var(--plan-accent) }
+.sdStepFinding svg { flex: none; margin-top: 2px }
+
+/* A jump button over the last few lines can take clicks from a project's
+   review controls. Reserve a row only when these controls and the jump exist. */
+.sdStage:has(.sdBuildActions) .sdFoot:has(.sdLatest) { padding-top: 45px }
+.sdStage:has(.sdBuildActions) .sdLatest { top: 4px }

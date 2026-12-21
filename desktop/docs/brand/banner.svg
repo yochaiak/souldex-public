@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="380" viewBox="0 0 1440 380" role="img" aria-labelledby="title desc">
+<title id="title">SOULDEX · Trace the 25-cent difference</title><desc id="desc">Invoices and payments arrive in different orders. Two match exactly and A102 differs by 25 cents.</desc>
+<rect width="1440" height="380" fill="#006859"/>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<g transform="translate(65 43) scale(1.22)"><path d="M3 16v6M12 8v20M21 12v11M30 5v26M39 15v6" stroke="#f8f6ee" stroke-width="5.6" stroke-linecap="round" fill="none"/></g>
+<text x="142" y="74" fill="#f8f6ee" font-size="21" text-anchor="start" letter-spacing="3.4" font-weight="600">INDEPENDENT OPEN SOURCE</text>
+<text x="57" y="214" fill="#f8f6ee" font-size="109" text-anchor="start" font-family="Georgia, Times New Roman, serif" letter-spacing="-3">SOULDEX</text>
+<text x="65" y="303" fill="#f8f6ee" font-size="35" text-anchor="start" >A local workspace for verified work.</text>
+<path d="M840 51V327" stroke="#f8f6ee" stroke-opacity=".3"/>
+<text x="902" y="79" fill="#f8f6ee" font-size="27" text-anchor="start" >Invoices</text><text x="1374" y="79" fill="#f8f6ee" font-size="27" text-anchor="end" >Payments</text>
+<g font-family="Menlo, Consolas, monospace"><text x="902" y="138" fill="#f8f6ee" font-size="26" text-anchor="start" >A101</text><text x="1374" y="138" fill="#f8f6ee" font-size="26" text-anchor="end" >A103</text><text x="902" y="196" fill="#f8f6ee" font-size="26" text-anchor="start" >A102</text><text x="1374" y="196" fill="#f8f6ee" font-size="26" text-anchor="end" >A101</text><text x="902" y="254" fill="#f8f6ee" font-size="26" text-anchor="start" >A103</text><text x="1374" y="254" fill="#f8f6ee" font-size="26" text-anchor="end" >A102</text></g>
+<path d="M1000 128 C1125 128 1150 186 1277 186" stroke="#b7e5c8" stroke-width="3" fill="none"/><circle cx="1000" cy="128" r="6" fill="#b7e5c8"/><circle cx="1277" cy="186" r="6" fill="#b7e5c8"/><path d="M1000 244 C1125 244 1150 128 1277 128" stroke="#b7e5c8" stroke-width="3" fill="none"/><circle cx="1000" cy="244" r="6" fill="#b7e5c8"/><circle cx="1277" cy="128" r="6" fill="#b7e5c8"/><path d="M1000 186 C1125 186 1150 244 1277 244" stroke="#ff9b72" stroke-width="5" fill="none"/><circle cx="1000" cy="186" r="6" fill="#ff9b72"/><circle cx="1277" cy="244" r="6" fill="#ff9b72"/>
+<text x="1138" y="325" fill="#ff9b72" font-size="34" text-anchor="middle" font-weight="500">A102   ·   +25¢</text>
+</g></svg>

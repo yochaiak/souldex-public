@@ -1,0 +1,62 @@
+name: "Report a reproduction"
+description: "Share agreement, disagreement or a blocked attempt with a specific result."
+title: "[Reproduction] "
+body:
+  - type: markdown
+    attributes:
+      value: "**Public report.** Use only synthetic examples. Keep credentials, local paths, chats, grants, customer files, learned profiles and full receipts private. For exposure, permission bypass or unsafe verification, follow SECURITY.md instead."
+  - type: textarea
+    id: record
+    attributes:
+      label: "Evidence being checked"
+      description: "Study or workflow ID, protocol revision, published artifact and digest or record number."
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: "Release and platform"
+      description: "Version or source revision, operating system, architecture and relevant tool versions. Omit account and host names."
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "Type of check"
+      description: "Select the closest description."
+      options: ["Replayed published inputs","Used independent implementation","Used fresh synthetic inputs","Checked an application example","Could not finish"]
+    validations:
+      required: true
+  - type: textarea
+    id: run
+    attributes:
+      label: "Inputs and procedure"
+      description: "State the exact command, synthetic inputs or public reference, observation budget, controls and any deviations."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected result"
+      description: "Cite the published score, outcome or contract. Include the denominator if applicable."
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "Observed result"
+      description: "Include errors, withheld answers, failed runs and any incomplete controls. State whether you agree or disagree."
+    validations:
+      required: true
+  - type: textarea
+    id: costs
+    attributes:
+      label: "Costs and limits"
+      description: "Time, hardware class, help needed, contacts, resource use or missing measurements. Use unknown for unmeasured values."
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: "Safe to share"
+      options: [{"label":"I removed private and sensitive details. This report can be public.","required":true}]

@@ -1,0 +1,46 @@
+{
+  "sourceProject": "PANTHEON local project checkout",
+  "sourceRevision": null,
+  "sourceRevisionReason": "The supplied local PANTHEON directory has no Git metadata.",
+  "sourceScope": "Runtime-only extracts used by private SOULDEX. No PANTHEON data or server runtime copied.",
+  "files": [
+    {
+      "source": "server/retrieval.ts",
+      "sourceSHA256": "0cdb2fd219081add3668574e6a0ce452d1ea2bf8334448a5268ea71512c62d79",
+      "ranges": [
+        {
+          "startByte": 52,
+          "endByte": 8062,
+          "sha256": "f071c1f8622789f060590cd6b865ae394db552df1bad97327ddd37da4712274c"
+        },
+        {
+          "startByte": 8491,
+          "endByte": 8646,
+          "sha256": "9033aa546138846f9d5258cfb6476d9e36b4aaf3fb5277eb971904239909a875"
+        }
+      ],
+      "localFile": "retrieval.ts",
+      "localSHA256": "1f00a1ff80e0da0be0eaf0c6aadc388e45a1bd3e36101fe87ca7073b386f839b",
+      "typeOnlyPrefixBytes": 0
+    },
+    {
+      "source": "server/verification.ts",
+      "sourceSHA256": "7cd28477f4ccb9ca01f85d516912cdeb2f6c2f5809d6186fa19e0520059659f2",
+      "ranges": [
+        {
+          "startByte": 136,
+          "endByte": 927,
+          "sha256": "f91b8bc1587c650586ab2b80797175730ed8446215b5eab9c3ad25b5b6475bc9"
+        },
+        {
+          "startByte": 1487,
+          "endByte": 2554,
+          "sha256": "facca0cab5e38d39721c3fbd458c6ccecd3a0f0607dfabfc84234ad80b95d788"
+        }
+      ],
+      "localFile": "verification.ts",
+      "localSHA256": "6c559c716e4c424380b14b3237de1e1df0c6e0a147a6a8a3adf7acf472d0fbc5",
+      "typeOnlyPrefixBytes": 183
+    }
+  ]
+}

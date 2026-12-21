@@ -1,0 +1,39 @@
+.sdWebSources {margin:8px 0 4px; min-width:0; container-type:inline-size}
+.sdWebLegend,.sdWebOpen,.sdWebVisit,.sdWebAddress,.sdWebError {display:flex; align-items:center; gap:6px}
+.sdWebLegend {color:var(--sd-sub); min-height:28px; font-size:12px; font-weight:560; margin-bottom:5px; flex-wrap:wrap}
+.sdWebLegend button {margin-inline-start:auto; padding:5px 7px; color:var(--sd-action); gap:4px; font-weight:490}
+.sdWebLegend button[aria-expanded=true] svg {transform:rotate(180deg)}
+.sdWebList {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,218px),1fr));
+  gap:7px;
+}
+.sdWebItem {
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0,1fr) auto;
+  border:1px solid var(--sd-line);
+  border-radius:12px;
+  padding:3px;
+  background:#fffefa;
+}
+.sdWebItem:focus-within,.sdWebItem:hover {border-color:#bac6ad}
+.sdWebSource {min-width:0; padding:6px; gap:8px; justify-content:start}
+.sdWebSource:hover,.sdWebItem .sdWebOpen:hover {background:#eff2e9}
+.sdWebSource span {min-width:0; display:grid; gap:2px}
+.sdWebNumber {flex:none; margin-top:1px}
+.sdWebSource span bdi {white-space:nowrap; text-overflow:ellipsis; overflow:hidden; font-size:13px; font-weight:520}
+.sdWebSource span bdi:first-child {text-align:match-parent; font-size:12px; font-weight:420; color:var(--sd-sub)}
+.sdWebItem .sdWebOpen {color:var(--sd-action); padding:8px}
+.sdWebError {grid-column:1/-1; flex-wrap:wrap; color:#87351f; font-size:12px; padding-inline:6px}
+.sdWebError .sdCopy {font-size:12px; color:var(--sd-action)}
+.sdWebHeading {padding-block:6px 16px; margin-block-end:20px; border-bottom:1px solid var(--sd-line)}
+.sdWebHeading h2 {font-size:clamp(19px,4cqi,24px); line-height:1.32; font-weight:600; overflow-wrap:anywhere}
+.sdWebAddress {gap:5px; margin-block:6px 16px; color:var(--sd-sub)}
+.sdWebAddress bdi {font-size:13px; overflow-wrap:anywhere; min-width:0; max-height:6em; overflow:auto}
+.sdWebVisit {justify-content:space-between; flex-wrap:wrap}
+.sdWebVisit time {font-size:12px; color:var(--sd-sub)}
+.sdWebVisit .sdWebOpen {font-size:13px; font-weight:530; color:var(--sd-action); background:var(--sd-soft); padding:8px 12px}
+.sdWebVisit .sdWebOpen:hover {background:#dbe3d0}
+.sdResponse .sdWebResume {align-self:start; color:var(--sd-action); background:var(--sd-soft); padding:8px 12px; font-size:13px; font-weight:540}
+.sdResponse .sdWebResume:hover:not(:disabled) {background:#dbe3d0}

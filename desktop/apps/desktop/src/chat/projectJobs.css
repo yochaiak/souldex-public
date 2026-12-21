@@ -1,0 +1,13 @@
+.sdProjectJobs{display:grid;gap:10px;padding:12px;border:1px solid var(--sd-line);border-radius:10px;min-width:0}
+.sdProjectJobs header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sdProjectJobs header strong{display:flex;align-items:center;gap:7px}
+.sdProjectJobs button{justify-self:start;border:1px solid var(--sd-line);border-radius:7px;padding:7px 10px;background:var(--sd-wash);font:inherit;font-size:13px;color:inherit;cursor:pointer}
+.sdProjectJobs button.sdPrimary{background:var(--sd-action);color:white}
+.sdProjectJobs button:disabled{opacity:.5;cursor:default}
+.sdProjectJob,.sdProjectJobReview{display:grid;gap:7px;padding:10px;border:1px solid var(--sd-line);border-radius:8px;overflow-wrap:anywhere}
+.sdProjectJobs p,.sdProjectJobs ul{margin:0;font-size:13px}
+.sdProjectJobs ul{padding-inline-start:20px}
+.sdProjectJobs small{color:var(--sd-muted);font-size:12px}
+.sdProjectJobActions{display:flex;flex-wrap:wrap;gap:7px}
+.sdProjectJobReport{display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--sd-line)}
+.sdProjectJobs code{font-size:11px;overflow-wrap:anywhere}

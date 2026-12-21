@@ -1,0 +1,11 @@
+.sdOcrTable {margin-block:14px;border:1px solid var(--sd-line);border-radius:9px;background:white;padding:12px;color:var(--sd-ink)}
+.sdOcrTable summary {cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+.sdOcrTable p {margin:10px 0;font-size:13px;color:var(--sd-sub)}
+.sdOcrTable img {display:block;width:100%;height:auto;object-fit:contain;margin:12px auto;border:1px solid var(--sd-line);border-radius:6px}
+.sdOcrGrid {max-width:100%;overflow:auto;border:1px solid var(--sd-line);border-radius:6px}
+.sdOcrGrid table {border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.sdOcrGrid :is(th,td) {padding:0;border-block-end:1px solid var(--sd-line);border-inline-end:1px solid var(--sd-line)}
+.sdOcrGrid th {min-width:30px;text-align:center;background:var(--paper);font-weight:500;padding:6px}
+.sdOcrGrid textarea {display:block;min-width:105px;width:100%;max-width:30ch;padding:8px;color:var(--sd-ink);font:inherit;background:white;border:0;outline-offset:-2px;resize:vertical}
+.sdOcrApprove {display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px}
+.sdOcrActions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}

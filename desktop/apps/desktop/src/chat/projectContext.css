@@ -1,0 +1,55 @@
+.sdChat dialog.sdTaskPicker {
+  width:min(94vw,580px);
+  max-height:88vh;
+  overflow:auto;
+  color:var(--sd-ink);
+}
+.sdTaskPicker p {color:var(--sd-sub);line-height:1.5}
+.sdTaskPicker p[role=alert] {color:#893820}
+.sdTaskPicker select,.sdTaskPicker .sdTaskSearch,.sdTaskPicker .sdTaskQuestion textarea {
+  background:#fffefa;
+  color:inherit;
+  border:1px solid var(--sd-line);
+  border-radius:10px;
+  width:100%;
+  font:inherit;
+  padding:10px 12px;
+  margin-top:9px;
+}
+.sdTaskPicker .sdTaskSearch {display:flex;gap:9px;align-items:center;color:var(--sd-sub)}
+.sdTaskPicker .sdTaskSearch:focus-within {border-color:var(--sd-action)}
+.sdTaskPicker .sdTaskSearch input {min-width:0;flex:1;font:inherit;outline:none;border:none;background:none;color:var(--sd-ink)}
+.sdTaskPicker .sdTaskRows {max-height:44vh;overflow:auto;margin-top:10px}
+.sdTaskPicker .sdTaskRows button {
+  width:100%;justify-content:flex-start;gap:11px;text-align:start;padding:11px 10px
+}
+.sdTaskPicker .sdTaskRows button:hover {background:var(--sd-soft)}
+.sdTaskPicker .sdTaskRows button svg {flex:none;color:var(--sd-muted)}
+.sdTaskPicker .sdTaskRows span {min-width:0;display:grid;gap:4px}
+.sdTaskPicker .sdTaskRows bdi,.sdTaskPicker .sdTaskRows small {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.sdTaskPicker .sdTaskRows small {color:var(--sd-sub);font-size:12px}
+.sdTaskPicker .sdTaskBack {margin:10px 0;gap:7px;color:var(--sd-muted)}
+.sdChat[dir=rtl] .sdTaskPicker .sdTaskBack svg {transform:scaleX(-1)}
+.sdTaskPicker .sdReceipt {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:14px}
+.sdTaskPicker .sdReceipt pre {
+  white-space:pre-wrap;unicode-bidi:plaintext;overflow-wrap:anywhere;
+  background:var(--sd-wash);padding:13px;border-radius:10px;overflow:auto;
+  max-height:29vh;margin:0;font-size:13px;line-height:1.55
+}
+.sdTaskPicker .sdReceipt label {display:flex;align-items:flex-start;gap:8px}
+.sdTaskPicker .sdReceipt input {accent-color:var(--sd-action);flex:none}
+.sdTaskPicker .sdReceipt .sdTaskQuestion {display:block}
+.sdTaskPicker .sdTaskQuestion textarea {resize:vertical;max-height:22vh;unicode-bidi:plaintext}
+.sdTaskPicker .sdReceipt p {margin:0;font-size:13px}
+.sdTaskPicker .sdReceipt .sdPrimary {justify-self:end;padding:10px 16px;gap:8px}
+.sdTaskPicker .sdReceipt summary {cursor:pointer;color:var(--sd-action);font-weight:550}
+.sdTaskPicker .sdReceipt details[open] summary {margin-bottom:8px}
+.sdTaskPicker .sdReceipt p bdi {overflow-wrap:anywhere;user-select:text}
+.sdTaskPicker .sdTaskActions {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sdTaskPicker .sdTaskActions:empty {display:none}
+.sdTaskPicker .sdTaskActions button {font-size:14px;padding:8px 12px;border:1px solid var(--sd-line)}
+.sdTaskPicker .sdTaskActions button:not(.sdPrimary,.sdDelete,.sdDangerText) {color:var(--sd-action)}
+.sdTaskPicker .sdApproval {padding:14px;border:1px solid var(--sd-line);border-radius:10px;display:grid;gap:10px;min-width:0}
+.sdTaskPicker .sdApproval .sdTaskActions {justify-content:flex-end}

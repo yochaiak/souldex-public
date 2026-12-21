@@ -1,0 +1,25 @@
+[package]
+license = "AGPL-3.0-only"
+name="souldex-workbench"
+edition="2021"
+version="0.73.0"
+publish=false
+[dependencies]
+icu_normalizer={version="=2.4.0",default-features=false,features=["compiled_data"]}
+serde={version="1",features=["derive"]}
+serde_json="1"
+rusqlite={version="0.37",features=["bundled"]}
+anyhow="1"
+libc="0.2"
+tempfile="3"
+souldex={path="../engine"}
+
+[workspace]
+resolver="2"
+
+# Locally packaged engine. Keep assertions and checked arithmetic enabled.
+[profile.workbench]
+inherits = "release"
+opt-level = 2
+debug-assertions = true
+overflow-checks = true

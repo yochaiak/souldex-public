@@ -1,0 +1,33 @@
+.sdBackground .sdWatchHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sdBackground .sdWatchHead strong{margin:0;margin-inline-end:auto}
+.sdWatchHead [role=status]{color:var(--sd-muted);font-size:13px}
+.sdWatchJob,.sdWatchAdd{display:grid;gap:5px;min-width:0;margin-block-start:12px}
+.sdWatchJob{padding-block-start:10px;border-top:1px solid var(--sd-line)}
+.sdWatchJob bdi{font-weight:550}
+.sdWatchJob .sdLibraryRow{margin-block:3px 0}
+.sdWatchJob .sdLibraryRow span{font-size:13px;font-weight:550}
+.sdWatchAdd{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.sdWatchAdd label{display:grid;gap:5px;min-width:0;font-size:13px}
+.sdWatchAdd button{grid-column:1/-1;justify-self:start}
+.sdBackground [role=alert]{color:#913e2a}
+@media(max-width:480px){.sdWatchAdd{grid-template-columns:minmax(0,1fr)}}
+.sdWatchHistory{font-size:13px;min-width:0;max-width:100%;margin-block:4px}
+.sdWatchHistory summary{cursor:pointer;font-weight:550;padding-block:5px}
+.sdWatchHistory small,.sdWatchHistory label,.sdWatchHistory code{display:block;margin-block:6px;overflow-wrap:anywhere}
+.sdWatchScroll{width:100%;overflow:auto}
+.sdWatchScroll table{min-width:100%;width:max-content;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+.sdWatchScroll :is(th,td){padding:7px;border-bottom:1px solid var(--sd-line);text-align:end}
+.sdWatchScroll th:first-child{text-align:start}
+.sdWatchScroll td{text-align:right}
+.sdWatchScroll:not(.sdQuality) tbody tr:last-child{font-weight:600;background:var(--sd-wash)}
+.sdQualityChoice{grid-column:1/-1;display:grid;gap:5px}
+.sdWatchAdd .sdQualityChoice label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.sdQualityChoice input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:var(--sd-ink)}
+.sdQuality th:first-child{max-width:180px;overflow-wrap:anywhere}
+.sdWatchRows{margin-block:10px 4px;font-weight:550;font-variant-numeric:tabular-nums}
+.sdCalculationChoice{grid-column:1/-1;display:grid;min-width:0;gap:6px}
+.sdCalculationChoice select{min-width:0;max-width:100%;text-overflow:ellipsis}
+.sdWatchScope{display:grid;gap:3px;font-size:13px;background:var(--sd-wash);border-radius:8px;padding:10px;overflow-wrap:anywhere;min-width:0}
+.sdWatchScope>div[dir=ltr]{text-align:match-parent;white-space:pre-wrap}
+.sdWatchJob{grid-template-columns:minmax(0,1fr)}
+.sdWatchJob>bdi{overflow-wrap:anywhere;max-height:100px;overflow:auto}

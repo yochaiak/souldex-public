@@ -1,0 +1,62 @@
+.recallPanel{min-width:0}
+.recallChanged{padding:10px 13px;border-radius:8px;margin-top:12px;background:#f7efdd;color:#724511;font-size:.92rem}
+.recallChanged p{color:inherit}
+.recallPanel>p,.recallPanel .recallHeader,.recallPanel .recallMessage{
+  display:flex;align-items:flex-start;gap:9px
+}
+.recallPanel .recallHeader{align-items:center;flex-wrap:wrap;color:var(--green)}
+.recallPanel .recallHeader code{
+  margin-inline-start:auto;background:var(--tint);padding:3px 6px;
+  border-radius:5px;font:12px ui-monospace,Menlo,monospace;unicode-bidi:isolate
+}
+.recallPanel .diff{margin-block:12px 0}
+.recallPanel .diff summary{gap:7px;padding-inline:10px;font-size:.92rem}
+.recallPanel .diff pre{max-height:clamp(150px,32vh,345px);direction:ltr;text-align:left;unicode-bidi:isolate}
+.recallPanel .recallOrigin{font-size:.9rem;display:flex;flex-wrap:wrap;align-items:baseline;gap:7px 16px;margin-block:11px 16px}
+.recallPanel .recallOrigin .textLink{gap:5px}
+.recallPanel .recallOrigin summary{cursor:pointer;color:var(--muted)}
+.recallPanel .recallOrigin details[open]{width:100%}
+.recallPanel dl{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;margin-top:10px;
+  padding:12px;background:var(--side);border:1px solid var(--rule);border-radius:var(--radius)
+}
+.recallPanel dt{color:var(--muted);font-size:.86rem}
+.recallPanel dd{font:12px/1.5 ui-monospace,Menlo,monospace;unicode-bidi:isolate;text-align:left}
+.recallPanel .recallHint{font-size:.92rem;border-top:1px solid var(--rule);padding-top:14px}
+.recallPanel .recallHint svg{margin-top:2px;color:var(--leaf)}
+.recallPanel .recallMessage{gap:12px;padding-block:4px}
+.recallPanel .recallMessage div{min-width:0}
+.recallPanel .recallMessage svg{color:var(--muted)}
+.recallPanel .recallMessage p{margin-block:8px;font-size:.95rem}
+.recallPanel .recallMessage bdi{font-size:.88rem;color:var(--green)}
+.recallPanel [role=alert]{color:#913c27}
+[dir=rtl] .recallPanel .textLink svg{transform:scaleX(-1)}
+@media(max-width:480px){
+  dialog.recallDialog{scroll-padding-bottom:70px}
+  .recallDialog .shell{padding:12px 13px 0}
+  .recallDialog .shell>header{margin-bottom:12px}
+  .recallPanel .recallChanged{padding:8px 10px;margin-top:9px}
+  .recallPanel .recallOrigin{margin-block:7px 10px}
+  .recallPanel .recallHint{padding-top:10px}
+  .recallPanel dl{grid-template-columns:1fr;gap:4px}
+  .recallPanel dt:not(:first-child){margin-top:4px}
+  .recallPanel .diff pre{font-size:12px}
+  .recallPanel footer.row{
+    position:sticky;bottom:0;z-index:1;flex-wrap:nowrap;gap:6px;
+    margin-top:10px;padding-block:10px;background:var(--paper);border-top:1px solid var(--rule)
+  }
+  .recallPanel footer.row button{width:auto;min-width:0;font-size:.9rem;padding:9px 8px}
+  .recallPanel footer.row .primary{flex:1}
+}
+dialog.approveReplay{width:min(94vw,680px);scroll-padding-bottom:82px}
+.approveReplay .shell{padding-block-end:0}
+.approveReplay .diff pre{max-height:clamp(120px,24vh,240px)}
+.approveReplay .shell>footer{
+  position:sticky;bottom:0;z-index:1;padding-block:14px;margin-top:15px;background:var(--paper);
+  border-top:1px solid var(--rule)
+}
+@media(max-width:480px){
+  .approveReplay .shell{padding:14px 13px 0}
+  .approveReplay .shell>footer{flex-wrap:nowrap;gap:8px;padding-block:10px;justify-content:space-between}
+  .approveReplay .shell>footer button{font-size:.9rem;padding:8px 10px}
+}

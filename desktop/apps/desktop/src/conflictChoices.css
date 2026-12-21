@@ -1,0 +1,79 @@
+dialog.recallDialog:has(.conflictChoices){width:min(94vw,980px);scroll-padding-block-end:76px}
+.conflictChoices{min-width:0;overflow-wrap:anywhere}
+.conflictChoices h3{display:flex;align-items:center;gap:8px}
+.conflictChoices h3 svg{color:var(--amber)}
+.conflictChoices>p{margin-block-start:6px;line-height:1.45}
+.conflictChoices .choicePartial{color:var(--muted);font-weight:520;font-size:.94rem}
+.conflictChoices .choiceSelect{
+  margin:15px 0 9px;padding:0;min-width:0;border:none;display:grid;align-items:end;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px
+}
+.conflictChoices .choiceSelect label{display:grid;gap:5px;font-size:.92rem;font-weight:560;min-width:0}
+.conflictChoices .choiceSelect :is(input,select){
+  width:100%;min-width:0;min-height:38px;border-radius:8px;border:1px solid var(--rule);
+  padding:6px 9px;background:var(--paper);color:inherit;font:inherit;font-variant-numeric:tabular-nums
+}
+.conflictChoices .choiceSelect button{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px}
+.conflictChoices .choiceSelect button.primary{color:var(--paper);background:var(--green)}
+.conflictChoices .choiceSelect button.primary:disabled{
+  opacity:1;background:var(--side);border:1px solid var(--rule);color:var(--muted)
+}
+.returnToRequest{margin-bottom:14px}
+.conflictChoices .pairError{color:var(--amber)}
+@media(max-width:580px){
+  .conflictChoices .choiceSelect{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .conflictChoices .choiceSelect :is(input,select){padding-inline:5px}
+  .conflictChoices .choiceSelect button{grid-column:1/-1}
+}
+@media(max-width:380px){.conflictChoices .choiceSelect{grid-template-columns:minmax(0,1fr)}}
+.conflictChoices .choiceGrid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  gap:12px;margin-top:15px;
+}
+.conflictChoices .conflictChoice{
+  display:flex;flex-direction:column;align-items:stretch;gap:10px;
+  min-width:0;padding:13px 13px 9px;border:1px solid var(--rule);
+  border-radius:11px;background:var(--side);
+}
+.conflictChoices .choiceSource summary{
+  display:flex;align-items:center;gap:7px;list-style:none;cursor:pointer;color:var(--green);
+  font-size:max(14px,.92rem);font-weight:590;
+}
+.conflictChoices .choiceSource summary::-webkit-details-marker{display:none}
+.conflictChoices .choiceSource summary span{flex:none}
+.conflictChoices .choiceSource summary:hover span{text-decoration:underline;text-underline-offset:3px}
+.conflictChoices .choiceSource details[open] svg{transform:rotate(180deg)}
+.conflictChoices .choiceDigest{
+  min-width:0;margin-inline-start:auto;padding:2px 6px;border-radius:5px;
+  background:var(--tint);font:13px/1.45 ui-monospace,Menlo,monospace;unicode-bidi:isolate;
+}
+.conflictChoices .choiceSource dl{
+  grid-template-columns:minmax(0,1fr);gap:3px;padding:8px 10px;background:var(--paper);
+}
+.conflictChoices .choiceSource dt{font-size:14px}
+.conflictChoices .choiceSource dt:not(:first-child){margin-top:6px}
+.conflictChoices .choiceTitle{
+  margin-block:10px 3px;font-size:1.03rem;font-weight:600;color:inherit;
+  letter-spacing:normal;text-transform:none;line-height:1.35;
+}
+.conflictChoices .choiceFlags{font-size:max(14px,.91rem);line-height:1.4;color:var(--muted)}
+.conflictChoices .conflictChoice .diff{margin:0;min-width:0;background:var(--paper)}
+.conflictChoices .diff summary bdi{min-width:0;flex:1}
+.conflictChoices .diff summary .stats{white-space:nowrap}
+.conflictChoices .conflictChoice .diff pre{max-height:clamp(145px,32vh,340px);font-size:13px}
+.conflictChoices .conflictChoice .diff pre span{padding-inline:calc(8px + 2ch) 8px}
+.conflictChoices .conflictChoice .textLink{
+  align-self:flex-start;margin-top:auto;min-height:34px;font-size:max(14px,.93rem);gap:5px;
+}
+@supports(grid-template-rows:subgrid){
+  .conflictChoices .conflictChoice{
+    display:grid;grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-items:start;
+  }
+  .conflictChoices .conflictChoice .textLink{justify-self:start}
+}
+@media(max-width:480px){
+  .conflictChoices .conflictChoice{padding:10px 9px 6px}
+  .conflictChoices .conflictChoice .diff summary{padding:8px;font-size:14px}
+  .conflictChoices .conflictChoice .diff pre{max-height:185px}
+}
+.recallMessage .inspectConflict{display:flex;gap:8px;margin-top:14px;max-width:100%;color:var(--green)}

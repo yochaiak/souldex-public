@@ -1,0 +1,70 @@
+import { Channel, invoke } from '@tauri-apps/api/core'
+import type { CallUsage, Files, Version } from './kinds'
+import type { Turn } from './pantheon'
+
+export const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
+export type StepTrace={action:string,target:string,ok:boolean,expectedText?:string,startedAt?:number,observedAt?:number,lastReplyAt?:number,missed?:{begin:number,end:number}}
+export type Frame={id:string,ok:boolean,image:string,width:number,height:number,title:string,text:string,controls:string[],
+  assertions?:number,trace?:StepTrace[],
+  scriptAssets?:{path:string,loaded:boolean}[],styleAssets?:{path:string,loaded:boolean}[],
+  blank:boolean, textEntry?:boolean, errors:string[], styleLoaded:boolean, scriptLoaded:boolean, inspection?:{clicked:string,changed:boolean,form?:import('./artifacts').FormReceipt}}
+export async function browserTool(request:Record<string,unknown>):Promise<Frame>{
+  const frame=await invoke<Frame>('browser_tool',{message:{...request,id:uid()}})
+  if(!frame?.ok) throw Error('preview_failed')
+  return frame
+}
+export type Result={localOnly?:boolean,type:string,text:string,models?:string[],error?:string,inputTokens:number,outputTokens:number,truncated:boolean,
+  firstMs?:number|null,elapsedMs?:number|null}
+function model(message:object, receive:(text:string)=>void=()=>{}){
+  const events=new Channel<string>()
+  events.onmessage=receive
+  return invoke<Result>('infer',{message,events})
+}
+export async function modelLease(id:string,name?:string):Promise<CallUsage[]>{
+  const channel=new Channel<string>()
+  channel.onmessage=()=>{}
+  const r=await invoke<{type:string,calls?:CallUsage[]}>('infer',{message:name?
+    {op:'lend',id,model:name}:{op:'release',id},events:channel})
+  if(r.type!==(name?'leased':'released'))throw Error('runtime_inference')
+  return (r.calls??[]).map(row=>({...row,purpose:'application'}))
+}
+export async function models(policy?:(locked:boolean)=>void,checked?:(known:boolean)=>void){
+  const result=await model({id:uid(),op:'models'})
+  policy?.(result.localOnly===true)
+  checked?.(!result.error&&Array.isArray(result.models))
+  return result.models??[]
+}
+export type Purpose='data_terms'|'data_plan'|'data_step'|'data_conclude'|'data_select'|'data_review'|'public_terms'|'library_terms'|'library_answer'|'orchestrate'|'illustration'|'chat'|'writing'|'route'|'build'|'repair'|'style'|'logic'|'project_plan'|'project_probe'|'project_edit'|'project_roadmap'|'project_manifest'|'project_blueprint'|'project_file'|'project_dependencies'|'project_patch'|'project_css'|'project_extend'|'project_replan'|'application'
+export async function infer(name:string,purpose:Purpose,messages:Turn[],signal:AbortSignal,delta?:(text:string)=>void,
+  onResult?:(value:Result)=>void,chatBudget?:'compact'|'recover',dataRecovery=false){
+  signal.throwIfAborted()
+  const id=uid()
+  const cancel=()=>void model({op:'stop',id}).catch(()=>{})
+  signal.addEventListener('abort',cancel,{once:true})
+  let finished=false
+  try{
+    const hint=dataRecovery&&purpose.startsWith('data_')?{dataRecovery:true}:purpose==='chat'&&chatBudget?{chatBudget}:{}
+    const value=await model({id,op:'generate',model:name,purpose,messages,...hint},s=>{
+      if(!signal.aborted && !finished) delta?.(s)
+    })
+    // Preserve returned counters even if a stop arrived during the request.
+    onResult?.(value)
+    signal.throwIfAborted()
+    if(value.type!=='done') throw Error(value.error||'inference_failed')
+    if(!value.text.trim()) throw Error('empty_model_output')
+    return value
+  } finally {
+    finished=true
+    signal.removeEventListener('abort',cancel)
+  }
+}
+export const studio=<T>(message:object)=>invoke<T>('studio',{message})
+export const verifyFiles=async (version:Version,owner:string)=>
+  (await studio<{matches:boolean}>({op:'verify',id:version.owner??owner,version:version.id,files:version.files})).matches
+export async function digest(files:Files){
+  const source=JSON.stringify(Object.keys(files).sort().map(key=>[key,files[key]]))
+  if(!crypto.subtle) return studio<string>({op:'digest',source})
+  const bytes=new TextEncoder().encode(source)
+  const hash=await crypto.subtle.digest('SHA-256',bytes)
+  return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('')
+}

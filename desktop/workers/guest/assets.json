@@ -1,0 +1,34 @@
+{
+  "node-v22.19.0-linux-arm64.tar.xz": [
+    "https://nodejs.org/dist/v22.19.0/node-v22.19.0-linux-arm64.tar.xz",
+    "0b2d9f564b6594222a62c82e1df2efe119dd4a4aff29644f4dd325bf360b6bcc"
+  ],
+  "libc6.deb": [
+    "https://deb.debian.org/debian/pool/main/g/glibc/libc6_2.36-9+deb12u14_arm64.deb",
+    "01f4330719fd4f65580e16ea5a0527f372fca750e8f588d26deaf09f2d3b1cf4"
+  ],
+  "libgcc-s1.deb": [
+    "https://deb.debian.org/debian/pool/main/g/gcc-12/libgcc-s1_12.2.0-14+deb12u1_arm64.deb",
+    "576926b283613db80168ddf76380a3bd877602778cf0d226caa7bfbfa71eacf3"
+  ],
+  "libstdc++6.deb": [
+    "https://deb.debian.org/debian/pool/main/g/gcc-12/libstdc++6_12.2.0-14+deb12u1_arm64.deb",
+    "26e138c677a985775331373828a6c286c551ff397cb735d00e2383cb273d1cb2"
+  ],
+  "tsx.tgz": [
+    "https://registry.npmjs.org/tsx/-/tsx-4.23.16.tgz",
+    "sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA=="
+  ],
+  "esbuild.tgz": [
+    "https://registry.npmjs.org/esbuild/-/esbuild-0.28.2.tgz",
+    "sha512-HKVLS8dvII+xoKW9kmqxbRKrnWEXfJJr/FZhhJmiqIB0e053QNYFqOBouTMO/k5sID4MvCiUCvv8b9M4h32wIA=="
+  ],
+  "linux-arm64.tgz": [
+    "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.28.2.tgz",
+    "sha512-pW4AC0P3it8c7do9MVM4p51FzHzdM/TZrerurgRcHJ2WTa1VQ1CIq18xncfpBJw4ojkiZZrKW2yIBWBP92j6Ug=="
+  ],
+  "kernel-virt.apk": [
+    "https://dl-cdn.alpinelinux.org/alpine/v3.22/main/aarch64/linux-virt-6.12.122-r0.apk",
+    "2ecbf8a7f16832efa51e916b9bce0be6469be0b59df52228b2acefb55f42420d"
+  ]
+}

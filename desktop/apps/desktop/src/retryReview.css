@@ -1,0 +1,62 @@
+.retryReview{
+  margin-block:14px;border-radius:var(--radius);border:1px solid var(--rule);
+  font-size:max(14px,.93rem);line-height:1.45;overflow-wrap:anywhere;
+}
+.retryPrevious{
+  padding:11px 13px;background:var(--side);border-radius:inherit;
+  border-end-start-radius:0;border-end-end-radius:0;border-bottom:1px solid var(--rule);
+}
+.retryPrevious>div{display:flex;align-items:center;gap:7px;color:var(--muted)}
+.retryPrevious strong{display:block;margin-top:5px;font-weight:600}
+.retryPrevious p,.retryReview .retryApproval{line-height:1.4}
+.retryPrevious p{margin-top:2px}
+.retryCurrent{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;
+  padding:11px 13px 0;
+}
+.retryCurrent>div{display:grid;gap:1px;color:var(--muted)}
+.retryCurrent output{font-weight:600;color:#20251f}
+.retryCurrent button.outline{
+  max-width:100%;min-height:36px;font-size:inherit;color:var(--green);gap:7px;padding:7px 10px;
+}
+.retryCurrent button[aria-busy=true]{opacity:1;cursor:progress}
+.retryReview .memoryAdvisory{margin:10px 10px 0}
+.retryReview .retryApproval{padding:9px 13px 12px}
+dialog:has(.retryReview,.rulesCopy){width:min(92vw,650px);scroll-padding-block:72px 86px}
+dialog:has(.retryReview,.rulesCopy) .shell{padding-block:0}
+dialog:has(.retryReview,.rulesCopy) .shell>header,dialog:has(.retryReview,.rulesCopy) .shell>footer{
+  position:sticky;z-index:1;background:var(--paper);padding-block:13px;
+}
+dialog:has(.retryReview,.rulesCopy) .shell>header{top:0;border-bottom:1px solid var(--rule);margin-bottom:10px}
+dialog:has(.retryReview,.rulesCopy) .shell>footer{bottom:0;border-top:1px solid var(--rule);margin-top:12px}
+@media (min-width:690px){
+  .retryReview{display:grid;grid-template-columns:1.15fr 1fr}
+  .retryPrevious{border-radius:0;border-bottom:none;border-inline-end:1px solid var(--rule)}
+  .retryCurrent{padding-block:9px}
+  .retryReview .memoryAdvisory,.retryApproval{grid-column:1/-1}
+  .retryReview .memoryAdvisory{margin-block-start:5px}
+  .retryReview{overflow:hidden}
+}
+@media (max-width:550px),(max-height:820px){
+  dialog:has(.retryReview,.rulesCopy) .shell{padding:0 15px}
+  dialog:has(.retryReview,.rulesCopy) .shell>footer button{padding:8px 10px}
+}
+@media (max-width:500px){
+  .retryCurrent>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 7px;width:100%}
+  .retryCurrent button.outline{width:100%}
+  .retryPrevious,.retryReview .retryApproval{padding-inline:10px}
+  .retryCurrent{padding-inline:10px}
+  .retryReview .memoryAdvisory{margin-inline:7px}
+}
+
+.rulesCopy{display:grid;gap:6px;justify-items:start;padding-block:12px;border-top:1px solid var(--rule);margin-top:12px}
+.rulesCopy .outline{max-width:100%;padding:8px 11px;gap:7px;color:var(--green);font-weight:550}
+.rulesCopy p{font-size:.9rem;line-height:1.5;color:var(--muted)}
+.rulesCopy p.fileError{color:var(--amber)}
+
+@media (min-width:690px){
+  .rulesCopy{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding-bottom:0}
+  .rulesCopy .outline{grid-column:2;grid-row:1}
+  .rulesCopy #rulesCopyPlan{grid-column:1;grid-row:1}
+  .rulesCopy .fileError{grid-column:1/-1}
+}

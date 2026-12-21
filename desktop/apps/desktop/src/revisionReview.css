@@ -1,0 +1,71 @@
+.draftSource{
+  display:flex;align-items:center;gap:7px;align-self:flex-start;min-width:0;
+  margin:0 15px 7px;max-width:calc(100% - 30px);padding:3px 4px 3px 10px;
+  padding-inline:10px 4px;background:var(--tint);color:var(--green);border-radius:9px;
+  font-size:.88rem;line-height:1.4;
+}
+.draftSource span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.draftSource bdi{font-weight:550}
+.draftSource svg,.draftSource .icon{flex:none}
+.draftSource .icon{width:28px;height:28px;border:0;background:transparent}
+.draftSource .icon:hover{background:var(--paper)}
+.revisionReview{overflow-wrap:anywhere;scroll-margin-block:18px 86px}
+.revisionReview>header,.revisionReview>.textLink,.revisionReview>.outline,.revisionModes{
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap
+}
+.revisionReview>header{justify-content:space-between}
+.revisionSource{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;margin-top:6px}
+.revisionSource bdi{min-width:0;font-weight:550}
+.revisionSource code{font:12px ui-monospace,Menlo,monospace;color:var(--muted)}
+.revisionReview h4{color:var(--green);font-size:1rem;margin:0}
+.revisionReview>p{margin-block:4px 10px;line-height:1.45}
+.revisionReview .revisionModes{justify-content:space-between;color:var(--green);font-weight:550}
+.revisionReview .comparisonRow>summary,.revisionReview .comparisonVersion pre{scroll-margin-block-end:82px}
+.revisionReview>.outline,.revisionReview>.textLink{max-width:100%;text-align:start}
+.revisionReview>[role=alert]{color:#953c28}
+.revisionOutcomes{
+  margin-block:15px;min-width:0;font-size:max(14px,.94rem);
+  line-height:1.42;font-variant-numeric:tabular-nums;
+}
+.revisionOutcomes h5,.revisionOutcomes h6{font-size:inherit;font-weight:600;margin:0}
+.revisionOutcomes h5{font-size:1.04em}
+.revisionOutcomes .outcomeScope{margin-block:5px 9px;color:var(--muted);line-height:1.4}
+.revisionOutcomes .outcomeScope:is([data-tests=changed],[data-helpers=changed]){color:#77470e}
+.revisionOutcomes :is(.outcomeRegressionChange,.outcomeOriginalPass){
+  margin-block-end:10px;border-inline-start:3px solid #c0844f;padding-inline-start:9px;
+  line-height:1.4;color:#6c3a16;
+}
+.revisionOutcomes .outcomeGrid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:10px;
+}
+.revisionOutcomes .outcomeSide{
+  min-width:0;border:1px solid var(--rule);border-radius:var(--radius);
+  background:var(--paper);overflow:hidden;
+}
+.revisionOutcomes h6{
+  display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;
+  gap:3px 10px;background:var(--side);color:var(--green);padding:9px 11px;
+}
+.revisionOutcomes h6 span{font-weight:500}
+.revisionOutcomes .outcomeStage,.revisionOutcomes .outcomeSide>p{
+  padding:9px 11px;border-block-start:1px solid var(--rule);
+}
+.revisionOutcomes .outcomeSide[data-status=unavailable]>p{color:#754511}
+.revisionOutcomes .outcomeStage strong{font-weight:580}
+.revisionOutcomes .outcomeBudget{color:#884009;line-height:1.4;margin-block-start:4px}
+.revisionOutcomes dl{
+  display:grid;grid-template-columns:minmax(0,1fr) fit-content(53%);
+  align-items:baseline;gap:4px 10px;margin-block-start:5px;
+}
+.revisionOutcomes dt{color:#545c52}
+.revisionOutcomes dd{font-weight:550;text-align:end;color:#8c3729}
+.revisionOutcomes dd[data-result=pass]{color:#405f2c}
+.revisionOutcomes .outcomeBudget+dl dd[data-result=pass]{color:var(--muted)}
+.revisionOutcomes dd[data-result=budget]{color:#804710}
+@container (max-width:560px){
+  .revisionOutcomes .outcomeGrid{grid-template-columns:minmax(0,1fr);gap:8px}
+  .revisionOutcomes .outcomeStage,.revisionOutcomes .outcomeSide>p,.revisionOutcomes h6{padding:8px 10px}
+}
+@media(max-width:540px){
+  .draftSource{margin-inline:9px;max-width:calc(100% - 18px)}
+}

@@ -1,0 +1,53 @@
+.sdComposer .sdToolbar {position:relative}
+.sdToolbar button.sdAccessTrigger {
+  min-width:0; padding-inline:8px; font-weight:500; gap:6px;
+  color:var(--sd-sub); border-radius:14px;
+}
+.sdToolbar button.sdAccessTrigger[aria-expanded=true] {background:var(--sd-wash)}
+.sdAccessTrigger span {white-space:nowrap; text-overflow:ellipsis; overflow:hidden}
+.sdToolbar [data-mode=full] {color:#954414}
+.sdToolbar .sdAccessMenu {
+  position:absolute; z-index:4; inset-inline-start:0; bottom:calc(100% + 7px);
+  width:min(100%,365px); overflow-y:auto; overscroll-behavior:contain; padding:6px;
+  border:1px solid var(--sd-line); border-radius:17px; background:#fffefa;
+  box-shadow:0 4px 10px #22261409,0 12px 40px #22261418;
+  color:var(--sd-ink); font-size:13px;
+}
+.sdAccessHeading,.sdAccessScope {color:var(--sd-sub); padding:6px 10px}
+.sdAccessScope {border-top:1px solid var(--sd-line); margin-top:5px; padding-top:9px; font-size:12px}
+.sdToolbar .sdAccessMenu [role=menuitemradio] {
+  display:grid; grid-template-columns:auto minmax(0,1fr) 16px; width:100%;
+  gap:10px; padding:9px 10px; font-weight:540; font-size:14px;
+}
+.sdAccessMenu [role=menuitemradio]:hover,.sdAccessMenu [role=menuitemradio]:focus-visible {
+  background:var(--sd-wash); outline-offset:-2px;
+}
+.sdAccessMenu [role=menuitemradio]>svg:first-child {align-self:start; margin-top:1px}
+.sdAccessMenu small {display:block; font-size:12.5px; margin-top:3px; font-weight:400; color:var(--sd-sub)}
+.sdAccessMenu [data-mode=full] small {color:#914e28}
+.sdAccessError {display:flex; align-items:center; justify-content:space-between; padding-inline-start:10px; color:#913e2a}
+.sdAccessError button {font-weight:550}
+.sdAccessCard {
+  border:1px solid #d2d9c6; background:#f8f9f4; border-radius:16px;
+  max-height:min(43vh,335px); overflow-y:auto; overscroll-behavior:contain;
+  padding:14px 16px; font-size:14px; margin-bottom:10px;
+}
+.sdAccessCard h3 {display:flex; align-items:center; gap:8px; font-size:15px; letter-spacing:normal}
+.sdAccessCard h3 svg {color:var(--sd-action)}
+.sdAccessCard p {font-size:13px; margin:5px 0 8px; line-height:1.45}
+.sdAccessCard pre {
+  background:#eeefe8; border-radius:8px; font:12.5px/1.5 ui-monospace,monospace;
+  padding:8px 10px; max-height:13vh; overflow:auto; overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.sdAccessCard summary {cursor:pointer; margin:6px 0; font-size:13px; color:var(--sd-action)}
+.sdAccessActions {display:flex; justify-content:flex-end; gap:5px; margin-top:11px}
+.sdAccessActions button {padding:8px 13px; font-size:13px; min-height:34px}
+@container (max-width: 370px) {
+  .sdToolbar button.sdAccessTrigger {padding-inline:5px; gap:4px; font-size:12px}
+  .sdAccessMenu [role=menuitemradio] small {font-size:12px}
+  .sdAccessCard {padding:11px}
+}
+@media (max-height:620px) {
+  .sdAccessCard {max-height:40vh; padding:10px 12px}
+  .sdComposerRoot:has(.sdAccessCard) .sdComposer textarea {max-height:13vh}
+}

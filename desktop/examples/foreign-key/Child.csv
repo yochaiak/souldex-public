@@ -1,0 +1,5 @@
+ParentRef,ChildId,Amount,Currency
+P1,C1,10,USD
+P1,C2,20,EUR
+P2,C3,30,USD
+P2,C4,40,EUR

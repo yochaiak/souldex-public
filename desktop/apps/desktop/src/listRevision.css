@@ -1,0 +1,10 @@
+.listRevision .textLink{display:inline-flex;align-items:center;gap:6px;padding-block:5px}
+.listRevision p[role=alert]{color:#8f3827}
+.revisionSource{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:3px 12px}
+.revisionSource strong{font-size:.92rem;color:#39492f;font-weight:600}
+.revisionSource .textLink{margin:0}
+#revisionSaved{display:block;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,Menlo,monospace;
+  margin:6px 0 13px;border-block-end:1px solid #d0dbc0;padding-block-end:12px;color:#34432c}
+.listRevision:dir(rtl) #revisionSaved{text-align:right}
+.listRevision #revisionNote{margin:2px 0}
+.listRevision .combinedChoices label:only-child{grid-column:1/-1}

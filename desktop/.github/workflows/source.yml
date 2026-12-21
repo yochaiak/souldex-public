@@ -1,0 +1,42 @@
+name: Desktop source and package
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: source-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Verify contributor sign-offs with the base revision
+        if: github.event_name == 'pull_request'
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git show "$BASE:.github/check_dco.py" | python3 -B - "$BASE" "$HEAD"
+      - name: Check the source and recorded example
+        run: python3 -IBS tools/check-release.py
+      - name: Rehearse a deterministic source release
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -IBS tools/source_kit.py "$RUNNER_TEMP/first.tar.gz"
+          python3 -IBS tools/source_kit.py "$RUNNER_TEMP/second.tar.gz"
+          cmp "$RUNNER_TEMP/first.tar.gz" "$RUNNER_TEMP/second.tar.gz"
+          sha256sum "$RUNNER_TEMP/first.tar.gz"
+          tar xzf "$RUNNER_TEMP/first.tar.gz" -C "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/souldex"
+          python3 -IBS tools/check-release.py

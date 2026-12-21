@@ -1,0 +1,53 @@
+{
+  "study": "M1-01",
+  "qualifies": false,
+  "invalid": 3,
+  "build": "94693b09c21e028884a8aaed4a24ca0356395467c64873e947d8a1cd4f4c37cc",
+  "arms": [
+    {
+      "id": "A",
+      "correct": 0,
+      "detected": 5,
+      "recovered": 0,
+      "alarms": 15,
+      "regressions": 67,
+      "regressionCases": 15,
+      "medianMs": 17595,
+      "p95Ms": 88515,
+      "input": 22153,
+      "output": 23668,
+      "peakBytes": 9893068800,
+      "computeMs": 1821735
+    },
+    {
+      "id": "B",
+      "correct": 0,
+      "detected": 6,
+      "recovered": 1,
+      "alarms": 15,
+      "regressions": 75,
+      "regressionCases": 17,
+      "medianMs": 33235,
+      "p95Ms": 57339,
+      "input": 44498,
+      "output": 22538,
+      "peakBytes": 9988816896,
+      "computeMs": 2003217
+    },
+    {
+      "id": "C",
+      "correct": 0,
+      "detected": 5,
+      "recovered": 2,
+      "alarms": 13,
+      "regressions": 37,
+      "regressionCases": 8,
+      "medianMs": 34276,
+      "p95Ms": 60812,
+      "input": 46283,
+      "output": 21869,
+      "peakBytes": 9980477440,
+      "computeMs": 1966480
+    }
+  ]
+}

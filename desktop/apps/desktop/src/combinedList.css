@@ -1,0 +1,12 @@
+.combinedToggle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:.88rem}
+.exampleAnswer .combinedToggle button{display:inline-flex;align-items:center;margin:0;padding-block:5px;gap:6px}
+.combinedToggle+.answerCount,.combinedToggle+.listQuestion{margin-top:12px}
+.combinedChoices legend{font-size:1rem}
+.combinedChoices>code{margin:7px 0 12px;font-size:13px;unicode-bidi:isolate}
+.exampleAnswer .combinedChoices label{align-items:flex-start;padding:10px;min-width:0;gap:8px}
+.combinedPart{white-space:pre;display:inline-block}
+.combinedChoices label:has(:focus-visible){outline:2px solid var(--leaf);outline-offset:2px}
+.combinedChoices input{margin-top:2px}
+.combinedChoices label code{font-size:13px;margin:0;unicode-bidi:isolate}
+.combinedChoices small{display:block;line-height:1.45;margin-top:5px;font-weight:430;color:#525949}
+@media(max-width:720px){.combinedChoices>div{grid-template-columns:minmax(0,1fr)}}

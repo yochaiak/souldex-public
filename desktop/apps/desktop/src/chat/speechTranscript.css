@@ -1,0 +1,10 @@
+.sdModels .sdTranscript {border-top:1px solid var(--sd-line);margin-block-start:12px;padding-block-start:10px;font-size:13px}
+.sdTranscript :is(.sdCueTools,.sdCueMove,form) {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sdTranscript :is(.sdCueTools,.sdCueMove) {margin-block:8px;justify-content:space-between}
+.sdTranscript button {white-space:normal;max-width:100%;border:1px solid var(--sd-line);border-radius:9px;padding:7px 10px;gap:6px}
+.sdTranscript input {border:1px solid var(--sd-line);border-radius:9px;padding:8px;background:var(--sd-wash);color:inherit;font:inherit;min-width:0}
+.sdTranscript input[type="search"] {flex:1 1 145px}
+.sdTranscript input[type="text"] {width:10ch;font-variant-numeric:tabular-nums}
+.sdTranscript .sdCuePassage {line-height:1.6;background:var(--sd-soft);padding:12px;border-radius:10px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
+.sdTranscript .sdCuePassage div {font-size:15px;white-space:pre-wrap;max-height:13em;overflow:auto;text-align:start}
+.sdTranscript bdi {color:var(--sd-sub);font-variant-numeric:tabular-nums}

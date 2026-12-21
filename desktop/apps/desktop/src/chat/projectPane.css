@@ -1,0 +1,172 @@
+.sdRepoStatus,.sdExplorerTop,.sdExplorerTop label,.sdSourceHeading,.sdFindActions,.sdCompareTo {display:flex; align-items:center; gap:7px}
+.sdRepoStatus {flex:none; font-size:13px; flex-wrap:wrap; background:#ecf0e5; padding:6px 14px; color:#48563c}
+.sdRepoStatus span {flex:1; min-width:0; overflow-wrap:anywhere}
+.sdRepoStatus bdi {font-size:12px; display:block; overflow-wrap:anywhere}
+.sdRepoStatus button {min-height:24px; padding:4px 6px}
+.sdRepository .sdPvTabs {padding-block:6px 10px; gap:5px}
+.sdCheckOutcome p {flex-wrap:wrap}
+.sdCheckOutcome pre {font:12px/1.65 ui-monospace,monospace; white-space:pre-wrap; overflow-wrap:anywhere; background:#f8eee8; border-radius:8px; color:#742c1a; padding:12px; margin:10px 0}
+.sdCompareTo {padding:9px 14px 0; font-size:13px; color:var(--pv-muted)}
+.sdExplorer {flex:1; min-height:0; display:flex; flex-direction:column}
+.sdExplorerTop {padding:10px 13px; border-bottom:1px solid var(--pv-line); font-size:13px}
+.sdExplorerTop small {font-size:12px; white-space:nowrap}
+.sdExplorerTop label {border:1px solid var(--pv-line); border-radius:8px; background:#fff; flex:1; min-width:0; padding-inline:8px; color:#5a6354}
+.sdExplorerTop label:focus-within {outline:2px solid #84936f}
+.sdExplorerTop input {border:0; flex:1; min-width:0; padding:5px 0}
+.sdExplorerTop label input:focus {outline:none}
+.sdExplorerBody {display:flex; flex:1; min-width:0; min-height:0}
+.sdTree {flex:none; width:clamp(156px,30%,300px); overflow:auto; background:#f8f8f4; padding:9px 8px; font-size:13px}
+.sdRepository[dir=ltr] .sdTree {border-right:1px solid var(--pv-line)}
+.sdRepository[dir=rtl] .sdTree {border-left:1px solid var(--pv-line)}
+.sdTree button,.sdTree summary {display:flex; align-items:center; justify-content:flex-start; text-align:left; gap:6px; padding:6px; min-height:29px; border-radius:7px; width:100%; cursor:pointer; white-space:normal; line-height:1.35}
+.sdTree button {font-weight:420; border:0}
+.sdTree button[aria-current=true] {background:#e5eadb; color:#334822}
+.sdTree summary {font-weight:570; color:#434b3b}
+.sdTree summary:hover {background:#edeee7}
+.sdTree summary::before {content:''; width:5px; height:5px; border:solid currentColor; border-width:1.4px 1.4px 0 0; transform:rotate(45deg); margin-right:2px; flex:none}
+.sdTree summary::-webkit-details-marker {display:none}
+.sdTree details[open]>summary::before {transform:rotate(135deg)}
+.sdTree details>div {padding-left:10px; border-left:1px solid var(--pv-line); margin-left:7px}
+.sdTree details details details>div {padding-left:2px; margin-left:0}
+.sdTree button span {font-size:11px; font-weight:640; color:#744b26; margin-left:auto}
+.sdTree button[data-status=added] span {color:#386324}
+.sdTree button[data-status=removed] span {color:#913c2a}
+.sdTree bdi {min-width:0; overflow-wrap:anywhere}
+.sdTree button:focus-visible,.sdTree summary:focus-visible {outline-offset:-1px}
+.sdWorkspaceFile {min-width:0}
+.sdSourceHeading {justify-content:space-between; font-size:13px; font-weight:550; padding:8px 14px; gap:6px; min-height:41px}
+.sdSourceHeading bdi {overflow-wrap:anywhere; min-width:0}
+.sdSourceHeading button {padding:5px; min-height:26px}
+.sdWorkspaceFile>pre {outline-offset:-2px; padding:12px 15px}
+.sdWorkspaceFile mark {background:#f1db93; color:#2a2819; outline:1px solid #d5b746}
+.sdFindActions {padding:0 13px 8px; font-size:12px; color:var(--pv-muted); gap:3px}
+.sdFindActions span {margin-inline-end:auto}
+.sdFindActions button {padding:3px; min-height:25px}
+.sdExplorerEmpty {margin:28px auto; color:var(--pv-muted); padding-inline:16px}
+@container project (max-width:560px) {
+  .sdRepository .sdPvTabs,.sdRepoStatus,.sdExplorerTop {gap:4px; padding-inline:8px}
+  .sdRepository .sdPvTabs {flex-wrap:wrap}
+  .sdRepository .sdPvTabs button,.sdRepoStatus button {font-size:12px; padding-inline:6px; gap:4px}
+  .sdRepository .sdPvTabs button svg {display:none}
+  .sdExplorerBody {flex-direction:column}
+  .sdExplorerBody .sdTree {width:100%; border-inline:none; border-bottom:1px solid var(--pv-line); max-height:32%; padding:6px 9px}
+  .sdTree details>div {padding-left:10px}
+  .sdSourceHeading {padding:6px 10px}
+  .sdExplorerTop {padding-block:7px}
+  .sdWorkspaceFile .sdPvCompare {padding-inline:10px}
+}
+@container project (max-width:374px) {
+  .sdRepository .sdPvTabs {gap:2px; padding:3px 4px 7px}
+  .sdRepository .sdPvTabs button {padding-inline:4px; gap:3px}
+  .sdRepository .sdPvTop button {padding-inline:6px}
+}
+.sdChangesSummary {display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;padding:7px 14px 10px;font-size:12px;color:var(--pv-muted);border-bottom:1px solid var(--pv-line);font-variant-numeric:tabular-nums}
+.sdChangesSummary b {color:#486635;font-weight:600}
+.sdChangesSummary b[data-removed=true] {color:#90452f}
+.sdChangesSummary bdi {margin-inline-start:auto}
+.sdPvTabs button[aria-pressed] svg.sdExampleAlert {color:#99501d; display:block}
+.sdCheckOutcome h3 small {font-weight:450; letter-spacing:0}
+
+.sdBehavior .sdExampleTop,.sdExampleScope,.sdScores {display:flex; gap:5px 12px; align-items:baseline; flex-wrap:wrap}
+.sdBehavior .sdExampleTop {justify-content:space-between}
+.sdBehavior .sdExampleTop h3 {margin:0; font-size:15px; font-weight:590}
+.sdScores,.sdExampleScope {color:var(--pv-muted); font-size:12px}
+.sdScores span+span {padding-inline-start:9px; border-inline-start:1px solid var(--pv-line)}
+.sdScores strong {font-variant-numeric:tabular-nums; color:#293120; font-weight:570}
+.sdExampleScope {margin-top:5px; gap:4px 8px}
+.sdExampleScope code {background:#f1f2ec; border-radius:4px; color:#36412d; padding:1px 5px}
+.sdBehavior code {overflow-wrap:anywhere; font:12px/1.55 ui-monospace,Menlo,Consolas,monospace}
+.sdBehavior p {margin:4px 0}
+.sdExamples {border-top:1px solid var(--pv-line); margin-top:12px; padding-top:9px}
+.sdExamples table {width:100%; table-layout:fixed; border-collapse:collapse; margin-top:9px; text-align:start}
+.sdExamples th,.sdExamples td {text-align:start; padding:7px 8px; vertical-align:top; overflow-wrap:anywhere}
+.sdExamples th,.sdExamples td>span[aria-hidden] {font-size:12px; color:var(--pv-muted); font-weight:500}
+.sdExamples th {background:#f3f4ef}
+.sdExamples tr+tr {border-top:1px solid var(--pv-line)}
+.sdExamples td>span[aria-hidden] {display:none}
+.sdExamples td>code,.sdExamples td>small {display:block; white-space:pre-wrap; text-align:start}
+.sdExamples td>code {text-align:left; color:#292d26}
+.sdExamples .sdMatch,.sdExamples .sdMissing {display:flex; align-items:center; gap:4px; font-weight:520; font-size:12px}
+.sdExamples .sdMissing {color:#686154}
+.sdExamples .sdMatch {color:#923721}
+.sdExamples .sdMatch[data-ok=true] {color:#41602d}
+.sdExamples .sdMatch svg {color:inherit}
+@container project (max-width:560px) {
+  .sdRepository .sdPvChecks {padding:0 12px 24px}
+
+  .sdScores {gap:4px 9px}
+  .sdExamples thead {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+  .sdExamples table,.sdExamples tbody {display:block}
+  .sdExamples tr {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px 0}
+  .sdExamples td {padding:0}
+  .sdExamples td>span[aria-hidden] {display:block; margin-bottom:4px}
+  .sdExamples td>code {background:#f5f6f3; border-radius:4px; padding:3px 5px; margin-top:4px}
+}
+.sdRepository .sdPvTop {padding-block:15px 8px}
+.sdRepository[dir=rtl] .sdPvTop strong {text-align:right}
+.sdRepository .sdPvTop select {border-color:transparent; color:#5a6254; background:transparent; cursor:pointer}
+.sdRepository .sdPvTop select:hover {background:#efefe8}
+.sdRepository .sdPvTabs button:last-child[title] {margin-inline-start:auto}
+.sdRepository details>summary {cursor:pointer}
+.sdRepository .sdPvNotice details,.sdRepoStatus details {flex:1; min-width:0; overflow-wrap:anywhere}
+.sdRepository .sdReview {
+  padding:clamp(18px,4cqi,32px); overflow:auto; min-height:0; font-size:14px;
+}
+.sdReview .sdReviewHeading,.sdReview .sdReviewFiles button,.sdReview .sdEvidence>summary,.sdDiffBack {display:flex; align-items:center; gap:11px}
+.sdReview .sdReviewHeading {flex-wrap:wrap; justify-content:space-between; margin-bottom:17px}
+.sdReview h2 {font-size:21px; line-height:1.28; font-weight:570; overflow-wrap:anywhere; margin:0}
+.sdReview .sdCheckAgain,.sdRevisionActions>button {color:var(--pv-olive); font-size:13px; margin:0; padding:7px 11px}
+.sdRepository .sdReview .sdCheckAgain {background:#fff; color:var(--pv-olive); border-color:#d6dace}
+.sdRepository .sdReview .sdCheckAgain:hover:not(:disabled) {background:#f0f3eb; color:#324429}
+.sdReview .sdReviewIcon {margin:0; align-self:center; color:#63705b}
+.sdReview .sdReviewIcon[data-tone=good] {color:#506f33}
+.sdReview .sdReviewIcon[data-tone=review] {color:#99511b}
+.sdReview .sdReviewLink {display:flex; padding:5px 4px; margin:7px -4px 19px; text-align:start; gap:8px; max-width:100%; color:#495640; white-space:normal}
+.sdReviewLink span {font-weight:450; line-height:1.45}
+.sdReview .sdReviewLink:has([data-tone=review]) {color:#85411e}
+.sdReviewLink svg:last-child,.sdReviewFiles button svg:last-child {color:#818779}
+.sdRepository[dir=rtl] :is(.sdReviewLink,.sdReviewFiles button) svg:last-child {transform:scaleX(-1)}
+.sdReviewFiles:not(:empty),.sdReview .sdEvidence {background:white; border:1px solid var(--pv-line); border-radius:12px}
+.sdReview .sdReviewFiles button {min-height:48px; width:100%; padding:12px 14px; text-align:start; color:#404c36; min-width:0; white-space:normal}
+.sdReview .sdReviewFiles button+button {border-top:1px solid #e9ebe3; border-radius:0}
+.sdReview .sdReviewFiles button:last-child {border-end-start-radius:12px; border-end-end-radius:12px}
+.sdReviewFiles button bdi {min-width:0; flex:1; overflow-wrap:anywhere; line-height:1.45; font-weight:480; color:#252e22}
+.sdRepository[dir=rtl] .sdReviewFiles button bdi {text-align:right}
+.sdReviewFiles button span {color:#60685a; font-size:12px; font-weight:480}
+.sdReviewFiles button [data-kind=removed] {color:#8d3b27}
+.sdReviewFiles button [data-kind=added] {color:#41612d}
+.sdReview .sdShowAll {margin:10px 0; font-size:13px; color:#485a38}
+.sdReview .sdEvidence {margin-block:10px; overflow:hidden}
+.sdReview .sdEvidence>summary {padding:16px; line-height:1.5; color:#31392c; list-style:none}
+.sdEvidence>summary::-webkit-details-marker {display:none}
+.sdEvidence>summary:focus-visible {outline-offset:-3px}
+.sdReview .sdEvidence>summary:hover {background:#f7f8f4}
+.sdEvidence>summary span {flex:1; font-weight:500}
+.sdReview .sdEvidence>summary svg:last-child {margin:0; align-self:center; color:#70786b}
+.sdEvidence[open]>summary svg:last-child {transform:rotate(180deg)}
+.sdEvidenceContent {border-top:1px solid #e7e9e2; padding:15px 16px; font-size:13px}
+.sdEvidenceContent .sdCheckOutcome:first-child h3 {margin-top:0}
+.sdReview .sdWorkDetails {font-size:13px; color:var(--pv-muted); margin-top:16px}
+.sdReview .sdWorkDetails summary {line-height:1.5; padding-block:6px}
+.sdRevisionActions {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:10px; margin-top:16px}
+.sdReview .sdRevisionActions>button {border:1px solid var(--pv-line); background:white}
+.sdRevisionActions .sdWorkDetails {margin:0}
+.sdRevisionActions .sdWorkDetails[open] {flex-basis:100%}
+.sdRevisionActions .sdCompareTo,.sdRevisionActions .sdChangesSummary {padding-inline:0; flex-wrap:wrap}
+.sdChat dialog.sdModal.sdPatchReview {width:min(94vw,830px)}
+.sdPatchReview pre {font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre; max-height:54vh; overflow:auto; background:#f7f8f4; border:1px solid var(--sd-line); border-radius:8px; padding:12px; text-align:left; margin:12px 0}
+.sdDiffBack {padding:6px 13px; color:var(--pv-muted); justify-content:space-between; font-size:13px; border-bottom:1px solid var(--pv-line)}
+.sdRepository[dir=ltr] .sdDiffBack svg {transform:scaleX(-1)}
+@container project (max-width:500px) {
+  .sdRepository .sdReview {padding:17px 13px}
+  .sdReview h2 {font-size:19px}
+  .sdReview .sdReviewHeading {margin-bottom:14px}
+  .sdReview .sdReviewHeading,.sdReview .sdReviewFiles button,.sdReview .sdEvidence>summary {gap:7px}
+  .sdReview .sdEvidence>summary,.sdReview .sdReviewFiles button,.sdEvidenceContent {padding:12px}
+  .sdReviewFiles button svg:first-child {display:none}
+  .sdReview .sdCheckAgain,.sdRevisionActions>button,.sdRevisionActions .sdWorkDetails {font-size:12px}
+  .sdRepository .sdPvTabs {padding-inline:8px; gap:2px}
+  .sdRepository .sdPvTabs button {font-size:13px}
+  .sdDiffBack span {font-size:12px}
+  .sdRepository .sdPvTop {padding-block:8px 6px}
+}

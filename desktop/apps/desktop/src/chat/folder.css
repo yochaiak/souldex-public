@@ -1,0 +1,25 @@
+.sdChat dialog.sdModal.sdFolder {width:min(94vw,620px); max-height:min(92dvh,880px); text-align:start}
+.sdChat .sdFolder[open] {display:flex; flex-direction:column}
+.sdFolder .sdModalTitle {flex:none; margin-bottom:4px}
+.sdFolderBody {overflow:auto; min-height:0; padding-inline:3px}
+.sdFolderBody>p {color:var(--sd-ink)}
+.sdFolderSummary {display:flex; align-items:center; gap:5px 12px; flex-wrap:wrap; margin:14px 0 7px; color:var(--sd-action); font-size:13px; font-weight:530}
+.sdFolderList,.sdFolderBody pre {max-height:34vh; overflow:auto; border:1px solid var(--sd-line); border-radius:10px; background:white}
+.sdFolderList label {display:flex; align-items:center; gap:10px; padding:9px 12px; color:var(--sd-ink); font-size:13px; cursor:pointer}
+.sdFolderList label+label {border-top:1px solid #efefe9}
+.sdFolderList label:has(:checked) {background:#f1f4eb}
+.sdFolderList label:has(:disabled) {color:var(--sd-sub)}
+.sdFolderList label:hover {background:var(--sd-soft)}
+.sdFolderList input {width:16px; height:16px; margin:0; flex:none; accent-color:var(--sd-action)}
+.sdFolderList bdi {flex:1; min-width:0; overflow-wrap:anywhere}
+.sdChat[dir=rtl] .sdFolderList bdi {text-align:right}
+.sdFolderList small {font-size:12px}
+.sdFolderBody>small {display:block; line-height:1.4; margin-block:9px}
+.sdFolderBody pre {padding:12px; white-space:pre-wrap; max-height:44vh; font:13px/1.5 ui-monospace,Menlo,monospace; tab-size:2; text-align:left; outline-offset:-2px}
+.sdFolder .sdButtons {flex:none; margin-top:12px}
+@media(max-width:440px) {
+  .sdChat dialog.sdModal.sdFolder {padding:13px}
+  .sdFolder .sdButtons {gap:3px 7px}
+  .sdFolder .sdButtons button {padding:8px; font-size:13px}
+  .sdFolderList label {padding:8px; gap:8px}
+}

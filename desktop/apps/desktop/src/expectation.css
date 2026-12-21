@@ -1,0 +1,26 @@
+.savedLiteral{background:#ffe0ab;color:#6a380c;text-decoration:underline;text-underline-offset:2px}
+.savedLineLinks button:disabled{opacity:1;background:#f8f8f5;color:#646458}
+.expectationEditor{padding:12px 14px 10px;background:#f1f4eb;border-bottom:1px solid var(--rule)}
+.expectationEditor label,.expectationEditor>div:first-of-type,.expectationEditor button{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px
+}
+.expectationEditor label{font-weight:570;color:var(--green);font-size:.94rem;justify-content:space-between}
+.expectationEditor label span{font-size:.87rem;font-weight:450;color:#505947}
+.expectationEditor input{
+  flex:1;min-width:100px;max-width:16rem;border:1px solid #aab59d;border-radius:7px;
+  color:var(--ink);background:white;padding:7px 9px;font:14px/1.4 ui-monospace,Menlo,monospace
+}
+.expectationEditor input[aria-invalid=true]{border-color:#a95734}
+.expectationEditor>div:first-of-type{margin-top:8px}
+.expectationEditor button{gap:5px}
+.expectationEditor p{font-size:.88rem;color:#4b5946;margin-top:7px;line-height:1.42}
+.expectationEditor p.expectationProblem{color:#923817;font-weight:530}
+.expectationEditor pre{
+  font:13px/1.5 ui-monospace,Menlo,monospace;tab-size:2;white-space:pre-wrap;
+  overflow-wrap:anywhere;overflow:auto;max-height:7rem;margin:9px 0 0;color:#314526;
+  background:#e0ecd6;border-inline-start:3px solid #668054;padding:6px 10px
+}
+@media(max-width:480px){
+  .expectationEditor{padding:10px}
+  .savedCheck:has(.expectationEditor) .savedTest{max-height:132px}
+}

@@ -1,0 +1,130 @@
+.sdPv {
+  --pv-paper:#fcfbf8; --pv-line:#dedfd6; --pv-olive:#475438; --pv-muted:#60685b;
+  display:flex; flex:1; flex-direction:column; width:100%; height:100%;
+  min-height:0; min-width:0; overflow:hidden; color:#252a23; background:var(--pv-paper);
+  container:project / inline-size; font-size:14px;
+}
+.sdPv [hidden] {display:none!important}
+.sdPv button,.sdPv select,.sdPv input {
+  border:1px solid transparent; background:transparent; border-radius:7px; color:inherit;
+  font:inherit; min-height:32px; padding:5px 8px; margin:0;
+}
+.sdPv button {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  cursor:pointer; flex:none; white-space:nowrap; font-weight:500;
+}
+.sdPv button:disabled,.sdPv select:disabled {opacity:.5; cursor:default}
+.sdPv button:not(:disabled):hover {background:#eeeee6; color:#313c26}
+.sdPv :focus-visible {outline:2px solid #758c50; outline-offset:1px}
+.sdPv select {background:white; border-color:var(--pv-line); cursor:pointer; font-size:13px; min-width:0}
+.sdPvTop,.sdPvTabs,.sdPvKeys {flex:none; display:flex; align-items:center; gap:5px; padding-inline:14px}
+.sdPvTop {padding-block:13px 7px}
+.sdChat dialog.sdPreviewText {width:min(92vw,560px)}
+.sdPreviewText textarea {box-sizing:border-box;width:100%;background:#fff;color:inherit;font:inherit;
+  resize:vertical;max-height:46vh;line-height:1.5;border:1px solid var(--pv-line);border-radius:8px;padding:10px}
+.sdPreviewText>div:last-child {margin-top:12px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.sdPvTop strong {
+  flex:1; min-width:0; text-overflow:ellipsis; white-space:nowrap; overflow:hidden;
+  font-size:16px; text-align:start; font-weight:600; letter-spacing:-.02em;
+}
+.sdPvTop select {max-width:38%}
+.sdPvTop button {color:var(--pv-muted)}
+.sdPvTabs {border-bottom:1px solid var(--pv-line); padding-bottom:8px; font-size:13px; color:var(--pv-muted)}
+.sdPvTabs button[aria-pressed=true] {color:#36442a; background:#e8ebde}
+.sdPvTabs span {color:#8c3d23; font-size:12px; font-variant-numeric:tabular-nums}
+.sdPvRestart {margin-inline-start:auto!important}
+.sdPvTabs .sdPvLive {
+  display:inline-flex; align-items:center; gap:6px; color:#465e34;
+  min-width:0; overflow-wrap:anywhere; margin-inline-start:auto;
+}
+.sdPvLive::before {content:''; width:7px; height:7px; flex:none; border-radius:50%; background:#68894a}
+.sdPvTabs .sdPvLive~.sdPvRestart {margin-inline-start:0!important}
+.sdPvWarnings {max-height:24%; overflow:auto; padding:7px 14px; background:#faf2e8; font-size:12px}
+.sdPvWarnings summary {cursor:pointer; color:#854119}
+.sdPvWarnings p {margin-top:5px}
+.sdPv .sdButtons .sdPrimary {color:#fff; background:var(--pv-olive)}
+.sdPv .sdButtons .sdPrimary:hover:not(:disabled) {color:white; background:#334027}
+@container project (max-width:560px) {
+}
+.sdPvView {
+  position:relative; flex:1; min-height:0; min-width:0; display:flex; align-items:center;
+  justify-content:center; overflow:hidden; background:#f1f1eb; overscroll-behavior:contain;
+}
+.sdPvFrame {
+  display:block; max-height:100%; max-width:100%; height:auto; width:auto; cursor:default;
+  object-fit:contain; user-select:none; -webkit-user-select:none; flex:none;
+}
+.sdPvFrame:focus-visible {outline-offset:-2px}
+.sdPvKeys {
+  padding-block:10px max(10px,env(safe-area-inset-bottom)); border-top:1px solid var(--pv-line);
+  font-size:13px; color:var(--pv-olive);
+}
+.sdPvKeys input {
+  min-width:0; flex:1; border:1px solid var(--pv-line); background:#fff;
+  height:36px; padding-inline:11px; color:#282c24;
+}
+.sdPvKeys input::placeholder {color:#777d71}
+.sdPvKeys button[type=submit],.sdPvStatus button,.sdPvChecks button {background:var(--pv-olive); color:white}
+.sdPvKeys button[type=submit]:enabled:hover,.sdPvStatus button:hover,.sdPvChecks button:enabled:hover {background:#34432a;color:white}
+.sdPvStatus {
+  padding:22px; display:flex; gap:16px; align-items:center; flex-direction:column;
+  max-width:420px; text-align:center; color:var(--pv-muted); overflow-wrap:anywhere;
+}
+.sdPvCode {display:flex; flex-direction:column; min-height:0; flex:1; background:white}
+.sdPvCompareBar,.sdPvCompare {flex:none; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:11px 16px}
+.sdPvCompareBar select {max-width:100%; flex:0 1 auto}
+.sdPvCompareBar button {margin-inline-start:auto; font-size:13px; border:1px solid var(--pv-line)}
+.sdPvCompareBar button[aria-pressed=true] {background:#e8ebde; color:#33432b; border-color:#c9d1be}
+.sdPvCompare {color:var(--pv-muted); font-size:12px; padding-block:3px 10px}
+.sdPvCompare button {color:#37472c; white-space:normal; min-height:27px; padding:4px 8px; background:#edf0e6; max-width:100%}
+.sdPvCounts {display:flex; gap:8px; font-variant-numeric:tabular-nums; margin-inline-start:auto}
+.sdPv[dir=rtl] .sdPvCounts {margin-inline:0 auto}
+.sdPvCounts b:first-child {color:#365727}
+.sdPvCounts b:last-child {color:#8d3526}
+.sdPvSr {position:absolute; height:1px; width:1px; overflow:hidden; white-space:nowrap; clip-path:inset(50%)}
+.sdPvDiff {flex:1; min-height:0; overflow:auto; border-top:1px solid var(--pv-line); outline-offset:-2px; background:#fafaf8}
+.sdPvLine {
+  display:grid; grid-template-columns:4.3ch 4.3ch 2.4ch minmax(0,1fr); padding-inline:2px 10px;
+  font:12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; text-align:left; background:#fff;
+}
+.sdPvLine[data-change=removed] {background:#fbe9e7; color:#802b21}
+.sdPvLine[data-change=added] {background:#ebf3e0; color:#25451d}
+.sdPvLineText {display:flex; flex-wrap:wrap; align-items:start; gap:0 6px; min-width:0}
+.sdPvLineText code {white-space:break-spaces; overflow-wrap:anywhere; tab-size:2; min-width:0}
+.sdPvNumber,.sdPvSign,.sdPvEol {user-select:none}
+.sdPvNumber {font-size:11px; text-align:end; line-height:21px; color:#625f56; padding-inline-end:3px}
+.sdPvSign {text-align:center; font-weight:600}
+.sdPvEol {font:11px/17px -apple-system,BlinkMacSystemFont,sans-serif; color:#655749; margin-block:2px; padding:0 4px; background:#ffffff94; border-radius:4px}
+.sdPvGap summary {cursor:pointer; text-align:center; padding:6px 12px; font-size:12px; color:#505d45; background:#f0f1eb}
+.sdPvGap summary:focus-visible {outline-offset:-2px}
+.sdPvFull {padding:10px 14px}
+.sdPvFull h3 {margin:10px 0 4px; font-size:14px}
+.sdPvFull p {font-size:13px}
+.sdPvCode .sdPvFull pre {max-height:45vh; border-radius:8px; outline-offset:-2px}
+.sdPvCode pre {
+  background:#f6f7f2; color:#293324; margin:0; flex:1; min-height:0; overflow:auto; tab-size:2;
+  white-space:pre; border-top:1px solid var(--pv-line); text-align:left; padding:16px 18px;
+  font:12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sdPvCode code {font:inherit; background:transparent; border:0; color:inherit; padding:0}
+.sdPvChecks {overflow:auto; flex:1; min-height:0; padding:0 22px 32px; line-height:1.5}
+.sdPvChecks h3 {margin:22px 0 8px; color:#242a20; font-size:15px; font-weight:600}
+.sdPvChecks p,.sdPvNotice {
+  display:flex; align-items:baseline; gap:9px; margin:6px 0; color:var(--pv-muted);
+  overflow-wrap:anywhere; font-size:13px;
+}
+.sdPvChecks svg {align-self:flex-start; margin-top:2px; flex:none; color:var(--pv-olive)}
+.sdPvChecks button {margin-block:9px; padding:7px 12px; white-space:normal; font-size:13px}
+.sdPvNotice,.sdPvChecks .sdPvIssue,.sdPvIssue svg {color:#8a3e1c}
+.sdPvNotice {padding-inline:15px}
+@container project (max-width:430px) {
+  .sdPvTop,.sdPvTabs,.sdPvKeys {padding-inline:9px; gap:2px}
+  .sdPvTabs button {padding-inline:6px}
+  .sdPvTabs [aria-pressed] svg {display:none}
+  .sdPvKeys input {font-size:16px; padding-inline:8px}
+  .sdPvKeys button {padding-inline:6px}
+  .sdPvCompareBar,.sdPvCompare {padding-inline:9px; gap:5px}
+  .sdPvCompareBar select {max-width:58%}
+  .sdPvLine {font-size:12px; padding-inline-end:6px}
+  .sdPvLine .sdPvNumber {font-size:10px}
+}

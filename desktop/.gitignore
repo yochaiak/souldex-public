@@ -1,0 +1,13 @@
+target/
+node_modules/
+dist/
+.private/
+.DS_Store
+*.pyc
+__pycache__/
+.env
+.venv/
+*.app/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/resources/ocr/heb.traineddata
+*.app

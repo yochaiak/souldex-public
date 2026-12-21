@@ -1,0 +1,30 @@
+.sdChat dialog.sdModels {width:min(94vw,580px);overflow:auto;overscroll-behavior:contain}
+.sdModels .sdModelIntro,.sdModels small,.sdModels p,.sdModels details {color:var(--sd-sub);line-height:1.5}
+.sdModels .sdModelShelf,.sdModels .sdModelRow {display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sdModels .sdModelShelf {margin-block:19px 6px;flex-wrap:wrap}
+.sdModels .sdModelShelf strong {font-size:15px}
+.sdModels .sdModelFacts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-radius:12px;padding:13px;background:var(--sd-soft);font-size:12px}
+.sdModels .sdModelFacts :is(bdi,b) {display:block;font-size:15px;margin-block-start:4px}
+.sdModels .sdModelRow {border-bottom:1px solid var(--sd-line);padding-block:11px}
+.sdModels .sdModelRow>div {min-width:0;overflow-wrap:anywhere}
+.sdModels .sdModelRow>div>bdi {font-weight:600;letter-spacing:-.01em}
+.sdModels :is(.sdModelRow,.sdModelShelf) button {flex-shrink:0;border:1px solid var(--sd-line);font-size:13px;gap:5px;padding:7px 10px}
+.sdModels .sdModelRow small {display:block;font-size:12px;margin-block-start:3px}
+.sdModels em {font-size:12px;font-style:normal;color:var(--sd-action);margin-inline-start:7px}
+.sdModels summary {cursor:pointer;font-size:12px}
+.sdModels code {font-size:11px;overflow-wrap:anywhere;display:block}
+.sdModels .sdPackPanel {background:var(--sd-soft);padding:12px;border-radius:12px;margin-block:8px;overflow-wrap:anywhere;font-size:13px}
+.sdModels .sdPackPanel p {margin-block:5px}
+.sdModels .sdPackPanel button {margin-block-start:9px;font-size:13px;border:1px solid var(--sd-line);padding:7px 10px;white-space:normal;max-width:100%}
+.sdModels .sdPackReview code {user-select:text;-webkit-user-select:text;margin-block:3px}
+.sdModels textarea {width:100%;font:inherit;min-height:120px;margin-block-start:8px}
+.sdModels .sdModelNotice:not(:empty) {position:sticky;inset-block-start:0;font-size:14px;line-height:1.5;padding:10px;background:var(--sd-wash);border-radius:9px;z-index:1}
+@media (max-width:440px){.sdChat dialog.sdModels{padding:14px}.sdModels .sdModelRow{align-items:flex-start;flex-wrap:wrap}.sdModels .sdModelFacts{gap:6px;padding:10px}}
+
+.sdModelTransfer{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.sdModelTransfer progress{flex:1;min-width:72px;max-width:100%;accent-color:var(--sd-ink)}
+.sdModelTransfer button{font-size:13px}
+
+.sdModelTransfer small{flex-basis:100%;font-size:12px}
+
+.sdModels .sdCancelModelTest{min-height:32px;margin-inline-start:8px;border:1px solid var(--sd-line);padding:5px 9px;font-size:13px}

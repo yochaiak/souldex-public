@@ -1,0 +1,17 @@
+.sdChat dialog.sdConnections {width:min(92vw,640px);max-height:85vh;overflow:auto}
+.sdConnections p {margin:6px 0 9px;color:var(--sd-sub);line-height:1.45}
+.sdConnectionsIntro {font-weight:600;overflow-wrap:anywhere}
+.sdConnectionsCoverage {font-size:12px;color:var(--sd-sub);margin:8px 0 12px}
+.sdConnectionList {display:grid;gap:12px}
+.sdConnectionCard {border:1px solid var(--sd-line);border-radius:12px;padding:12px;min-width:0}
+.sdConnectionCard h3 {font-size:15px;margin:0 0 6px;overflow-wrap:anywhere}
+.sdConnectionType {display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--sd-sub);font-size:13px}
+.sdConnectionType strong {color:var(--sd-ink);overflow-wrap:anywhere}
+.sdConnections .sdConnectionDifference {color:#913e2a;font-weight:600;font-size:12px}
+.sdConnectionWitnesses {display:grid;gap:6px;margin-top:8px}
+.sdConnectionWitness {display:grid;gap:5px;text-align:start;background:var(--sd-wash);padding:9px 11px;border-radius:8px;width:100%;min-width:0;color:var(--sd-ink)}
+.sdConnectionWitness:hover {background:var(--sd-soft)}
+.sdConnectionWitness small {font-size:12px;color:var(--sd-sub);overflow-wrap:anywhere}
+.sdConnectionQuote {overflow-wrap:anywhere;line-height:1.45}
+.sdConnectionValue {font-weight:600;color:var(--sd-action)}
+.sdConnectionMore {display:block;margin:10px auto 0;padding:6px 10px;color:var(--sd-action);text-decoration:underline;text-underline-offset:3px}

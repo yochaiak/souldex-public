@@ -1,0 +1,41 @@
+[workspace]
+
+[package]
+license = "AGPL-3.0-only"
+name = "souldex-desktop"
+version = "0.73.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "=0.23.1"
+png = "=0.18.1"
+soul-runtime = { path = "../../../vendor/soul-runtime" }
+sha2 = "0.10.9"
+rusqlite = {version="0.37",features=["bundled"]}
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "process", "time", "sync"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSAlert", "NSButton", "NSControl", "NSView", "NSOpenPanel", "NSPanel", "NSResponder", "NSSavePanel", "NSWindow"] }
+
+[features]
+hebrew-ocr = []
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[profile.dev]
+debug = 0
+
+[profile.test]
+debug = 0
+
+[dev-dependencies]
+souldex-workbench = {path = "../../../crates/workbench"}

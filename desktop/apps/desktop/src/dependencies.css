@@ -1,0 +1,58 @@
+.dependencies{
+  border:1px solid var(--rule);border-radius:10px;background:var(--paper);padding:12px 14px
+}
+.dependencies>.row{justify-content:space-between;flex-wrap:wrap;gap:7px}
+.dependencies strong{font-weight:560;font-size:.95rem;overflow-wrap:anywhere}
+.dependencies .outline{color:var(--green);font-size:.88rem;gap:5px;padding:6px 9px}
+.dependencies p,.dependencies>small{font-size:.86rem;color:var(--muted);margin-top:7px}
+.dependencies>small{display:block;text-align:end;font-variant-numeric:tabular-nums}
+.dependencyList{margin-top:8px;max-height:clamp(160px,33vh,320px);overflow:auto}
+.dependency{display:flex;gap:5px;align-items:flex-start;border-top:1px solid var(--rule);padding-block:4px}
+.dependency details{flex:1;min-width:0}
+.dependency summary{
+  display:flex;align-items:center;gap:6px;list-style:none;cursor:pointer;padding-block:6px;min-height:32px
+}
+.dependency summary::-webkit-details-marker{display:none}
+.dependency summary svg{color:var(--leaf)}
+.dependency details:not([open]) svg{transform:rotate(-90deg)}
+[dir=rtl] .dependency details:not([open]) svg{transform:rotate(90deg)}
+.dependency summary bdi{font-size:.9rem;min-width:0;font-weight:540;overflow-wrap:anywhere}
+.dependency small{margin-inline-start:auto;font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dependency button,.attachmentIssues button{padding:7px;flex:none}
+.dependency button{color:var(--muted)}
+.dependency button:hover{background:#f7e8e3;color:#874235}
+.dependency :focus-visible{outline-offset:-2px}
+.dependency pre{
+  direction:ltr;text-align:left;unicode-bidi:isolate;padding:9px;background:white;border:1px solid var(--rule);
+  border-radius:7px;overflow:auto;max-height:146px;font:12px/1.6 ui-monospace,Menlo,monospace
+}
+.attachmentIssues{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-top:10px;
+  padding:7px 8px 7px 12px;background:#fceee9;border-radius:8px
+}
+.attachmentIssues>div{min-width:0;max-height:140px;overflow:auto}
+.attachmentIssues p{color:inherit;font-size:.9rem;padding-block:4px}
+.attachmentIssues bdi{font-weight:550}
+@media(max-width:420px){
+  .dependencies{padding:10px}
+  .dependencies .outline{width:100%}
+}
+
+dialog.attachDialog{width:min(94vw,540px);scroll-padding-block:62px 90px}
+.attachDialog .shell{padding-block:0}
+.attachDialog .shell>header,.attachDialog .shell>footer{
+  position:sticky;z-index:1;background:var(--paper);margin:0;padding-block:14px
+}
+.attachDialog .shell>header{top:0;border-bottom:1px solid var(--rule)}
+.attachDialog .shell>footer{bottom:0;border-top:1px solid var(--rule)}
+@media(max-width:420px){
+  .attachDialog .shell{padding-inline:14px}
+  .attachDialog .shell>footer{gap:5px;justify-content:space-between}
+  .attachDialog .shell>footer .primary{padding:8px 10px}
+  .attachDialog .fileSlot{margin-block:10px;padding:10px}
+  .attachDialog .fileSlot .row{gap:7px}
+  .attachDialog .fileSlot .row>div{min-width:68px}
+  .attachDialog .fileSlot .outline{gap:4px;padding:6px}
+  [dir=rtl] .attachDialog .fileSlot .row bdi{text-align:right}
+  .attachDialog .dependency pre,.attachDialog .fileSlot pre{white-space:pre-wrap;overflow-wrap:anywhere}
+}

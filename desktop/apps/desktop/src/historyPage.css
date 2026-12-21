@@ -1,0 +1,21 @@
+.historyPager{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:5px;margin-top:10px;padding-top:9px;border-top:1px solid var(--rule)
+}
+.historyPager span{font-size:.8rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.knowledge .historyPager{padding-block:4px;margin-top:7px;border-block-end:1px solid var(--rule)}
+.historyPager button[type=button],.pageNotice button.textLink{
+  width:auto;gap:4px;justify-content:center;padding:7px 5px;line-height:1.4;
+  font-size:.86rem;font-weight:550;color:#445a2b;margin:0
+}
+.historyPager button:disabled{color:var(--muted)}
+[dir=rtl] .historyPager svg{transform:scaleX(-1)}
+.pageNotice{
+  display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;color:var(--muted);
+  font-size:.9rem;padding:9px 0;margin-top:6px
+}
+.pageNotice[role=alert]{color:#923720}
+@media(max-width:480px){
+  .taskSearch .taskResults[role=listbox]{max-height:40vh}
+  .historyPager button[type=button]{padding-inline:3px}
+}

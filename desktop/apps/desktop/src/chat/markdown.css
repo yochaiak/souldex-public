@@ -1,0 +1,44 @@
+.sdClipboard {position:fixed!important; left:-10000px; top:0; width:1px; height:1px; opacity:0}
+.sdVisuallyHidden {position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.sdMarkdown {font-size:16px; line-height:1.67; overflow-wrap:anywhere; min-width:0; color:#232720}
+.sdMarkdown p {color:inherit; line-height:inherit}
+.sdMarkdown :is(h2,h3,h4,h5,h6) {
+  color:inherit; margin:1.2em 0 .45em; font-weight:620; font-size:1.02em;
+  line-height:1.35; letter-spacing:0; text-transform:none; overflow-wrap:anywhere;
+}
+.sdMarkdown h2 {font-size:1.35em}
+.sdMarkdown h3 {font-size:1.18em}
+.sdMarkdown strong {font-weight:630}
+.sdMarkdown :is(p,ul,ol,blockquote,figure,.sdTable) {margin:0 0 .85em}
+.sdMarkdown :is(ul,ol) {padding:0; padding-inline-start:1.5em}
+.sdMarkdown li {padding-inline-start:.15em}
+.sdMarkdown li+li {margin-top:.25em}
+.sdMarkdown li :is(ul,ol) {margin-block:.25em}
+.sdMarkdown li>p {margin-block:.42em}
+.sdMarkdown> :first-child {margin-top:0}
+.sdMarkdown> :last-child,.sdMarkdown :is(blockquote,li)> :last-child {margin-bottom:0}
+.sdMarkdown blockquote {padding-inline-start:1em; border-inline-start:3px solid #aeb99d; color:#545b4b}
+.sdMarkdown .sdSourceRecord {white-space:pre-wrap; overflow-wrap:anywhere}
+.sdMarkdown hr {margin:1.6em auto; height:1px; border:none; background:var(--sd-line)}
+.sdMarkdown code,.sdFileDialog pre {
+  font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  font-variant-ligatures:none;
+}
+.sdMarkdown :not(pre)>code {unicode-bidi:isolate; font-size:.88em; padding:.12em .34em; background:#edeee7; border-radius:5px; white-space:pre-wrap}
+.sdCode,.sdTable {display:block; max-width:100%; background:#f6f6f1; border:1px solid var(--sd-line,#dddfd6); border-radius:12px; overflow:hidden}
+.sdCode figcaption {display:flex; align-items:center; justify-content:space-between; gap:8px; color:#515a49; font-size:12px; font-weight:500; padding:5px 8px 5px 15px; border-bottom:1px solid var(--sd-line); background:#efefe8}
+.sdCode figcaption button,.sdFileInfo .sdCopy {flex:none; font-size:12px; padding:6px 8px; gap:6px; color:#4e5847}
+.sdCode pre {padding:14px 16px; white-space:pre; overflow:auto; font-size:13.5px; line-height:1.62; max-height:min(70vh,750px); tab-size:2; text-align:left; outline-offset:-3px}
+.sdTable {overflow:auto; background:var(--paper); outline-offset:-3px}
+.sdTable table {width:100%; font-size:.9em; line-height:1.5; border-spacing:0; text-align:start}
+.sdTable th,.sdTable td {padding:9px 13px; min-width:6em; text-align:start; vertical-align:top; border-bottom:1px solid var(--sd-line); overflow-wrap:anywhere}
+.sdTable th {background:#f0f1e9; font-weight:600}
+.sdTable tbody tr:last-child td {border:none}
+.sdTable tbody tr:hover {background:#f5f6f0}
+.sdMarkdown .sdLink {display:inline; background:transparent; font:inherit; line-height:inherit; margin:0; padding:0; color:#465e31; text-decoration:underline; text-underline-offset:3px; overflow-wrap:anywhere}
+.sdMarkdown .sdLink svg {vertical-align:middle; margin-inline:4px}
+.sdMarkdown .sdImageAlt {color:#656b60; font-style:italic}
+.sdMarkdown .katex,.sdMarkdown .katex-display {direction:ltr; unicode-bidi:isolate; display:inline-block; vertical-align:middle; max-width:100%; overflow-x:auto; overflow-y:hidden; padding-block:4px; font-size:1.05em}
+.sdMarkdown .katex-display {display:block; text-align:center}
+.sdMarkdown .katex svg {stroke-width:initial}
+.sdMarkdown .katex .base {white-space:nowrap}

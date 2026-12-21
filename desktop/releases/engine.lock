@@ -1,0 +1,24 @@
+{
+  "name": "soul-runtime",
+  "version": "0.1.0",
+  "license": "AGPL-3.0-only",
+  "source": "soul-engine/core",
+  "revision": "c387d534f4f0a83b62f300e61a58a102a7e85a09 + frozen 0.1.0 transfer extension + projective law extension in Desktop source",
+  "sha256": "643854713a540ea97ff18a4a5a8c18467fe557edbb29c615cad3be76059397f2",
+  "members": {
+    "Cargo.toml": "57f848285232c2320a4d06d3ca21a3b2a125df26ea2bc6d407d95bea36b8e188",
+    "LICENSE": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
+    "src/affine.rs": "54fc6139cd92c399a46e7128ef73407570919b7f2ab35270820e6f183207b149",
+    "src/affine_keys.rs": "0afc409afbb4a85f82d056e0ec7285051d9d2ae63d1d1bf1e9825ffde343bb7e",
+    "src/lib.rs": "9fd7395d5658ad0d41da5ba16729c95b019e8eafbaea19474e9f974fcddd5d26",
+    "src/polynomial.rs": "da117cb26d9117a2e31c83732da7781efb381dc4e42755ecfb6ef28aa4268544",
+    "src/polynomial/projective.rs": "3842541e791950ef3921076c1ec6f706b61a32291b8f9cee92689a7f47871269",
+    "src/relations.rs": "a1f54971c661a2c3d11101307c795d02ea93d3f136e2a020b6e76a70850a8d2b",
+    "src/transfer/acquire.rs": "4d3246c226bbb3900a6ee60d8cb26d91db132a09e97d6881bd0117add305bc0e",
+    "src/transfer/mod.rs": "899ad6f36c8a547b340e99b0738571a47c6a4dab6d6a0aada7495b3073b601c8",
+    "src/transfer/predict.rs": "efe2eba4b31a58e730e00d1838004d24ff9e539207dbb10b7b55a9c1ef936f2a",
+    "src/transfer/profile.rs": "d2c1f4e2fa7f733c81991b790da416c5c77dcd888139d538bf1294cd20555751",
+    "tests/transfer_contract.rs": "729eb02b7c07fc9544cfba632006f24726db973340ef201916a62ae5df8acd6d"
+  },
+  "features": []
+}

@@ -1,0 +1,48 @@
+.sdChat dialog.sdModal.sdImport {width:min(94vw,525px); max-height:91vh; border-radius:16px}
+.sdImport[open] {display:flex; flex-direction:column}
+.sdImportMain {overflow:auto; min-height:0; padding:0 4px; overscroll-behavior:contain}
+.sdImportMain small {font-size:13px; display:block; color:var(--sd-sub); line-height:1.45; margin:6px 0}
+.sdImport .sdModalTitle {margin-bottom:4px}
+.sdImport .sdModalTitle,.sdImport .sdButtons {flex:none}
+.sdImport .sdButtons {font-size:14px; flex-wrap:wrap; gap:7px; margin-top:14px}
+.sdImportFilter,.sdImportFilter label,.sdImportPages,.sdImportRow,.sdImportTitle,.sdImportSeed {display:flex; gap:9px; align-items:center}
+.sdImportTitle,.sdImportFilter {margin:12px 0; flex-wrap:wrap; font-size:14px}
+.sdImportTitle {color:var(--sd-action)}
+.sdImportTitle input,.sdImportFilter label {border:1px solid #d9dcd0; border-radius:8px; padding:8px 11px; background:#fff; flex:1; min-width:0}
+.sdImportTitle input,.sdImportFilter input {font:inherit; color:inherit}
+.sdImportTitle input {font-weight:560; color:var(--sd-ink)}
+.sdImportReview,.sdImportSkipped {margin-top:10px; font-size:13px; color:var(--sd-sub)}
+.sdImportReview summary,.sdImportSkipped summary {cursor:pointer; border-radius:8px; padding:9px 11px; font-size:14px; color:var(--sd-action); font-weight:530}
+.sdImportReview summary {background:var(--sd-wash)}
+.sdImportCounts {float:inline-end; font-size:13px; font-weight:450; font-variant-numeric:tabular-nums}
+.sdImportReview[open] summary,.sdImportSkipped[open] summary {margin-bottom:10px}
+.sdImport summary:focus-visible {outline-offset:-2px}
+.sdImportFilter {font-size:13px; color:var(--sd-action); gap:5px}
+.sdImportFilter input {min-width:0; flex:1; border:none; padding:0; outline:none; background:transparent}
+.sdImportFilter label:focus-within {outline:2px solid #84936f}
+.sdImportFilter button {padding:6px 7px}
+.sdImportList {max-height:34vh; min-height:45px; overflow:auto; border:1px solid var(--sd-line); border-radius:10px; background:#fff}
+.sdImportList>div+div {border-top:1px solid #efefe9}
+.sdImportRow {padding:2px 11px; font-size:13px}
+.sdImportRow:has(:checked) {background:#f3f6ed}
+.sdImportRow:has(:disabled) {color:#68705f}
+.sdImportRow input {width:16px; height:16px; margin:0; accent-color:var(--sd-action); flex:none}
+.sdImportRow button,.sdImportRow label {flex:1; min-width:0; padding:7px 0; cursor:pointer; justify-content:flex-start; overflow-wrap:anywhere}
+.sdImportRow button {color:#40542e; text-decoration:underline; text-decoration-color:#a8b19b; text-underline-offset:3px}
+.sdImportRow small {font-size:12px; flex:none}
+.sdImportList pre,.sdImportSeed pre {padding:12px; text-align:left; font:13px/1.6 ui-monospace,Menlo,monospace; white-space:pre; overflow:auto; max-height:25vh; tab-size:2; outline-offset:-2px}
+.sdImportSeed {padding:9px 13px; border-radius:10px; background:#f2f3ed; font-size:13px}
+.sdImportPages {justify-content:center; font-size:12px; padding-top:3px}
+.sdImportSkipped {margin-block:4px}
+.sdImportSkipped summary {color:#79532e}
+.sdImportSkipped ul {padding:0; margin:5px 0; list-style:none; max-height:22vh; overflow:auto}
+.sdImportSkipped li {display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px;
+  padding:6px 9px; color:var(--sd-ink); background:#f5f3ec; border-bottom:1px solid var(--sd-line)}
+.sdImportSkipped li span {color:#734627; font-size:12px; margin-inline-start:auto}
+@media (max-width:500px) {
+  .sdChat dialog.sdModal.sdImport {padding:13px}
+  .sdImportFilter label {flex-basis:100%}
+  .sdImportRow {padding:0 7px; gap:7px}
+  .sdImport .sdButtons button {padding:8px; font-size:13px}
+  .sdImportCounts {float:none; display:block; margin-top:3px}
+}

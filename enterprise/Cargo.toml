@@ -1,0 +1,4 @@
+[workspace]
+resolver="2"
+members=["crates/engine","crates/enterprise"]
+exclude=["vendor/soul-runtime","apps/desktop","apps/desktop/src-tauri"]

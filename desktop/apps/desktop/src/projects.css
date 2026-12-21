@@ -1,0 +1,38 @@
+.projectPicker>p{font-size:.94rem;margin-bottom:14px}
+.projectPicker .projectOption{
+  width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+  gap:10px;padding:10px 12px;min-height:43px;line-height:1.4
+}
+.projectPicker .projectOption svg{color:var(--green)}
+.projectPicker .projectOption bdi{min-width:0;overflow-wrap:anywhere}
+.projectPicker .projectOption[aria-current=true]{background:var(--tint);color:#34492c;font-weight:550}
+.projectPicker .projectOption span{display:flex;gap:5px;align-items:center;color:#435931;font-size:.82rem}
+.projectPicker .projectChoices,.projectPicker form{
+  border-top:1px solid var(--rule);padding-top:15px;margin-top:15px
+}
+.projectPicker .projectChoices h4{margin:0 10px 6px}
+.projectPicker .projectOptions{max-height:clamp(120px,34vh,310px);overflow:auto;overscroll-behavior:contain}
+.projectPicker .projectOptions button:focus-visible{outline-offset:-2px}
+.projectPicker .projectOptions p{padding:11px;text-align:center;font-size:.92rem}
+.projectPicker .projectFilter,.projectPicker .projectField,.projectPicker .projectCreate{
+  display:flex;align-items:center;gap:9px
+}
+.projectPicker .projectField{justify-content:space-between;margin-bottom:7px}
+.projectPicker .projectField label{font-size:.93rem;font-weight:570}
+.projectPicker .projectField small,.projectPicker .projectFilter small{font-size:.8rem;flex:none}
+.projectPicker .projectFilter,.projectPicker .projectCreate input{
+  border:1px solid #ced3c6;background:white;border-radius:8px;padding:9px 11px
+}
+.projectPicker .projectFilter{margin-bottom:8px;color:var(--muted)}
+.projectPicker .projectFilter:focus-within{border-color:var(--leaf);box-shadow:0 0 0 2px #71845024}
+.projectPicker .projectFilter input{outline:none;background:transparent;border:0;padding:0}
+.projectPicker input{min-width:0;flex:1;width:100%;color:#20251f;font:inherit}
+.projectPicker .projectCreate input[aria-invalid=true]{border-color:#ab5e50}
+.projectPicker [role=alert]{font-size:.9rem;color:#973822;margin-top:8px}
+.projectPicker .projectCreate button{flex:none;min-height:42px}
+@media(max-width:480px){
+  .projectPicker .projectCreate{flex-direction:column;align-items:stretch}
+  .projectPicker .projectCreate input{flex:none}
+  .projectPicker .projectOption{padding:9px;gap:7px}
+  .projectPicker .projectField{flex-wrap:wrap;gap:2px 8px}
+}

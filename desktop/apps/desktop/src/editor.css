@@ -1,0 +1,75 @@
+dialog.editorDialog{width:min(94vw,790px);scroll-padding-block:70px 86px}
+.editorDialog .shell{padding-block:0}
+.editorDialog .shell>header,.editorDialog .shell .editorActions{
+  position:sticky;z-index:1;background:var(--paper);margin:0;padding-block:16px;gap:10px
+}
+.editorDialog .shell>header{top:0;border-bottom:1px solid var(--rule)}
+.editorDialog .shell .editorActions{bottom:0;border-top:1px solid var(--rule)}
+.copyEditor{padding-block:15px}
+.editorTools,.editorName,.editorButtons,.editorSwitch,.editorInfo,.editorNotice,.editorHint{
+  display:flex;align-items:center;gap:9px
+}
+.editorTools,.editorInfo,.editorNotice{justify-content:space-between}
+.editorTools{flex-wrap:wrap;margin-bottom:13px}
+.editorName{font-weight:560;color:var(--green);min-width:0}
+.editorName bdi,.editorNotice span{min-width:0;overflow-wrap:anywhere}
+.editorButtons{gap:4px;flex-wrap:wrap}
+.editorButtons button,.editorNotice button{padding:6px 9px;font-size:.89rem;font-weight:540;gap:6px}
+.editorButtons button{color:var(--green)}
+.editorSheet{border:1px solid #cfd4c5;border-radius:10px;overflow:hidden;background:#f6f6f0}
+.editorSheet:focus-within{border-color:#78875f;box-shadow:0 0 0 2px #78875f22}
+.editorSwitch{gap:4px;padding:7px 10px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.editorSwitch button{font-size:.9rem;font-weight:540;border-radius:6px;padding:5px 10px;gap:6px}
+.editorSwitch button[aria-pressed=true]{background:#e0e7d3;color:#3e532c}
+.editorSwitch span{font-size:.8rem;margin-inline-start:auto;color:var(--muted)}
+.editorBody{
+  height:clamp(155px,38vh,420px);display:flex;background:white;
+  font:13px/21px ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left
+}
+.editorBody.readOnly{background:#fbfbf8;color:#50584c}
+.editorBody textarea,.editorNumbers{
+  font:inherit;tab-size:2;direction:ltr;white-space:pre;unicode-bidi:isolate;
+  font-variant-ligatures:none;height:100%;margin:0;padding:13px
+}
+.editorNumbers{
+  padding-bottom:36px;min-width:3.2em;user-select:none;pointer-events:none;
+  overflow:hidden;text-align:right;background:#f8f9f5;color:#696f62;border-right:1px solid #edeee7
+}
+.editorBody textarea{
+  color:inherit;text-align:left;min-width:0;flex:1;border:0;border-radius:0;resize:none;overflow:auto;
+  background:transparent;overflow-wrap:normal;outline-offset:-2px;caret-color:#3e532c
+}
+.editorBody textarea:focus-visible{outline:1px solid #87996a}
+.editorInfo{
+  flex-wrap:wrap;gap:4px 12px;padding:5px 13px;border-top:1px solid var(--rule);color:var(--muted);
+  font-size:.84rem;font-variant-numeric:tabular-nums;min-height:36px
+}
+.editorInfo .textLink{font-size:inherit;padding-block:2px}
+.editorNotice{
+  margin-top:10px;padding:5px 9px;border-radius:7px;font-size:.9rem;background:var(--tint);color:var(--green)
+}
+.editorNotice.error{background:#faeae4;color:#923720;padding-block:8px}
+.editorNotice button{flex:none}
+.editorHint{margin-top:13px;align-items:flex-start;font-size:.9rem}
+.editorHint svg{margin-top:2px;color:var(--leaf)}
+@media(max-width:540px){
+  .editorDialog .shell{padding-inline:13px}
+  .editorDialog .shell>header,.editorDialog .shell .editorActions{padding-block:11px}
+  .copyEditor{padding-block:10px}
+  .editorTools{gap:7px;margin-bottom:9px}
+  .editorButtons{justify-content:space-between;width:100%}
+  .editorButtons button{padding:6px 7px;gap:5px}
+  .editorSwitch{gap:4px;padding:6px}
+  .editorSwitch button{padding:5px 7px}
+  .editorSwitch span{font-size:.76rem}
+  .editorBody{height:clamp(138px,30vh,265px);font-size:12px}
+  .editorBody textarea,.editorNumbers{padding-inline:8px}
+  .editorNumbers{min-width:2.4em}
+  .editorInfo{padding:6px 8px}
+  .editorHint{margin-top:10px}
+  .editorDialog .shell .editorActions{flex-wrap:nowrap;gap:6px}
+  .editorDialog .shell .editorActions button{font-size:.9rem;padding:9px 8px;line-height:1.3}
+}
+@media(max-height:460px){
+  .editorDialog .shell>header,.editorDialog .shell .editorActions{position:static}
+}

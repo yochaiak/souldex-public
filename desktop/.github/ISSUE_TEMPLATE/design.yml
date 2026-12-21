@@ -1,0 +1,40 @@
+name: "Propose a focused change"
+description: "Discuss a dependency, supported target or change of behavior before coding."
+title: "[Design] "
+body:
+  - type: markdown
+    attributes:
+      value: "**Public report.** Use only synthetic examples. Keep credentials, local paths, chats, grants, customer files, learned profiles and full receipts private. For exposure, permission bypass or unsafe verification, follow SECURITY.md instead."
+  - type: textarea
+    id: user
+    attributes:
+      label: "Who is blocked?"
+      description: "Name the current behavior, a concrete use case and one test of success."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Smallest change"
+      description: "Compare keeping the current implementation with an alternative. Identify any third-party input and terms."
+    validations:
+      required: true
+  - type: textarea
+    id: boundary
+    attributes:
+      label: "Compatibility and recovery"
+      description: "Consider prior data, existing contracts, privacy, offline setup, failure and rollback. Identify what is out of scope."
+    validations:
+      required: true
+  - type: textarea
+    id: upkeep
+    attributes:
+      label: "Ongoing work"
+      description: "Describe checks, maintenance effort, removal and any relevant conflict of interest."
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: "Safe to share"
+      options: [{"label":"I removed private and sensitive details. This report can be public.","required":true}]

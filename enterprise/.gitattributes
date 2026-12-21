@@ -1,0 +1,2 @@
+# Preserve exact source bytes across checkouts, including the CRLF inventory CSV.
+* -text

@@ -1,0 +1,1 @@
+{"id":"repair","version":"1.0.0","engine":1,"permissions":["snapshot.read","overlay.replace","guest.check","artifact.export"],"network":false,"maxCorrections":1,"maxPatchBytes":65536,"checks":"behavior-v1","undo":"hash-conditional-delete","cancel":"kill-job-group"}

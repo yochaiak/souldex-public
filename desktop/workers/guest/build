@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+umask 077
+cd "$(dirname "$0")"
+mkdir -p .local
+python3 -I -B fetch.py
+GOENV=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 GOTELEMETRY=off GOPROXY=off GOTOOLCHAIN=local go build -ldflags '-s -w -buildid=' -trimpath -o .local/init init.go
+python3 -I -B pack.py
+/usr/bin/xcrun swiftc -swift-version 5 -O -framework Virtualization VM.swift -o .local/vm
+/usr/bin/codesign --force --sign - --entitlements vz.entitlements .local/vm
+/usr/bin/codesign --verify --strict .local/vm
+python3 -I -B seal.py build

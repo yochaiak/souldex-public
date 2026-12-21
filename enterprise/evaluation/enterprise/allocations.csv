@@ -1,0 +1,9 @@
+entry_id,net_amount,currency,fiscal_year,program
+A01,12000.50,ILS,2024,Public archives
+A02,4500.00,ILS,2024,Access
+A03,-500.50,ILS,2024,Access
+A04,14000.00,ILS,2025,Public archives
+A05,4600.25,ILS,2025,Access
+A06,-600.25,ILS,2025,Access
+A07,2500.00,USD,2025,Public archives
+A08,9000.00,ILS,2026,Access

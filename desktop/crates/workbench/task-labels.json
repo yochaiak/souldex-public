@@ -1,0 +1,28 @@
+{
+  "en": {
+    "draft": "Awaiting approval",
+    "ready": "Ready",
+    "running": "Running locally",
+    "verifying": "Verifying",
+    "paused": "Paused",
+    "cancelled": "Cancelled",
+    "failed": "Failed",
+    "blocked": "Blocked",
+    "review": "Ready for review",
+    "complete": "Exported",
+    "unchanged": "Already passing"
+  },
+  "he": {
+    "draft": "ממתינה לאישור",
+    "ready": "מוכנה",
+    "running": "רצה מקומית",
+    "verifying": "בבדיקה",
+    "paused": "מושהית",
+    "cancelled": "בוטלה",
+    "failed": "נכשלה",
+    "blocked": "חסומה",
+    "review": "מוכנה לסקירה",
+    "complete": "יוצאה",
+    "unchanged": "הבדיקה כבר עברה"
+  }
+}
