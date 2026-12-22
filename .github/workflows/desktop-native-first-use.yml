@@ -1,7 +1,7 @@
 name: Desktop native first-use and file-grant qualification
 on:
   push:
-    branches: [codex/souldex-native-first-use-qualification]
+    branches: [codex/souldex-native-first-use-qualification, codex/desktop-profile-transactions-4]
 
 permissions:
   contents: read
@@ -160,9 +160,9 @@ jobs:
           ./SOULDEX.command setup
           printf 'home=%s\nnode=%s\n' "$HOME" "$SOULDEX_NODE" >> "$GITHUB_OUTPUT"
 
-      - name: Use the real Mac window and verify ordinary and named grants
+      - name: Verify three native profiles and the stock restore transaction
         id: lifecycle
-        timeout-minutes: 12
+        timeout-minutes: 20
         shell: bash
         env:
           SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}

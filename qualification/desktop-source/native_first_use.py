@@ -7,7 +7,12 @@ import json
 import os
 from pathlib import Path
 import re
+import secrets
+import select
+import shutil
+import signal
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -18,6 +23,7 @@ KEY = "Discover how the two tables relate across all rows."
 RECONCILE = ('Reconcile "InvoiceCents" with "PaidMinor" using the discovered key in USD minor units; '
              'currency fields "Currency" and "CCY".')
 FIXTURE_ID = "316cb843d47c4754a8f731bb738e58e7"
+SECOND_FIXTURE_ID = "9a0af71b5e6148c783316f3526389fbc"
 TOOL = Path(__file__).with_name("desktop_ui.applescript")
 
 
@@ -249,14 +255,185 @@ def run_case(managed, files, expected_difference):
             "native_window_reopened": True, "saved_receipt_and_grants_reopened": True}
 
 
-def imported_fixture(path):
+def imported_fixture(path, owner, label):
     with contextlib.closing(sqlite3.connect(path)) as db:
         db.execute("CREATE TABLE conversations(id TEXT, data TEXT)")
-        record = {"id": FIXTURE_ID, "title": "Synthetic named profile",
-                  "messages": [{"role": "user", "content": "Named profile marker for release QA."}]}
-        db.execute("INSERT INTO conversations VALUES (?,?)", (FIXTURE_ID, json.dumps(record)))
+        record = {"id": owner, "title": label,
+                  "messages": [{"role": "user", "content": label + " marker for release QA."}]}
+        db.execute("INSERT INTO conversations VALUES (?,?)", (owner, json.dumps(record)))
         db.commit()
     path.chmod(0o600)
+
+
+def named_case(managed, ordinary, files, difference, seed, owner, label):
+    seed.mkdir()
+    fixture = seed / "conversations.sqlite"
+    imported_fixture(fixture, owner, label)
+    held_digest = sha(fixture)
+    progress(f"import {label} into a new namespace")
+    managed.command("import", fixture)
+    named = managed.state()
+    require("namespace" in named and named["release"] == ordinary["release"],
+            "Import did not create a named selection on the same executable.")
+    named_db = managed.active_journal()
+    require(set(conversations(named_db)) == {owner}, "The new namespace did not contain just its own marker.")
+    result = run_case(managed, files, difference)
+    require(sha(fixture) == held_digest, "Import changed the closed original fixture.")
+    progress("roll back to the original ordinary selection")
+    managed.command("rollback")
+    require(managed.state() == ordinary, "Rollback did not restore the original selection.")
+    return named, named_db, result
+
+
+def distinct_sources(names, sample, work):
+    folder = work / "separate-named-sources"
+    folder.mkdir()
+    invoice, payment = (folder / name for name in names)
+    shutil.copyfile(sample / names[0], invoice)
+    with (sample / names[1]).open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    rows[0]["PaidMinor"] = str(int(rows[0]["PaidMinor"]) + 37)
+    with payment.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+    return invoice, payment
+
+
+def inventory(root):
+    entries = {}
+    for path in sorted(root.rglob("*")):
+        mode = path.lstat().st_mode
+        require(stat.S_ISREG(mode) or stat.S_ISDIR(mode), "Unexpected linked or special file in the fixture.")
+        entries[str(path.relative_to(root))] = (mode, sha(path) if stat.S_ISREG(mode) else None)
+    return entries
+
+
+def interrupt_restore(managed, snapshot_id):
+    # Run the original installer source. Pause only at the selection rename
+    # in this disposable home so the parent can terminate that one process.
+    launcher_source = managed.kit / "tools" / "desktop.py"
+    selection = managed.base / "installation.json"
+    stop_before_selection = """
+import os
+import runpy
+import signal
+import sys
+from pathlib import Path
+
+source, snapshot_id, selection = sys.argv[1:]
+assert Path(selection) == Path.home().resolve() / "SOULDEX Local" / "installation.json"
+replace = os.replace
+
+def at_selection(staged, destination, *args, **kwargs):
+    if Path(destination) == Path(selection):
+        print("Synthetic restore reached the pre-commit selection boundary.", flush=True)
+        while True:
+            signal.pause()
+    return replace(staged, destination, *args, **kwargs)
+
+os.replace = at_selection
+sys.argv = [source, "restore", snapshot_id]
+runpy.run_path(source, run_name="__main__")
+"""
+    proc = subprocess.Popen(
+        [sys.executable, "-IBS", "-c", stop_before_selection,
+         str(launcher_source), snapshot_id, str(selection)],
+        cwd=managed.kit, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        readable, _, _ = select.select([proc.stdout], [], [], 90)
+        require(bool(readable), "Timed out waiting at the stock restore commit boundary.")
+        marker = proc.stdout.readline().strip()
+        if not marker:
+            _, error = proc.communicate(timeout=5)
+            raise RuntimeError("Stock restore exited before the interruption boundary: " + error.strip())
+        require(marker == "Synthetic restore reached the pre-commit selection boundary.",
+                "Unexpected output before the restore interruption.")
+        proc.kill()
+        require(proc.wait(timeout=10) == -signal.SIGKILL, "Restore process did not terminate at the test boundary.")
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.communicate(timeout=10)
+
+
+def check_transactions(managed, ordinary, ordinary_db):
+    progress("snapshot the three closed namespaces")
+    output = managed.command("backup")
+    backup_id = re.search(r"\bSnapshot ([0-9a-f]{32})\b", output)
+    require(backup_id is not None, "Stock backup did not report a snapshot identifier.")
+    snapshot_id = backup_id[1]
+    profiles = managed.base / "profiles"
+    backups = managed.base / "backups"
+    captured = backups / snapshot_id
+    selection = managed.base / "installation.json"
+
+    incompatible = backups / secrets.token_hex(16)
+    shutil.copytree(captured, incompatible)
+    metadata = incompatible / "snapshot.json"
+    incompatible_state = json.loads(metadata.read_bytes())
+    incompatible_state["version"] = "0.72.0"
+    metadata.write_text(json.dumps(incompatible_state) + "\n", encoding="utf-8")
+
+    original_profiles = {p.name: inventory(p) for p in profiles.iterdir()}
+    original_backups = inventory(backups)
+    original_selection = selection.read_bytes()
+
+    def originals_unchanged():
+        require(all(inventory(profiles / name) == entries for name, entries in original_profiles.items()),
+                "Restore changed a pre-existing profile.")
+        require(inventory(backups) == original_backups, "Restore changed an existing snapshot.")
+
+    progress("refuse an incompatible 0.72.0 snapshot")
+    denied = subprocess.run([managed.launcher, "restore", incompatible.name], cwd=managed.kit,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120)
+    require(denied.returncode == 1 and "Restore with the matching Desktop version." in denied.stderr,
+            "The stock launcher did not refuse the incompatible snapshot version.")
+    require(selection.read_bytes() == original_selection
+            and {p.name for p in profiles.iterdir()} == original_profiles.keys(),
+            "An incompatible snapshot changed the selection or staged a profile.")
+    originals_unchanged()
+
+    expected = inventory(captured / "data")
+    progress("interrupt the compatible restore just before committing its selection")
+    interrupt_restore(managed, snapshot_id)
+    require(selection.read_bytes() == original_selection, "Interrupted restore changed the original selection.")
+    originals_unchanged()
+    abandoned = {p.name for p in profiles.iterdir()} - original_profiles.keys()
+    require(len(abandoned) == 1 and inventory(profiles / next(iter(abandoned)) / ".souldex") == expected,
+            "Interrupted restore did not leave exactly one fully copied, unselected profile.")
+
+    progress("retry the original stock restore, then return to the original profile")
+    managed.command("restore", snapshot_id)
+    restored = managed.state()
+    require({k: v for k, v in restored.items() if k != "profile"}
+            == {k: v for k, v in ordinary.items() if k != "profile"}
+            and restored["profile"] not in (original_profiles.keys() | abandoned),
+            "The retry did not select one new compatible profile.")
+    require(json.loads(selection.read_bytes())["previous"] == ordinary,
+            "The retry failed to retain the original selection for rollback.")
+    restored_db = managed.active_journal()
+    require(inventory(profiles / restored["profile"] / ".souldex") == expected
+            and conversations(restored_db) == conversations(ordinary_db)
+            and grants(restored_db) == grants(ordinary_db), "The retry duplicated or changed the stored result.")
+    require({p.name for p in profiles.iterdir()} == original_profiles.keys() | abandoned | {restored["profile"]},
+            "The retry created more than one completed profile.")
+    managed.command("rollback")
+    require(managed.state() == ordinary, "The stock rollback did not return to the original ordinary profile.")
+    originals_unchanged()
+    return {
+        "incompatible_snapshot_refused": True,
+        "interruption": "SIGKILL after stock copy and fsync, before selection rename",
+        "original_selection_and_stores_preserved": True,
+        "retained_unselected_stage_count": len(abandoned),
+        "successful_retry_published_one_copy": True,
+        "successful_retry_preserved_all_namespaces": True,
+        "retry_receipts_and_grants_exact": True,
+        "stock_rollback_returned_original_selection": True,
+        "archived_installer_sha256": sha(managed.kit / "tools" / "desktop.py"),
+    }
 
 
 def main():
@@ -275,6 +452,9 @@ def main():
     managed=Managed(args.kit,home)
     ordinary=managed.state()
     require("namespace" not in ordinary, "A first-use run must start in the ordinary profile.")
+    require(re.fullmatch(r"[0-9a-f]{64}", ordinary["manifest"]), "Unexpected installed manifest pin.")
+    installed=managed.base/"releases"/ordinary["release"]
+    require(sha(installed/"manifest.json")==ordinary["manifest"], "Installed selection does not match the manifest.")
     ordinary_db=managed.active_journal()
     require(not ordinary_db.exists(), "Ordinary profile has application data before first use.")
     with tempfile.TemporaryDirectory(prefix="native-first-use-",dir=home) as scratch:
@@ -287,29 +467,31 @@ def main():
         progress("ordinary workspace")
         baseline=run_case(managed, tuple(sample/"baseline"/name for name in names), 25)
         ordinary_rows, ordinary_grants=conversations(ordinary_db), grants(ordinary_db)
-        fixture=work/"conversations.sqlite"
-        imported_fixture(fixture)
-        held_digest=sha(fixture)
-        progress("import a closed synthetic named workspace")
-        managed.command("import", fixture)
-        named=managed.state()
-        require("namespace" in named and named["release"] == ordinary["release"], "Import did not create a named selection on the same executable.")
-        named_db=managed.active_journal()
-        require(FIXTURE_ID in conversations(named_db) and FIXTURE_ID not in ordinary_rows, "No isolated named marker.")
-        progress("named workspace")
-        candidate=run_case(managed, tuple(sample/"changed"/name for name in names), 0)
-        require(sha(fixture)==held_digest, "Import changed the closed original fixture.")
-        require(conversations(ordinary_db)==ordinary_rows and grants(ordinary_db)==ordinary_grants,
-                "Named first use changed ordinary data.")
-        progress("roll back to the original ordinary selection")
-        managed.command("rollback")
-        require(managed.state()==ordinary and managed.active_journal()==ordinary_db, "Rollback did not restore the original selection.")
-        named_receipt=conversations(named_db), grants(named_db)
+        named,named_db,candidate=named_case(managed,ordinary,tuple(sample/"changed"/name for name in names),0,
+                                           work/"named-one",FIXTURE_ID,"Synthetic first named profile")
+        named_receipt=(conversations(named_db),grants(named_db))
+        other,other_db,second=named_case(managed,ordinary,distinct_sources(names,sample/"changed",work),-37,
+                                         work/"named-two",SECOND_FIXTURE_ID,"Synthetic second named profile")
+        other_receipt=(conversations(other_db),grants(other_db))
+        require(named["namespace"]!=other["namespace"] and len({ordinary_db,named_db,other_db})==3,
+                "Expected one ordinary workspace and two distinct named workspaces.")
+        seen_owners,seen_paths=set(),set()
+        for rows,grant_rows in ((ordinary_rows,ordinary_grants),named_receipt,other_receipt):
+            paths={path for _,path in grant_rows}
+            require(seen_owners.isdisjoint(rows) and seen_paths.isdisjoint(paths),
+                    "An isolated profile shared a conversation or source grant with a different profile.")
+            seen_owners.update(rows)
+            seen_paths.update(paths)
         with managed.opened():
             require(conversations(ordinary_db)==ordinary_rows and grants(ordinary_db)==ordinary_grants,
                     "The real ordinary window did not reopen its original state.")
         require((conversations(named_db),grants(named_db))==named_receipt, "Reopened ordinary profile changed named data.")
+        require((conversations(other_db),grants(other_db))==other_receipt, "Reopened ordinary profile changed second named data.")
+        transactions=check_transactions(managed,ordinary,ordinary_db)
     print(json.dumps({"edition":"0.73.0","ordinary":baseline,"named":candidate,"same_version_rollback":True,
+                      "second_named":second,"restore_transactions":transactions,"profile_count":3,
+                      "installed_release_manifest_sha256":ordinary["manifest"],
+                      "installed_executable_sha256":sha(installed/"SOULDEX.app/Contents/MacOS/SOULDEX"),
                       "ordinary_and_named_grant_isolation":True,"native_ui":"real macOS Accessibility and NSOpenPanel",
                       "older_version_upgrade_tested":False}, indent=2))
 
