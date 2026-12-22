@@ -4,16 +4,16 @@ The Rust gateway includes the administrator, API and browser workspace. It embed
 
 ## Rebuild offline
 
-Use a new folder, a prepared Rust toolchain and the matching offline Cargo cache. Build only the gateway package. On the documented Linux x86-64 receiver or Apple silicon macOS, the following commands use the prepared local source and locked dependencies. The host must supply a native C compiler and linker for SQLite and ring, Python 3, and OpenSSL for the pilot. The Linux receiver verification records the exact platform and toolchain.
+Use a new folder, a prepared Rust toolchain and the matching offline Cargo cache. Build only the gateway package. On the documented Linux x86-64 receiver or Apple silicon macOS, the following commands use the prepared local source and locked dependencies. The host must supply a native C compiler and linker for SQLite and ring, Python 3.11 or newer, and OpenSSL for the pilot. The Linux receiver verification records the exact platform and toolchain.
 
 ~~~sh
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 CARGO_BUILD_JOBS=1
 export CARGO_PROFILE_DEV_STRIP=symbols
 export RUSTFLAGS="--remap-path-prefix=$HOME=/build"
 cargo build --offline --locked -j 1 -p souldex-enterprise
-python3.11 -IBS crates/enterprise/tests/source_offer.py target/debug/souldex-enterprise
-python3.11 -IBS crates/enterprise/tests/audit_http.py target/debug/souldex-enterprise
-python3.11 -IBS evaluation/enterprise/pilot.py --binary target/debug/souldex-enterprise
+python3 -IBS crates/enterprise/tests/source_offer.py target/debug/souldex-enterprise
+python3 -IBS crates/enterprise/tests/audit_http.py target/debug/souldex-enterprise
+python3 -IBS evaluation/enterprise/pilot.py --binary target/debug/souldex-enterprise
 ~~~
 
 An earlier private arm64 evaluator used a development profile and the Rust linker’s local executable handling, without an owner signing identity. Its binary can vary between toolchains and paths. Confirm source contents and behavior independently. Use source compilation if the operating system does not accept a prebuilt binary. Never disable host protections. For managed finance add `--app "$APP"` to the final command. The Python driver reads the shipped synthetic CSV and makes a disposable local test namespace.

@@ -1,5 +1,11 @@
 # Version history
 
+## Enterprise 0.25.0 · synthetic connector and stopped-copy upgrade evaluation
+
+- Document the read-only directory and source connector evaluation on Apple silicon, with scoped authorization, complete synthetic observations, replay, expiry, revocation and restart.
+- Document the model-free stopped-copy upgrade from 0.24.0. Guarded startup requires an independently reviewed checkpoint bound to the exact 0.25.0 edition and current policy. Rollback uses the preserved 0.24.0 state and matching approved executable.
+- Retain the model-free native Linux and Apple silicon integrity and JSON Lines paths. The separately approved managed worker scope stays Apple silicon macOS.
+
 ## Enterprise 0.24.0 · native Linux gateway evaluation
 
 - Add a documented Linux x86-64 source path for the model-free native integrity and JSON Lines gateway. The release verification records offline build, corresponding source, authorization and current-policy stopped restore.

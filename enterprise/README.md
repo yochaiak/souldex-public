@@ -1,6 +1,10 @@
-# SOULDEX Enterprise 0.24.0
+# SOULDEX Enterprise 0.25.0
 
 **Source edition · local evaluation with invented budget data**
+
+Enterprise 0.25.0 documents the native read-only directory and source connector pilot on Apple silicon. The pilot uses synthetic HTTPS endpoints, scoped identity and source bindings, and checks full observations, lease expiry and current authorization. Review the release verification before using either the connector pilot or the stopped-copy upgrade from 0.24.0.
+
+[Connector and operator scope](docs/ENTERPRISE-PILOT.md#read-only-scim-directory-synchronization) · [Stopped-copy upgrade and recovery](crates/enterprise/RESTORE-RECONNECT.md#prepare-a-stopped-0240-copy)
 
 Use the native gateway for integrity and JSON Lines inspection on the documented Linux x86-64 receiver. Review the verification attached to this release for the operating system, toolchain and exercised scope. Managed finance and PDF use a separate approved Apple silicon macOS runtime.
 
@@ -59,11 +63,11 @@ Build this source revision before running the example. The earlier queue-only ga
 
 ## Check the source
 
-Obtain the archive digest through a separate trusted channel. Extract into an empty local directory. From the folder containing Cargo.lock, verify the listed files with Python 3.11. This step needs no compiler. It checks the inventory and does not authenticate the publisher.
+Obtain the archive digest through a separate trusted channel. Extract into an empty local directory. From the folder containing Cargo.lock, verify the listed files with Python 3.11 or newer. This step needs no compiler. It checks the inventory and does not authenticate the publisher.
 
 ~~~sh
-python3.11 -IBS verify-kit.py
-python3.11 -IBS evaluation/enterprise/pilot.py --help
+python3 -IBS verify-kit.py
+python3 -IBS evaluation/enterprise/pilot.py --help
 ~~~
 
 This archive includes source and evaluation materials. The gateway embeds a separate [171-file source offer](releases/enterprise-files.txt) at `GET /source`. That endpoint remains available without authentication or sponsorship. The repository’s support information and the evaluation guide travel with the outer archive. There is no prebuilt executable, model or Desktop bundle here.
@@ -74,7 +78,7 @@ Check [host requirements](evaluation/enterprise/OPERATIONS.md#host-requirements)
 
 ~~~sh
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo build --offline --locked -j 1 -p souldex-enterprise
-python3.11 -IBS evaluation/enterprise/pilot.py --binary target/debug/souldex-enterprise \
+python3 -IBS evaluation/enterprise/pilot.py --binary target/debug/souldex-enterprise \
   --report integrity.json --html integrity.html
 ~~~
 

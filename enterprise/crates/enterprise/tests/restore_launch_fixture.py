@@ -21,7 +21,7 @@ import json
 import sys
 
 if sys.argv[1:] == ["--version"]:
-    print("0.24.0")
+    print("0.25.0")
     raise SystemExit(0)
 assert sys.argv[1] == "admin" and len(sys.argv) == 3
 root = Path(sys.argv[2])
@@ -160,7 +160,7 @@ class RestoreHandoff(unittest.TestCase):
 
     def test_previous_release_checkpoint_is_not_accepted_as_current(self):
         previous = json.loads(self.checkpoint.read_bytes())
-        previous["gateway_version"] = "0.23.0"
+        previous["gateway_version"] = "0.24.0"
         checkpoint = self.directory / "previous-release-checkpoint.json"
         private_write(checkpoint, preflight.canonical(previous))
         original = preflight.database_snapshot(self.restore)
