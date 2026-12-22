@@ -1,8 +1,8 @@
 # SOULDEX
 
-[Product website](https://yochaiak.github.io/souldex-public/) · [Interactive examples](https://yochaiak.github.io/souldex-public/#demo) · [Downloads](https://yochaiak.github.io/souldex-public/#editions)
+[Product website](https://yochaiak.github.io/souldex-public/) · [Desktop](https://yochaiak.github.io/souldex-public/desktop/) · [Enterprise](https://yochaiak.github.io/souldex-public/enterprise/) · [Compare](https://yochaiak.github.io/souldex-public/compare/) · [עברית](https://yochaiak.github.io/souldex-public/he/)
 
-SOULDEX is a local workspace for conversations, documents and data. Desktop runs the workspace on a Mac. Enterprise provides a self-hosted gateway with permission checks, audit records and recovery workflows.
+SOULDEX is a local AI workspace for conversations, software projects and data. Desktop runs on Apple silicon Macs. It offers local models, reviewable changes, supported project checks and analysis tied to sources. Enterprise provides a self-hosted gateway for authorized investigations, reviewed exports and report recovery.
 
 | Edition | Source | Release |
 | --- | --- | --- |
