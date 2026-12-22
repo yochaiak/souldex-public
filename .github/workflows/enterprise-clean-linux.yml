@@ -1,0 +1,55 @@
+name: Enterprise native Linux source receiver qualification
+on:
+  push:
+    branches: [codex/enterprise-native-linux-qualification]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enterprise-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out only the receiver recipe
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: qualification/enterprise-source
+
+      - name: Prepare native Linux host tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = x86_64
+          test -x /usr/bin/cc
+          test -x /usr/bin/ld
+          test -x /usr/bin/openssl
+          test -x /usr/sbin/ip
+          test -x /usr/bin/setpriv
+          sudo -n unshare --net /usr/bin/true
+          rustup_home="$(rustup show home)"
+          rustup toolchain install 1.97.1 --profile minimal
+          {
+            printf 'RUSTUP_HOME=%s\n' "$rustup_home"
+            printf 'RUSTUP_TOOLCHAIN=1.97.1\n'
+          } >> "$GITHUB_ENV"
+
+      - name: Verify the published source and exercise offline build and loopback checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          /usr/bin/python3 -IBS qualification/enterprise-source/qualify.py \
+            --scratch "$(mktemp -d "$RUNNER_TEMP/souldex-enterprise-source.XXXXXXXX")" \
+            --report "$RUNNER_TEMP/enterprise-linux-source-qualification.json"
+
+      - name: Preserve the sanitized verification receipt
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: souldex-enterprise-linux-source-qualification
+          path: ${{ runner.temp }}/enterprise-linux-source-qualification.json
+          if-no-files-found: error
+          retention-days: 14
