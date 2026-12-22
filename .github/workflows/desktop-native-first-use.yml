@@ -112,8 +112,30 @@ jobs:
             printf 'sandbox=%s\nkit=%s\n' "$sandbox" "$kit"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Run setup and interact with the exact native app in a fresh home
-        id: lifecycle
+      - name: Detect existing macOS Accessibility approval
+        shell: bash
+        env:
+          SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
+        run: |
+          set -euo pipefail
+          scripts="$GITHUB_WORKSPACE/qualification/desktop-source"
+          /usr/bin/osacompile -o "$SOULDEX_SANDBOX/desktop-ui.scpt" "$scripts/desktop_ui.applescript"
+          /opt/homebrew/bin/python3.11 -IBS - <<'PYTHON'
+          import subprocess
+          import sys
+          command = ["/usr/bin/osascript", "-e",
+                     'tell application "System Events" to return UI elements enabled']
+          try:
+              probe = subprocess.run(command, capture_output=True, text=True, timeout=20)
+          except subprocess.TimeoutExpired:
+              sys.exit("macOS Accessibility probe timed out; no permission changes attempted.")
+          if probe.returncode != 0 or probe.stdout.strip() != "true":
+              sys.exit("macOS Accessibility is unavailable on this runner: " + probe.stderr.strip())
+          print("Existing Accessibility approval checked on the isolated host.")
+          PYTHON
+
+      - name: Install the exact source kit in a fresh home
+        id: installation
         shell: bash
         env:
           SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
@@ -133,12 +155,26 @@ jobs:
           export SOULDEX_NODE NVM_BIN
           mkdir "$HOME"
           cd "$SOULDEX_KIT"
-          scripts="$GITHUB_WORKSPACE/qualification/desktop-source"
-          /usr/bin/osacompile -o "$SOULDEX_SANDBOX/desktop-ui.scpt" "$scripts/desktop_ui.applescript"
-          /usr/bin/osascript -e 'tell application "System Events" to if not UI elements enabled then error "Accessibility is unavailable on this hosted runner"'
           ./SOULDEX.command check
           ./SOULDEX.command sample
           ./SOULDEX.command setup
+          printf 'home=%s\nnode=%s\n' "$HOME" "$SOULDEX_NODE" >> "$GITHUB_OUTPUT"
+
+      - name: Use the real Mac window and verify ordinary and named grants
+        id: lifecycle
+        timeout-minutes: 12
+        shell: bash
+        env:
+          SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
+          SOULDEX_KIT: ${{ steps.candidate.outputs.kit }}
+          SOULDEX_HOME: ${{ steps.installation.outputs.home }}
+          SOULDEX_NODE: ${{ steps.installation.outputs.node }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export HOME="$SOULDEX_HOME"
+          export CFFIXED_USER_HOME="$HOME"
+          scripts="$GITHUB_WORKSPACE/qualification/desktop-source"
           receipt="$SOULDEX_SANDBOX/native-first-use-receipt.json"
           /opt/homebrew/bin/python3.11 -IBS "$scripts/native_first_use.py" "$SOULDEX_KIT" | tee "$receipt"
           /opt/homebrew/bin/python3.11 -IBS -m json.tool "$receipt" >/dev/null

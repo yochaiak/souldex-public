@@ -26,6 +26,10 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def progress(step):
+    print("Native first-use phase " + step, file=sys.stderr, flush=True)
+
+
 def sha(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
@@ -115,8 +119,10 @@ class Managed:
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
         native = None
         try:
+            progress("wait for managed process")
             native = wait_until(lambda: child_of(proc.pid), "the managed native application PID", 40)
             wait_until(lambda: action(native, "window", strict=False), "the real accessible Desktop window", 40)
+            progress("real Mac window ready")
             yield native
             action(native, "quit")
             require(proc.wait(timeout=35) == 0, "The application did not quit cleanly.")
@@ -127,18 +133,31 @@ class Managed:
                 proc.wait(timeout=10)
 
 
+def wait_for_control(pid, verb, value, label, seconds):
+    try:
+        wait_until(lambda: action(pid, verb, value, strict=False), label, seconds)
+    except (RuntimeError, subprocess.TimeoutExpired):
+        try:
+            details = subprocess.run(["/usr/bin/osascript", str(TOOL), str(pid), "inventory"],
+                                     capture_output=True, text=True, timeout=16)
+            print((details.stdout or details.stderr).strip()[:8000], file=sys.stderr)
+        except subprocess.TimeoutExpired:
+            print("The read-only AX inventory timed out.", file=sys.stderr)
+        raise
+
+
 def click(pid, title):
-    wait_until(lambda: action(pid, "press", title, strict=False), "the " + title + " button", 25)
+    wait_for_control(pid, "press", title, "the " + title + " button", 25)
 
 
 def choose(pid, file):
     click(pid, "Analyze data")
     click(pid, "Choose files or folders")
-    wait_until(lambda: action(pid, "choose-path", str(file), strict=False), "native NSOpenPanel selection", 20)
+    wait_for_control(pid, "choose-path", str(file), "native NSOpenPanel selection", 20)
 
 
 def message(pid, prompt):
-    wait_until(lambda: action(pid, "focus", "Message SOULDEX", strict=False), "the message editor", 25)
+    wait_for_control(pid, "focus", "Message SOULDEX", "the message editor", 25)
     action(pid, "paste", prompt)
     click(pid, "Send message")
 
@@ -179,22 +198,29 @@ def run_case(managed, files, expected_difference):
     require(not grants(db), "First-use case started with preexisting grants.")
     with managed.opened() as pid:
         for i, file in enumerate(files, 1):
+            progress(f"select synthetic invoice source {i} through NSOpenPanel")
             choose(pid, file)
             wait_until(lambda: len(grants(db)) == i, "a new persisted native file grant")
             wait_until(lambda: any(len(chat.get("datasets", [])) == i for chat in conversations(db).values()),
                        "the selected source saved into a conversation")
+        progress("discover and verify exact keys")
         message(pid, KEY)
         owner, key = wait_until(lambda: answer(db, KEY), "the exact key discovery")
         require("InvoiceToken" in key["content"] and "SettlementReference" in key["content"]
                 and key.get("data", {}).get("rows") == [["0", "0", "3", "3"]], "Unexpected discovered keys.")
+        progress("reconcile the selected invoice rows")
         message(pid, RECONCILE)
         reconciled_owner, reply = wait_until(lambda: answer(db, RECONCILE), "verified reconciliation")
-        require(reconciled_owner == owner and "Reconciled every one of the 3 matched keys" in reply["content"]
-                and f"Difference (first minus second): **{expected_difference}**" in reply["content"]
-                and reply.get("data", {}).get("rows") == [independent_row],
+        visible = reply["content"]
+        text_fit = any(count in visible and cents in visible for count, cents in (
+            ("Reconciled every one of the 3 matched keys", f"Difference (first minus second): **{expected_difference}**"),
+            ("הותאמו כל 3 המפתחות", f"הפרש (ראשונה פחות שנייה): **{expected_difference}**"),
+        ))
+        require(reconciled_owner == owner and text_fit and reply.get("data", {}).get("rows") == [independent_row],
                 "The exact native reconciliation disagrees with the sealed result.")
     persisted = conversations(db)
     require(set(grants(db)) == {(owner, path) for path in expected_paths}, "Native grants use a different owner or source.")
+    progress("restart the exact package and reread saved grants and receipt")
     with managed.opened():
         require(wait_until(lambda: answer(db, RECONCILE), "the restarted conversation") == (owner, reply),
                 "The restarted namespace did not retain the exact result.")
@@ -239,20 +265,24 @@ def main():
         names=("01-invoices.csv","02-settlements.csv")
         for case in ("baseline","changed"):
             require(all((sample/case/name).is_file() for name in names), "Expected the pinned invoice fixtures.")
+        progress("ordinary workspace")
         baseline=run_case(managed, tuple(sample/"baseline"/name for name in names), 25)
         ordinary_rows, ordinary_grants=conversations(ordinary_db), grants(ordinary_db)
         fixture=work/"archive.sqlite"
         imported_fixture(fixture)
         held_digest=sha(fixture)
+        progress("import a closed synthetic named workspace")
         managed.command("import", fixture)
         named=managed.state()
         require("namespace" in named and named["release"] == ordinary["release"], "Import did not create a named selection on the same executable.")
         named_db=managed.active_journal()
         require(FIXTURE_ID in conversations(named_db) and FIXTURE_ID not in ordinary_rows, "No isolated named marker.")
+        progress("named workspace")
         candidate=run_case(managed, tuple(sample/"changed"/name for name in names), 0)
         require(sha(fixture)==held_digest, "Import changed the closed original fixture.")
         require(conversations(ordinary_db)==ordinary_rows and grants(ordinary_db)==ordinary_grants,
                 "Named first use changed ordinary data.")
+        progress("roll back to the original ordinary selection")
         managed.command("rollback")
         require(managed.state()==ordinary and managed.active_journal()==ordinary_db, "Rollback did not restore the original selection.")
         named_receipt=conversations(named_db), grants(named_db)

@@ -1,72 +1,151 @@
+on axValue(elementRef, attributeName)
+    tell application "System Events"
+        try
+            set found to value of attribute attributeName of elementRef
+            if found is not missing value then return found as text
+        end try
+    end tell
+    return ""
+end axValue
+
+on labelsOf(elementRef)
+    set labels to {my axValue(elementRef, "AXTitle"), my axValue(elementRef, "AXDescription"), my axValue(elementRef, "AXHelp")}
+    tell application "System Events"
+        try
+            set nativeName to name of elementRef
+            if nativeName is not missing value then set end of labels to nativeName as text
+        end try
+    end tell
+    return labels
+end labelsOf
+
+on nativeMatches(elementRef, names)
+    repeat with knownLabel in my labelsOf(elementRef)
+        repeat with targetLabel in names
+            if (contents of knownLabel) is (contents of targetLabel) then return true
+        end repeat
+    end repeat
+    return false
+end nativeMatches
+
+on namesFor(labelName)
+    if labelName is "Analyze data" then return {"Analyze data", "ניתוח נתונים"}
+    if labelName is "Choose files or folders" then return {"Choose files or folders", "בחירת קבצים או תיקיות"}
+    if labelName is "Message SOULDEX" then return {"Message SOULDEX", "הודעה ל־SOULDEX"}
+    if labelName is "Send message" then return {"Send message", "שליחת הודעה"}
+    return {labelName}
+end namesFor
+
+on exposedElements(frontWindow)
+    tell application "System Events"
+        set flat to entire contents of frontWindow
+        set roots to {}
+        repeat with itemRef in flat
+            try
+                if (role of itemRef is "AXWebArea") then set end of roots to contents of itemRef
+            end try
+        end repeat
+        repeat with rootRef in roots
+            try
+                set flat to flat & entire contents of rootRef
+            end try
+        end repeat
+        return flat
+    end tell
+end exposedElements
+
+on nativePanel(elements)
+    set messages to {"Choose local data files or folders for read-only access", "בחרו קבצים או תיקיות מקומיים לקריאה בלבד"}
+    repeat with elementRef in elements
+        if my nativeMatches(elementRef, messages) or (my axValue(elementRef, "AXValue")) is in messages then return true
+    end repeat
+    return false
+end nativePanel
+
+on selector(verb, expected, elements)
+    set expectedNames to my namesFor(expected)
+    tell application "System Events"
+        repeat with elementRef in elements
+            try
+                set roleName to role of elementRef
+                if verb is "press" and (roleName is "AXButton" or roleName is "AXPopUpButton") and my nativeMatches(elementRef, expectedNames) then
+                    if enabled of elementRef then
+                        try
+                            perform action "AXPress" of elementRef
+                        on error
+                            click elementRef
+                        end try
+                        return "pressed"
+                    end if
+                end if
+                if verb is "focus" and (roleName is "AXTextArea" or roleName is "AXTextField") and my nativeMatches(elementRef, expectedNames) then
+                    set value of attribute "AXFocused" of elementRef to true
+                    return "focused"
+                end if
+            end try
+        end repeat
+    end tell
+    error "The expected visible control is missing or unavailable: " & expected
+end selector
+
+on inventory(elements)
+    set rows to {"Synthetic Desktop AX control inventory"}
+    repeat with elementRef in elements
+        set foundRole to my axValue(elementRef, "AXRole")
+        if foundRole is in {"AXWindow", "AXWebArea", "AXDialog", "AXSheet", "AXTabGroup", "AXButton", "AXPopUpButton", "AXTextArea", "AXTextField"} then
+            set labels to my labelsOf(elementRef)
+            set end of rows to foundRole & " " & item 1 of labels & " | " & item 2 of labels & " | " & item 3 of labels
+        end if
+        if (count of rows) is greater than or equal to 100 then exit repeat
+    end repeat
+    set AppleScript's text item delimiters to linefeed
+    return rows as text
+end inventory
+
 on run argv
     set targetId to item 1 of argv as integer
     set verb to item 2 of argv
     set needle to ""
     if (count of argv) > 2 then set needle to item 3 of argv
-    tell application "System Events"
-        if not UI elements enabled then error "Accessibility unavailable on the clean runner."
-        set appProcess to first application process whose unix id is targetId
-        set frontmost of appProcess to true
-        set frontWindow to front window of appProcess
-        if verb is "window" then return "ready"
-        if verb is "quit" then
-            keystroke "q" using command down
-            return "quit"
-        end if
-        if verb is "choose-path" then
-            set panelSeen to false
-            repeat with ax in entire contents of frontWindow
+    with timeout of 10 seconds
+        tell application "System Events"
+            if not UI elements enabled then error "Accessibility unavailable on the clean runner."
+            set appProcess to first application process whose unix id is targetId
+            set frontmost of appProcess to true
+            if verb is "window" then
+                -- Ask this application to expose its full accessibility UI.
+                -- This app-scoped standard AX request does not change privacy approvals.
                 try
-                    if ((value of ax as text) contains "Choose local data files or folders for read-only access") then
-                        set panelSeen to true
-                        exit repeat
-                    end if
+                    set value of attribute "AXEnhancedUserInterface" of appProcess to true
                 end try
-                try
-                    if (name of ax as text) contains "Choose local data files or folders for read-only access" then
-                        set panelSeen to true
-                        exit repeat
-                    end if
-                end try
-            end repeat
-            if not panelSeen then error "The actual data NSOpenPanel was not visible."
-            keystroke "g" using {command down, shift down}
-            delay 0.3
-            set the clipboard to needle
-            keystroke "v" using command down
-            delay 0.45
-            key code 36
-            delay 0.6
-            key code 36
-            return "native-panel"
-        end if
-        repeat with ax in entire contents of frontWindow
-            set matched to false
-            try
-                if (name of ax as text) is needle then set matched to true
-            end try
-            try
-                if (description of ax as text) is needle then set matched to true
-            end try
-            try
-                if (role of ax is "AXButton") and ((value of attribute "AXTitle" of ax) as text) is needle then set matched to true
-            end try
-            if matched then
-                if verb is "press" and (role of ax is "AXButton") then
-                    perform action "AXPress" of ax
-                    return "pressed"
-                end if
-                if verb is "focus" and (role of ax is "AXTextArea" or role of ax is "AXTextField") then
-                    set value of attribute "AXFocused" of ax to true
-                    return "focused"
-                end if
+                set frontWindow to front window of appProcess
+                return "ready"
             end if
-        end repeat
-        if verb is "paste" then
-            set the clipboard to needle
-            keystroke "v" using command down
-            return "pasted"
-        end if
-        error "The expected visible control or role was not found."
-    end tell
+            if verb is "quit" then
+                keystroke "q" using command down
+                return "quit"
+            end if
+            if verb is "paste" then
+                set the clipboard to needle
+                keystroke "v" using command down
+                return "pasted"
+            end if
+            set frontWindow to front window of appProcess
+            set elements to my exposedElements(frontWindow)
+            if verb is "inventory" then return my inventory(elements)
+            if verb is "choose-path" then
+                if not my nativePanel(elements) then error "The actual data NSOpenPanel was not visible."
+                keystroke "g" using {command down, shift down}
+                delay 0.3
+                set the clipboard to needle
+                keystroke "v" using command down
+                delay 0.45
+                key code 36
+                delay 0.6
+                key code 36
+                return "native-panel"
+            end if
+            return my selector(verb, needle, elements)
+        end tell
+    end timeout
 end run
