@@ -1,0 +1,140 @@
+"""Verify the advertised SOULDEX source distributions without GitHub credentials."""
+
+from hashlib import sha256
+from html.parser import HTMLParser
+from io import BytesIO
+import json
+import re
+import sys
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+REPO = "yochaiak/souldex-public"
+SITE = "https://yochaiak.github.io/souldex-public/"
+API = f"https://api.github.com/repos/{REPO}/"
+DOWNLOAD = f"https://github.com/{REPO}/releases/download/"
+MAX_BYTES = 64 * 1024 * 1024
+DESKTOP = "desktop-v0.73.0"
+ENTERPRISE = "enterprise-v0.23.0"
+GUIDED = "SOULDEX-Desktop-0.73.0-macos-source-setup.1"
+DESKTOP_SET = "SOULDEX-Desktop-0.73.0"
+ENTERPRISE_SET = "SOULDEX-Enterprise-0.23.0"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha(data):
+    return sha256(data).hexdigest()
+
+
+def get(url):
+    request = Request(url, headers={"User-Agent": "SOULDEX-public-distribution-check/1.0"})
+    with urlopen(request, timeout=30) as response:
+        require(response.geturl().startswith("https://") and response.status == 200, f"Invalid response for {url}")
+        data = response.read(MAX_BYTES + 1)
+    require(len(data) <= MAX_BYTES, f"Unexpected response size for {url}")
+    return data
+
+
+class Page(HTMLParser):
+    def __init__(self, source):
+        super().__init__(convert_charrefs=True)
+        self.links = set()
+        self.lang = None
+        self.feed(source)
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == "a" and "href" in values:
+            self.links.add(values["href"])
+        elif tag == "html":
+            self.lang = values.get("lang")
+
+
+def release_files(tag, manifests):
+    release = json.loads(get(API + "releases/tags/" + tag))
+    require(release["tag_name"] == tag and not release["draft"] and not release["prerelease"],
+            f"Expected published stable source release {tag}")
+    assets = {item["name"]: item for item in release["assets"]}
+    seen = {}
+
+    def verify(name):
+        info = assets.get(name)
+        require(info is not None and info["state"] == "uploaded", f"Missing released asset {name}")
+        expected_url = DOWNLOAD + tag + "/" + name
+        require(info["browser_download_url"] == expected_url, f"Asset URL mismatch for {name}")
+        payload = get(expected_url)
+        require(sha(payload) == info["digest"].removeprefix("sha256:") and len(payload) == info["size"],
+                f"Public bytes differ from GitHub release metadata for {name}")
+        return payload
+
+    for checksum_name in manifests:
+        rows = verify(checksum_name).decode("ascii").splitlines()
+        eligible = set()
+        for row in rows:
+            parsed = re.fullmatch(r"([a-f0-9]{64})  ([A-Za-z0-9._-]+)", row)
+            require(parsed is not None, "Malformed release checksum row")
+            checksum, name = parsed.groups()
+            require(name not in eligible and name not in manifests, f"Unexpected checksum entry {name}")
+            eligible.add(name)
+            if name not in seen:
+                seen[name] = verify(name)
+            require(sha(seen[name]) == checksum, f"Checksum mismatch for {name}")
+    require(set(assets) == {*seen, *manifests}, f"Untracked assets in stable release {tag}")
+    return seen
+
+
+def check_host_requirements(mac_zip, enterprise_zip):
+    with ZipFile(BytesIO(mac_zip)) as mac:
+        guide = mac.read(GUIDED + "/MAC.md").decode()
+        quick = mac.read(GUIDED + "/README.md").decode()
+        require(all(phrase in guide for phrase in ("Apple silicon", "24 GiB", "macOS 26 SDK", "Python 3.11")),
+                "Guided kit no longer agrees with the documented Mac build requirements")
+        require("./SOULDEX.command setup" in quick and "./SOULDEX.command open" in quick,
+                "Mac quickstart commands changed")
+    with ZipFile(BytesIO(enterprise_zip)) as enterprise:
+        operators = [name for name in enterprise.namelist() if name.endswith("/evaluation/enterprise/OPERATIONS.md")]
+        require(len(operators) == 1, "Expected a single Enterprise operator guide")
+        operator = enterprise.read(operators[0]).decode().lower()
+        require("apple silicon" in operator and "managed" in operator and "synthetic" in operator,
+                "Enterprise receiver requirements need review")
+
+
+def check():
+    desktop_files = release_files(DESKTOP, (DESKTOP_SET + "-SHA256SUMS.txt", GUIDED + "-SHA256SUMS.txt"))
+    enterprise_files = release_files(ENTERPRISE, (ENTERPRISE_SET + "-SHA256SUMS.txt",))
+    check_host_requirements(desktop_files[GUIDED + ".zip"], enterprise_files[ENTERPRISE_SET + "-source.zip"])
+
+    for route, lang, expected in (
+        ("", "en", (DESKTOP, ENTERPRISE)),
+        ("he/", "he", (DESKTOP, ENTERPRISE)),
+        ("desktop/", "en", (DESKTOP,)),
+        ("enterprise/", "en", (ENTERPRISE,)),
+    ):
+        page = Page(get(SITE + route).decode())
+        require(page.lang == lang, f"Wrong language for {route or '/'}")
+        for tag in expected:
+            stem = GUIDED if tag == DESKTOP else ENTERPRISE_SET
+            artifact = stem + (".zip" if tag == DESKTOP else "-source.zip")
+            checks = stem + "-SHA256SUMS.txt"
+            require({DOWNLOAD + tag + "/" + item for item in (artifact, checks)} <= page.links,
+                    f"Missing qualified download or checksums on {route or '/'} for {tag}")
+        require(not any(url.lower().endswith((".dmg", ".pkg")) for url in page.links),
+                "Site offers a signed installer before its tracked gate")
+    signing = json.loads(get(API + "issues/2"))
+    require(signing["state"] == "open" and "blocked" in {label["name"] for label in signing["labels"]},
+            "Update the release audit when the signed-installer gate changes")
+
+    print("Verified 8 public GitHub assets against checksums and four download pages.")
+    print("Confirmed guided Mac requirements, Enterprise operator scope and the signed-installer gate.")
+
+
+if __name__ == "__main__":
+    try:
+        check()
+    except (ValueError, OSError, KeyError) as error:
+        print(f"Public distribution verification failed: {error}", file=sys.stderr)
+        sys.exit(1)
