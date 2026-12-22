@@ -1,0 +1,64 @@
+name: Enterprise 0.23.0 source receiver qualification
+on:
+  push:
+    branches: [codex/souldex-enterprise-source-qualification]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  enterprise-source:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out only the receiver recipe
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          sparse-checkout: qualification/enterprise-source
+
+      - name: Prepare Apple silicon host tools
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers
+          xcrun --sdk macosx --show-sdk-version
+          df -h "$RUNNER_TEMP"
+          test "$(brew --prefix)" = /opt/homebrew
+          if ! test -x /opt/homebrew/bin/python3.11; then
+            brew install --formula python@3.11
+          fi
+          if ! test -x /opt/homebrew/opt/openssl@3/bin/openssl; then
+            brew install --formula openssl@3
+          fi
+          test -x /usr/bin/sandbox-exec
+          rustup_home="$(rustup show home)"
+          rustup toolchain install 1.97.1 --profile minimal
+          {
+            printf 'RUSTUP_HOME=%s\n' "$rustup_home"
+            printf 'RUSTUP_TOOLCHAIN=1.97.1\n'
+          } >> "$GITHUB_ENV"
+          printf '%s\n' /opt/homebrew/opt/openssl@3/bin >> "$GITHUB_PATH"
+
+      - name: Pin release inputs and run the offline source and loopback checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          /opt/homebrew/bin/python3.11 -IBS qualification/enterprise-source/qualify.py \
+            --scratch "$(mktemp -d "$RUNNER_TEMP/souldex-enterprise-source.XXXXXXXX")" \
+            --report "$RUNNER_TEMP/enterprise-source-qualification.json"
+
+      - name: Preserve the sanitized verification receipt
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: souldex-enterprise-0.23.0-source-qualification
+          path: ${{ runner.temp }}/enterprise-source-qualification.json
+          if-no-files-found: error
+          retention-days: 14
