@@ -161,6 +161,9 @@ def isolated_command(command, env, profile):
     # The root launcher only creates the network namespace and configures
     # loopback. It drops all privileges before launching the receiver.
     launcher = Path(__file__).with_name("linux-netns.sh").resolve(strict=True)
+    if profile == OFFLINE:
+        socket_filter = launcher.with_name("linux_no_inet.py")
+        command = [sys.executable, "-IBS", socket_filter, *command]
     environment = [f"{key}={value}" for key, value in env.items()]
     return ["/usr/bin/sudo", "-n", "/usr/bin/unshare", "--net", "/bin/sh", launcher, profile,
             str(os.getuid()), str(os.getgid()), *environment, *command]
@@ -193,19 +196,18 @@ def cache_summary(lock, cargo_home):
 
 
 def offline_control(directory, env):
-    # Opening a local listener would be possible on this host without the check.
-    test = (
-        "import socket\nwith socket.socket() as peer:\n"
-        "    try:\n        peer.bind(('127.0.0.1', 0))\n"
-        "    except OSError as error:\n"
-        "        import errno, sys\n"
-        "        allowed = {errno.EACCES, errno.EPERM} if sys.platform == 'darwin' else {errno.EADDRNOTAVAIL, errno.ENETDOWN}\n"
-        "        if error.errno not in allowed: raise\n"
-        "        print('bind refused')\n"
-        "    else:\n        raise SystemExit('network denial control did not refuse')\n"
-    )
+    # Linux denies the socket itself. On macOS the profile denies bind.
+    test = """import socket
+try:
+    with socket.socket() as peer:
+        peer.bind(("127.0.0.1", 0))
+except PermissionError:
+    print("network operation refused")
+else:
+    raise SystemExit("network denial control did not refuse")
+"""
     require(run([sys.executable, "-IBS", "-c", test], directory, env,
-                profile=OFFLINE).strip() == "bind refused", "network denial control absent")
+                profile=OFFLINE).strip() == "network operation refused", "network denial control absent")
 
 
 def linux_network_control(directory, env, profile):
@@ -224,8 +226,16 @@ capabilities = dict(line.split(":", 1) for line in Path("/proc/self/status").rea
 assert all(int(capabilities[key], 16) == 0 for key in ("CapEff", "CapPrm", "CapBnd"))
 assert [name for _, name in socket.if_nameindex()] == ["lo"], "unexpected network device"
 assert subprocess.check_output(["/usr/sbin/ip", "route", "show", "default"]).strip() == b"", "unexpected receiver route"
-with socket.socket() as listener:
-    if profile == "loopback":
+if profile == "offline":
+    for family in (socket.AF_INET, socket.AF_INET6):
+        try:
+            socket.socket(family).close()
+        except PermissionError:
+            pass
+        else:
+            raise AssertionError("internet socket creation escaped the offline profile")
+else:
+    with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         listener.listen(1)
         with socket.create_connection(listener.getsockname(), timeout=1):
@@ -383,7 +393,8 @@ def execute(work, inputs):
                              "stopped_inventory_preserved": True}
         require(managed == expected_refusals, "Linux managed-runtime receipt differs")
         platform_checks = {"linux_managed_refusal": managed,
-                           "linux_loopback_only_control": True, "linux_unprivileged_receiver": True}
+                           "linux_loopback_only_control": True, "linux_unprivileged_receiver": True,
+                           "linux_offline_inet_sockets_denied": True}
     return dict(edition=inputs.edition, release_source_commit=inputs.source_commit,
                 archive_sha256=inputs.assets["source"][1], offer_sha256=inputs.assets["offer"][1],
                 checksums_file_sha256=inputs.assets["checksums"][1],
