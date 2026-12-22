@@ -146,6 +146,45 @@ def offline_control(directory, env):
                 profile=OFFLINE).strip() == "bind refused", "network denial control absent")
 
 
+
+def check_jsonl(source, binary, env):
+    # Keep raw fixture outcomes in memory. The receipt carries counts and assertions only.
+    raw = run([sys.executable, "-B", "-E", "-s", "crates/enterprise/tests/jsonl_schema_comparison_http.py",
+               "--binary", binary], source, env, profile=LOOPBACK)
+    prefix = "JSONL_SCHEMA_COMPARISON_EVIDENCE="
+    lines = [line.removeprefix(prefix) for line in raw.splitlines() if line.startswith(prefix)]
+    require(len(lines) == 1, "missing published JSONL fixture receipt")
+    evidence = json.loads(lines[0])
+    forward, reverse = evidence["forward"], evidence["reverse"]
+    require(forward["baseline"] == reverse["comparison"] and forward["comparison"] == reverse["baseline"],
+            "JSONL reverse request changed either source result")
+    expected_rows = (3, 4)
+    expected_fields = {
+        ("a.b",): ((2, 1), (3, 1)),
+        ("a", "b"): ((2, 1), (2, 2)),
+        ("old_only",): ((2, 1), (0, 4)),
+        ("new_only",): ((0, 3), (3, 1)),
+    }
+    for side, label in enumerate(("baseline", "comparison")):
+        data = forward[label]["result"]
+        require(data["rows"] == expected_rows[side] and data["blank_lines"] == 1 and data["complete"] is True,
+                "published JSONL records or coverage differ")
+        fields = {tuple(field["path"]): (field["present"], field["missing"]) for field in data["fields"]}
+        require(all(fields.get(path, (0, data["rows"])) == counts[side]
+                    for path, counts in expected_fields.items()), "published JSONL field oracle differs")
+    refusals = set(evidence["refusal_cases"])
+    authorization_controls = {"missing-authentication", "peer-with-both-source-grants", "cross-workspace",
+                              "cross-tenant", "first-source-not-granted", "second-source-not-granted",
+                              "baseline-source-revoked", "comparison-source-revoked", "stale-policy-receipt"}
+    capabilities = ("authorization", "restart", "revocation", "no_worker_runtime", "no_private_values",
+                    "no_new_analytical_jobs_or_receipts")
+    require(len(refusals) == len(evidence["refusal_cases"]) == 24 and authorization_controls <= refusals
+            and all(evidence[name] is True for name in capabilities), "JSONL no-worker authorization evidence differs")
+    return dict(source_rows=list(expected_rows), oracle_paths=len(expected_fields), fixture_refusals=len(refusals),
+                authorization_controls=len(authorization_controls), restart_checked=True, revocation_checked=True,
+                no_new_analytical_jobs_or_receipts=True, no_worker_runtime=True)
+
+
 def execute(work):
     paths = download(work)
     source = work / "source"
@@ -194,6 +233,9 @@ def execute(work):
     require(result["source_sha256"] == digest(source / "evaluation/enterprise/allocations.csv")
             and result["gateway_sha256"] == digest(binary), "pilot receipt not bound to received source and gateway")
 
+    print("Checking the archived two-source JSONL authorization and field oracle.", flush=True)
+    jsonl = check_jsonl(source, binary, offline_env)
+
     print("Verifying current-policy restart against an earlier stopped snapshot.", flush=True)
     restore = work / "restore_replay.py"
     shutil.copyfile(Path(__file__).with_name("restore_replay.py"), restore)
@@ -214,7 +256,7 @@ def execute(work):
                            "source_members_served_unauthenticated": 171,
                            "cold_copy_files": result["restored_files"],
                            "audit_continuity_checked": True},
-                guarded_restore=guarded, managed_worker_exercised=False, whole_host_offline=False)
+                jsonl=jsonl, guarded_restore=guarded, managed_worker_exercised=False, whole_host_offline=False)
 
 
 def main():
