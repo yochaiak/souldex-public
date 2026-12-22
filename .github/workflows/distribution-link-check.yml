@@ -1,0 +1,20 @@
+name: Verify SOULDEX public distribution
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, codex/verify-public-souldex-distribution]
+    paths:
+      - .github/workflows/distribution-link-check.yml
+      - qualification/public-distribution/**
+permissions:
+  contents: read
+jobs:
+  public-assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check the published archives and English and Hebrew download pages
+        run: python3 -B qualification/public-distribution/check.py
