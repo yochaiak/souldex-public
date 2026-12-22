@@ -36,9 +36,10 @@ Setup prepares the pinned toolchain inputs and builds locally. Use the [source b
 
 ## SOULDEX Enterprise
 
-Enterprise is a separate self-hosted product for authorized investigations, review, audit and exact report recovery. The public **0.23.0** kit includes gateway sources, the operator guide and synthetic fixtures. Test the integrity workflow locally before preparing a separately approved worker for managed calculations.
+Enterprise is a separate self-hosted product for authorized investigations, review, audit and exact report recovery. Choose the source edition that matches the workflow you want to evaluate.
 
-[Enterprise source and setup](enterprise/) · [Operator guide](enterprise/evaluation/enterprise/OPERATIONS.md) · [Release and checksums](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0)
+- **Linux x86-64 integrity gateway.** Enterprise 0.24.0 qualifies a native offline build, source integrity, authorized JSON Lines inspection and current-policy restore with synthetic data. [Source and verification](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.24.0)
+- **Apple silicon macOS pilot.** Enterprise 0.23.0 qualifies local integrity and an optional, separately approved managed worker for budget calculations and exact report recovery. [English quickstart](qualification/enterprise-quickstart/README.md) · [מדריך בעברית](qualification/enterprise-quickstart/README.he.md) · [Source and checksums](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0)
 
 ## Development and participation
 

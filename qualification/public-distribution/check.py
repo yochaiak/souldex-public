@@ -16,9 +16,11 @@ DOWNLOAD = f"https://github.com/{REPO}/releases/download/"
 MAX_BYTES = 64 * 1024 * 1024
 DESKTOP = "desktop-v0.73.1"
 ENTERPRISE = "enterprise-v0.23.0"
+LINUX = "enterprise-v0.24.0"
 GUIDED = "SOULDEX-Desktop-0.73.1-macos-source-setup"
 DESKTOP_SET = "SOULDEX-Desktop-0.73.1"
 ENTERPRISE_SET = "SOULDEX-Enterprise-0.23.0"
+LINUX_SET = "SOULDEX-Enterprise-0.24.0"
 
 
 def require(condition, message):
@@ -103,24 +105,43 @@ def check_host_requirements(mac_zip, enterprise_zip):
                 "Enterprise receiver requirements need review")
 
 
+def check_linux_scope(linux_files):
+    with (ZipFile(BytesIO(linux_files[LINUX_SET + "-source.zip"])) as kit,
+          ZipFile(BytesIO(linux_files[LINUX_SET + "-gateway-source.zip"])) as offer):
+        root = "souldex-enterprise/"
+        operations = kit.read(root + "evaluation/enterprise/OPERATIONS.md").decode()
+        require("Linux x86-64" in operations and "Linux gateway startup with a managed runtime is refused" in operations,
+                "Linux gateway and managed-worker scopes differ from the operator guide")
+        inventory = kit.read(root + "releases/enterprise-files.txt").decode().splitlines()
+        require(offer.namelist() == inventory
+                and all(offer.read(name) == kit.read(root + name) for name in inventory),
+                "Linux gateway corresponding source is not byte-identical to the kit")
+
+
 def check():
     desktop_files = release_files(DESKTOP, (DESKTOP_SET + "-SHA256SUMS.txt",))
     enterprise_files = release_files(ENTERPRISE, (ENTERPRISE_SET + "-SHA256SUMS.txt",))
+    linux_files = release_files(LINUX, (LINUX_SET + "-SHA256SUMS.txt",))
     check_host_requirements(desktop_files[GUIDED + ".zip"], enterprise_files[ENTERPRISE_SET + "-source.zip"])
+    check_linux_scope(linux_files)
 
-    for route, lang, expected in (
+    source_links = {
+        DESKTOP: (GUIDED + ".zip", DESKTOP_SET + "-SHA256SUMS.txt"),
+        ENTERPRISE: (ENTERPRISE_SET + "-source.zip", ENTERPRISE_SET + "-SHA256SUMS.txt"),
+        LINUX: (LINUX_SET + "-source.zip", LINUX_SET + "-SHA256SUMS.txt"),
+    }
+    routes = (
         ("", "en", (DESKTOP, ENTERPRISE)),
         ("he/", "he", (DESKTOP, ENTERPRISE)),
         ("desktop/", "en", (DESKTOP,)),
-        ("enterprise/", "en", (ENTERPRISE,)),
-    ):
+        ("enterprise/", "en", (ENTERPRISE, LINUX)),
+        ("he/enterprise/", "he", (ENTERPRISE, LINUX)),
+    )
+    for route, lang, expected in routes:
         page = Page(get(SITE + route).decode())
         require(page.lang == lang, f"Wrong language for {route or '/'}")
         for tag in expected:
-            stem = GUIDED if tag == DESKTOP else ENTERPRISE_SET
-            artifact = stem + (".zip" if tag == DESKTOP else "-source.zip")
-            checks = (DESKTOP_SET if tag == DESKTOP else ENTERPRISE_SET) + "-SHA256SUMS.txt"
-            require({DOWNLOAD + tag + "/" + item for item in (artifact, checks)} <= page.links,
+            require({DOWNLOAD + tag + "/" + item for item in source_links[tag]} <= page.links,
                     f"Missing qualified download or checksums on {route or '/'} for {tag}")
         require(not any(url.lower().endswith((".dmg", ".pkg")) for url in page.links),
                 "Site offers a signed installer before its tracked gate")
@@ -128,9 +149,9 @@ def check():
     require(signing["state"] == "open" and "blocked" in {label["name"] for label in signing["labels"]},
             "Update the release audit when the signed-installer gate changes")
 
-    total_assets = len(desktop_files) + len(enterprise_files) + 2
-    print(f"Verified {total_assets} public GitHub assets against checksums and four download pages.")
-    print("Confirmed guided Mac requirements, Enterprise operator scope and the signed-installer gate.")
+    total_assets = len(desktop_files) + len(enterprise_files) + len(linux_files) + 3
+    print(f"Verified {total_assets} public GitHub assets against checksums and {len(routes)} download pages.")
+    print("Confirmed the Mac source requirements, Enterprise Linux scope and the signed-installer gate.")
 
 
 if __name__ == "__main__":
