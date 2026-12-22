@@ -1,0 +1,65 @@
+{
+  "approved_worker_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904",
+  "base_approval_sha256": "0c22ad050256b01d101fdbb18833721a2a25fa5c3612974cf655584021c1959b",
+  "candidate_inputs": {
+    "assets": {
+      "checksums": {
+        "bytes": 214,
+        "name": "SOULDEX-Enterprise-0.26.0-SHA256SUMS.txt",
+        "sha256": "c118a5efad07d69fda1257599084d35465fb4ee3706fc3ccd39d664bd160e723"
+      },
+      "offer": {
+        "bytes": 946490,
+        "name": "SOULDEX-Enterprise-0.26.0-gateway-source.zip",
+        "sha256": "a890a22812c11d0fdb60505b8a8678a0752c843bcd318d7027ec05bc5dfdc641"
+      },
+      "source": {
+        "bytes": 1015135,
+        "name": "SOULDEX-Enterprise-0.26.0-source.zip",
+        "sha256": "644374ad4efeac972696ce89f0966d5db2c9a3c5905568093619824a1a125d2f"
+      }
+    },
+    "edition": "0.26.0",
+    "release_source_commit": "cc43568f00cbeda90e02a6abcea2e2cd91806c4b",
+    "source_inventory": {
+      "declared_files": 192,
+      "gateway_offer_files": 171,
+      "outer_files": 199
+    }
+  },
+  "dependency_notices": [
+    {
+      "files_retained": 62,
+      "files_reviewed": 69,
+      "installed_record_sha256": "73cfbc76f79baa219393104eb52927c56a93a74d041a1e59b69db550ee98bf8a",
+      "license": "MIT",
+      "license_file_sha256": "075c33400ffcb0c586dd106a029d3e733e9da3693f8fcb9cebfc651c8a2f14e3",
+      "name": "duckdb",
+      "version": "2.0.1"
+    },
+    {
+      "files_retained": 67,
+      "files_reviewed": 67,
+      "installed_record_sha256": "8c4d2c4e58c1dd861e52ac3fc83c983a527371c9b93e247ca8631852309df9dc",
+      "license": "BSD-3-Clause",
+      "license_file_sha256": "a97ac230e5f33ef10a5367a850eb01f91f1a0b064e34742c7794d2294557f524",
+      "name": "pypdf",
+      "version": "7.4.1"
+    }
+  ],
+  "first_party_role_digests": {
+    "data-requirements.txt": "a35af95f74f53140d13bc97e3a6c881d2924a49d78b87a173dff0ce8d12dc3b8",
+    "data_query.py": "966a6ba310033fe32c67d32959278920cd16a164d8783fa28231d38e17ef325c",
+    "data_readers.py": "83f8349d640a12cbae4177d27c771c16857cc3f43bbca062ad09e367c7ab46ad",
+    "data_worker.py": "a0002fb85b4e1252b95260be8db8237a5f5e06cdc656277aa9c03a74d4dce207"
+  },
+  "fleet_scope": "Apple silicon synthetic local QA",
+  "host_platform": "macOS-26.2-arm64-arm-64bit",
+  "independent_current_host_inventory_checked": 2861,
+  "independent_current_payload_inventory_checked": 133,
+  "payload_bytes": 54082230,
+  "prior_assembly_manifest_identical": true,
+  "protected_owner_only_read_only_copy": true,
+  "python": "3.11.13",
+  "status": "candidate-roles-matched"
+}

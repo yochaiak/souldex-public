@@ -18,11 +18,13 @@ DESKTOP = "desktop-v0.73.1"
 ENTERPRISE = "enterprise-v0.23.0"
 LINUX = "enterprise-v0.24.0"
 CONNECTOR = "enterprise-v0.25.0"
+QUEUE = "enterprise-v0.26.0"
 GUIDED = "SOULDEX-Desktop-0.73.1-macos-source-setup"
 DESKTOP_SET = "SOULDEX-Desktop-0.73.1"
 ENTERPRISE_SET = "SOULDEX-Enterprise-0.23.0"
 LINUX_SET = "SOULDEX-Enterprise-0.24.0"
 CONNECTOR_SET = "SOULDEX-Enterprise-0.25.0"
+QUEUE_SET = "SOULDEX-Enterprise-0.26.0"
 
 
 def require(condition, message):
@@ -134,18 +136,27 @@ def check():
         require("Synthetic connector path" in operator and "Prepare a stopped 0.24.0 copy" in restore,
                 "Enterprise connector and stopped-copy upgrade scope differ from the operator guide")
 
+    queue_files = release_files(QUEUE, (QUEUE_SET + "-SHA256SUMS.txt",))
+    check_linux_scope(queue_files, QUEUE_SET)
+    with ZipFile(BytesIO(queue_files[QUEUE_SET + "-source.zip"])) as package:
+        operator = package.read("souldex-enterprise/evaluation/enterprise/OPERATIONS.md").decode()
+        deployment = package.read("souldex-enterprise/crates/enterprise/DEPLOYMENT.md").decode()
+        require("Managed pending work and recovery" in operator and "pending_per_tenant" in deployment,
+                "Enterprise queue and recovery scope differ from the operator guide")
+
     source_links = {
         DESKTOP: (GUIDED + ".zip", DESKTOP_SET + "-SHA256SUMS.txt"),
         ENTERPRISE: (ENTERPRISE_SET + "-source.zip", ENTERPRISE_SET + "-SHA256SUMS.txt"),
         LINUX: (LINUX_SET + "-source.zip", LINUX_SET + "-SHA256SUMS.txt"),
         CONNECTOR: (CONNECTOR_SET + "-source.zip", CONNECTOR_SET + "-SHA256SUMS.txt"),
+        QUEUE: (QUEUE_SET + "-source.zip", QUEUE_SET + "-SHA256SUMS.txt"),
     }
     routes = (
         ("", "en", (DESKTOP, ENTERPRISE)),
         ("he/", "he", (DESKTOP, ENTERPRISE)),
         ("desktop/", "en", (DESKTOP,)),
-        ("enterprise/", "en", (ENTERPRISE, LINUX, CONNECTOR)),
-        ("he/enterprise/", "he", (ENTERPRISE, LINUX, CONNECTOR)),
+        ("enterprise/", "en", (ENTERPRISE, LINUX, CONNECTOR, QUEUE)),
+        ("he/enterprise/", "he", (ENTERPRISE, LINUX, CONNECTOR, QUEUE)),
     )
     for route, lang, expected in routes:
         page = Page(get(SITE + route).decode())
@@ -159,7 +170,7 @@ def check():
     require(signing["state"] == "open" and "blocked" in {label["name"] for label in signing["labels"]},
             "Update the release audit when the signed-installer gate changes")
 
-    total_assets = len(desktop_files) + len(enterprise_files) + len(linux_files) + len(connector_files) + 4
+    total_assets = len(desktop_files) + len(enterprise_files) + len(linux_files) + len(connector_files) + len(queue_files) + 5
     print(f"Verified {total_assets} public GitHub assets against checksums and {len(routes)} download pages.")
     print("Confirmed the Mac source requirements, Enterprise Linux scope and the signed-installer gate.")
 

@@ -1,0 +1,91 @@
+{
+  "assets": {
+    "checksums": {
+      "bytes": 214,
+      "name": "SOULDEX-Enterprise-0.26.0-SHA256SUMS.txt",
+      "sha256": "c118a5efad07d69fda1257599084d35465fb4ee3706fc3ccd39d664bd160e723"
+    },
+    "offer": {
+      "bytes": 946490,
+      "name": "SOULDEX-Enterprise-0.26.0-gateway-source.zip",
+      "sha256": "a890a22812c11d0fdb60505b8a8678a0752c843bcd318d7027ec05bc5dfdc641"
+    },
+    "source": {
+      "bytes": 1015135,
+      "name": "SOULDEX-Enterprise-0.26.0-source.zip",
+      "sha256": "644374ad4efeac972696ce89f0966d5db2c9a3c5905568093619824a1a125d2f"
+    }
+  },
+  "edition": "0.26.0",
+  "gateway_sha256": "cb36ceaa6ada15de66f74ccb9160af4df2c7d69377e67a0939ab842ada8f6723",
+  "guarded_recovery": {
+    "approved_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904",
+    "current": {
+      "approved_current_checkpoint_matched": true,
+      "audit_replay_exactly_once": true,
+      "fresh_exact_durable_reports": 1,
+      "old_physical_receipts_refused": 8,
+      "retained_pending_per_tenant": 2,
+      "revoked_actor_refused": true
+    },
+    "rollback": {
+      "approved_current_checkpoint_matched": true,
+      "audit_replay_exactly_once": true,
+      "fresh_exact_durable_reports": 1,
+      "old_physical_receipts_refused": 8,
+      "retained_pending_per_tenant": 2,
+      "revoked_actor_refused": true
+    },
+    "rollback_used_fresh_copy_of_preserved_approved_state": true,
+    "stale_policy_refused_before_listener": true,
+    "stopped_original_and_refused_snapshot_preserved": true,
+    "synthetic_tenants": 3
+  },
+  "host_architecture": "arm64",
+  "prior_queue_fixture_sha256": "5c0745b746c7ae0f0b2436df7544037e60d53bb3506fb6c996b1b38a36c8a7bb",
+  "queue_acceptance": {
+    "active_source_revocation_published_no_report": true,
+    "cap_2_live_lower_and_resume": true,
+    "completed_exact_saved_reports": 8,
+    "durable_pending_cancellations": 3,
+    "exact_restarts_and_no_duplicate_reports": true,
+    "optional_cap_3": {
+      "alpha_accepted": 3,
+      "alpha_rejected": 1,
+      "beta_accepted": 2
+    },
+    "original_source_rows": 122000,
+    "pending_jobs_recovered_as_interrupted_before_explicit_resume": 4,
+    "stock_global": {
+      "alpha_accepted": 6,
+      "beta_accepted": 2,
+      "rejected": 1
+    },
+    "tenants": 3,
+    "unchanged_source_receipts_reopened_after_native_restart": true
+  },
+  "release_source_commit": "cc43568f00cbeda90e02a6abcea2e2cd91806c4b",
+  "successful_clean_runs": [
+    {
+      "largest_measured_stock_working_files_bytes": 206397440,
+      "private_receipt_sha256": "19cedd2864d5d625837a93fa05d66601aef07a06dd090648ad8f66c21eff17eb",
+      "recorded_host_pressure_samples": {
+        "1": 390,
+        "2": 3
+      },
+      "sampled_peak_managed_worker_rss_bytes": 84246528,
+      "stock_queue_and_guarded_elapsed_seconds": 23.866
+    },
+    {
+      "largest_measured_stock_working_files_bytes": 206397440,
+      "private_receipt_sha256": "85314090d24f6e9fd389ad73a4725fda0cc54e6faa59397ad1fe7169f6db79c5",
+      "recorded_host_pressure_samples": {
+        "2": 395
+      },
+      "sampled_peak_managed_worker_rss_bytes": 84869120,
+      "stock_queue_and_guarded_elapsed_seconds": 23.882
+    }
+  ],
+  "synthetic_scope": "Apple silicon, local native gateway and independently approved standalone runtime; same-edition managed queue recovery and physical stopped-copy restore/rollback.",
+  "worker_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904"
+}
