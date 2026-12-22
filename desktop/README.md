@@ -1,12 +1,32 @@
-![SOULDEX · Matching reordered invoices to payments reveals a 25-cent difference](docs/brand/banner.svg)
-
 # SOULDEX Desktop
 
-**Ask your files a question and trace the answer back to the source.** SOULDEX is a local AI workspace created by Yochai Akoka. It combines a conversation in English or Hebrew with scoped access to documents, exact checks, project history and optional local models.
+**Build locally. Review every change.** SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data. Select the files you want to work with, edit a private project copy, run supported checks and review the exact diff. Bring a compatible local model for open-ended requests in English or Hebrew. Core offline work requires no account, paid API or subscription after preparation.
 
-[Check an invoice](examples/reconcile/README.md) · [Follow four references](examples/foreign-key/README.md) · [Match many payments to one invoice](examples/grouped/README.md) · [Export the result](examples/grouped/EXPORT.md) · [Build from source](docs/INSTALL.md) · [Explore the API](docs/API.md) · [Check an exact quotation](docs/QUOTES.md) · [Save quotations in Word](docs/QUOTE-WORD.md) · [Check slides and email](docs/MESSAGE-QUOTES.md) · [Save quotations in Excel](docs/QUOTE-EXCEL.md) · [Check a rational rule](docs/PROJECTIVE.md) · [Follow a rule through a conversation](docs/COMPOSER.md) · [Try a fraction as input](docs/RATIONAL.md) · [Compose two source relationships](docs/CROSS-SOURCE-LAWS.md) · [Compare current text keys](docs/PROGRAM.md) · [Recover earlier reports](docs/COMPATIBILITY.md) · [Check interrupted exports](docs/LIFECYCLE.md) · [Check an uncertain answer](docs/ABSENCE.md) · [Contribute](CONTRIBUTING.md) · [Support independent work](SUPPORT.md)
+[Product site](https://yochaiak.github.io/souldex-public/desktop/) · [Release and verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1) · [עברית](https://yochaiak.github.io/souldex-public/he/desktop/)
 
-**Desktop and Workbench 0.73.1 · Source edition.** Run the sample locally with Python 3.11 or newer. The native developer build targets Apple silicon. [What runs locally](docs/DISTRIBUTION.md) · [Changes](CHANGELOG.md)
+## Get started on Apple silicon
+
+Verify the [guided 0.73.1 source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-macos-source-setup.zip) against the [published SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-SHA256SUMS.txt), then extract it. In the extracted folder:
+
+```sh
+./SOULDEX.command ready
+./SOULDEX.command setup
+./SOULDEX.command open
+```
+
+Setup prepares pinned dependencies and builds the app locally. Check the [macOS toolchain, storage and installation instructions](docs/INSTALL.md). [Prepare a model separately](docs/LOCAL-MODELS.md) if you want model-backed tasks.
+
+## Check a change before exporting it
+
+- **Scope the files.** Select a trusted project. SOULDEX inspects the approved paths and keeps the originals intact while you work on its private copy.
+- **Use supported checks.** Run the baseline and candidate checks locally. Review failures and test coverage before accepting the result.
+- **Review the patch.** Inspect the exact changes between saved versions before confirming export.
+
+Follow [the project guide](docs/PROJECTS.md) or try [the four-file Workbench exercise](docs/WORKBENCH.md#work-with-a-folder). See [background checks](docs/BACKGROUND.md), [permissions](docs/PRIVACY.md), and [journal recovery](docs/UPGRADE.md) for the details.
+
+## Explore document and data workflows
+
+[Data and formats](docs/DATA.md) · [Check exact quotes](docs/QUOTES.md) · [Save quotations in Word](docs/QUOTE-WORD.md) · [Check slides and email](docs/MESSAGE-QUOTES.md) · [Save quotations in Excel](docs/QUOTE-EXCEL.md) · [Source relationships](docs/CROSS-SOURCE-LAWS.md) · [Architecture and APIs](docs/API.md)
 
 ## Find the missing 25 cents
 
