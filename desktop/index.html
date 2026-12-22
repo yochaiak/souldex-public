@@ -42,7 +42,7 @@
         <h1 id="desktop-title">Work locally.<br><em>Check your results.</em></h1>
         <p class="intro">Open a code project, investigate a spreadsheet or ask about a document. Review the source, calculation or test behind the result. Keep the work in a local conversation in English or Hebrew.</p>
         <div class="actions">
-          <a class="button primary" href="#install">Build for Apple silicon <b aria-hidden="true">↓</b></a>
+          <a class="button primary" href="#install">Set up on Apple silicon <b aria-hidden="true">↓</b></a>
           <a class="text-link" href="#proof">See the app at work <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -145,19 +145,19 @@
       <div class="section-head">
         <p class="eyebrow accent">SOURCE EDITION</p>
         <h2 id="install-title">Build on <em>Apple silicon.</em></h2>
-        <p>The current kit builds Desktop and its paired Workbench tool locally, both at version 0.73.0.</p>
+        <p>Guided setup prepares the pinned dependencies and builds Desktop and Workbench 0.73.0 on your Mac. No Apple Developer membership or model purchase is required.</p>
       </div>
       <ol class="step-list">
-        <li><strong>Download and verify the source kit.</strong> Use the published SHA-256 file before unpacking.</li>
-        <li><strong>Prepare the Mac toolchain.</strong> The tested setup uses Apple developer command line tools with the macOS 26 SDK, Rust, Node, Homebrew Python, Chrome or local Chromium, and uv. The guide asks for at least 22 GiB free for packaging after compiling.</li>
-        <li><strong>Try disposable data first.</strong> Start in a fresh profile with the synthetic reconciliation example. Optional language model and speech assets have their own setup.</li>
+        <li><strong>Download and verify the source kit.</strong> Compare the ZIP with its SHA-256 file, extract it, then run <code>shasum -a 256 -c SHA256SUMS</code> in the new folder.</li>
+        <li><strong>Prepare the free Mac tools.</strong> This setup needs Apple silicon, a graphical login, the macOS 26 SDK or newer, Homebrew Python 3.11 and 3.14, Rust, Node and uv. Allow at least 24 GiB of free build space. Run <code>./SOULDEX.command ready</code> to see what this Mac is missing.</li>
+        <li><strong>Run <code>./SOULDEX.command setup</code>, then <code>./SOULDEX.command open</code>.</strong> Setup downloads pinned build dependencies, builds the app offline and checks startup before selecting the installation.</li>
       </ol>
       <div class="actions">
-        <a class="button primary" href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-macos-source.zip">Download Mac source kit <b aria-hidden="true">↓</b></a>
-        <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/INSTALL.md">Open the build guide <span aria-hidden="true">↗</span></a>
+        <a class="button primary" href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-macos-source-setup.1.zip">Download guided Mac setup <b aria-hidden="true">↓</b></a>
+        <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/INSTALL.md">Review the source toolchain <span aria-hidden="true">↗</span></a>
       </div>
       <ul class="resource-list">
-        <li><a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-SHA256SUMS.txt">Download SHA-256 checksums</a></li>
+        <li><a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-macos-source-setup.1-SHA256SUMS.txt">Download SHA-256 checksums</a></li>
         <li><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/UPGRADE.md">Review profiles, upgrades and rollback</a></li>
         <li><a href="https://github.com/yochaiak/souldex-public/issues/2">Track signed and notarized Mac installers</a></li>
       </ul>
