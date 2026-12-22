@@ -12,6 +12,10 @@ final class Fixture: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         self.receipt = receipt
     }
 
+    private func record(_ event: String) {
+        FileHandle.standardOutput.write(Data(("Native picker diagnostic: " + event + "\n").utf8))
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
@@ -57,7 +61,23 @@ final class Fixture: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         picker.canChooseFiles = true
         picker.canChooseDirectories = true
         picker.allowsMultipleSelection = true
-        if picker.runModal() == .OK, picker.urls.map(\.standardizedFileURL) == [selected] {
+        record("entered the real NSOpenPanel")
+        var diagnosticsRemaining = 12
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak picker] timer in
+            guard let picker, diagnosticsRemaining > 0 else {
+                timer.invalidate()
+                return
+            }
+            diagnosticsRemaining -= 1
+            let fixtureDirectory = picker.directoryURL?.standardizedFileURL == self.selected.deletingLastPathComponent()
+            self.record("picker is in synthetic fixture directory: \(fixtureDirectory); selected item count: \(picker.urls.count)")
+        }
+        RunLoop.main.add(timer, forMode: .modalPanel)
+        let choice = picker.runModal()
+        timer.invalidate()
+        let chosen = picker.urls.map(\.standardizedFileURL)
+        record("NSOpenPanel returned \(choice == .OK ? "OK" : "cancel") with \(chosen.count) selected items; exact match: \(chosen == [selected])")
+        if choice == .OK, chosen == [selected] {
             try? Data("selected-fixture\n".utf8).write(to: receipt, options: .withoutOverwriting)
         }
     }

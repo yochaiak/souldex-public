@@ -24,14 +24,16 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="webkit-a
     def action(verb, name=None, seconds=20):
         command = ["/usr/bin/osascript", selector, str(child.pid), verb]
         if verb == "choose-path":
-            subprocess.run(["/usr/bin/pbcopy"], input=name, text=True, check=True, timeout=5)
+            target = Path(name)
+            subprocess.run(["/usr/bin/pbcopy"], input=str(target.parent), text=True, check=True, timeout=5)
+            command.append(target.name)
         elif name is not None:
             command.append(name)
         end = time.monotonic() + seconds
         while True:
             result = subprocess.run(command, capture_output=True, text=True, timeout=15)
             if result.returncode == 0:
-                if verb == "inventory":
+                if verb in ("inventory", "choose-path"):
                     print(result.stdout.strip(), flush=True)
                 return
             if time.monotonic() >= end:

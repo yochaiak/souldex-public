@@ -112,7 +112,9 @@ on run argv
                 keystroke "v" using command down
                 delay 0.6
                 key code 36
-                delay 0.85
+                delay 1.0
+                keystroke needle
+                delay 0.55
                 key code 36
                 return "acted-on-native-panel"
             end if
