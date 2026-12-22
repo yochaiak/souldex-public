@@ -1,4 +1,4 @@
-"""Read-only comparison with the Enterprise 0.25.0 source edition."""
+"""Read-only comparison with the Enterprise 0.26.0 source edition."""
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright Yochai Akoka
 import argparse

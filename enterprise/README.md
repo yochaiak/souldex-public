@@ -1,10 +1,10 @@
-# SOULDEX Enterprise 0.25.0
+# SOULDEX Enterprise 0.26.0
 
 **Source edition · local evaluation with invented budget data**
 
-Enterprise 0.25.0 documents the native read-only directory and source connector pilot on Apple silicon. The pilot uses synthetic HTTPS endpoints, scoped identity and source bindings, and checks full observations, lease expiry and current authorization. Review the release verification before using either the connector pilot or the stopped-copy upgrade from 0.24.0.
+Enterprise 0.26.0 documents the managed saved-comparison queue evaluation on Apple silicon. The release verification records the tested default and optional pending ceiling under bounded synthetic load, tenant isolation, revocation and stopped-store recovery. Native Linux x86-64 covers the model-free integrity gateway. The managed queue requires a separately approved Apple silicon runtime.
 
-[Connector and operator scope](docs/ENTERPRISE-PILOT.md#read-only-scim-directory-synchronization) · [Stopped-copy upgrade and recovery](crates/enterprise/RESTORE-RECONNECT.md#prepare-a-stopped-0240-copy)
+[Queue limits and operator scope](crates/enterprise/DEPLOYMENT.md#limit-the-waiting-queue) · [Current-policy recovery](crates/enterprise/RESTORE-RECONNECT.md)
 
 Use the native gateway for integrity and JSON Lines inspection on the documented Linux x86-64 receiver. Review the verification attached to this release for the operating system, toolchain and exercised scope. Managed finance and PDF use a separate approved Apple silicon macOS runtime.
 

@@ -1,6 +1,6 @@
 # SOULDEX Enterprise · local evaluation
 
-**Can one person propose a calculation, a second approve it and a third inspect the audit without seeing the ledger?** Exercise the 0.25.0 gateway on a fictional eight-row public budget. The operator and four disposable accounts share one local receiver. No identity provider, account signup, customer data, model or payment is needed.
+**Can one person propose a calculation, a second approve it and a third inspect the audit without seeing the ledger?** Exercise the 0.26.0 gateway on a fictional eight-row public budget. The operator and four disposable accounts share one local receiver. No identity provider, account signup, customer data, model or payment is needed.
 
 [What you can verify](#what-you-can-verify) · [Operation and recovery](OPERATIONS.md) · [API](API.md) · [Synthetic ledger](allocations.csv) · [Operator reference](../../docs/ENTERPRISE-PILOT.md)
 
@@ -70,7 +70,7 @@ The fixture uses disposable loopback identities and a synthetic four-row ledger.
 | Capability | Scope |
 | --- | --- |
 | Source | The Rust workspace, CLI administration, bundled browser assets, source ZIP builder and tests are included. Registry sources and platform tools are supplied by the operator. |
-| Gateway | The 0.25.0 release verification records the native integrity and JSON Lines checks for Linux x86-64 and Apple silicon. The pilot uses local HTTP on a kernel-selected loopback port and a new disposable test issuer. No static passwords or owner signing material. |
+| Gateway | The 0.26.0 release verification records the native integrity and JSON Lines checks for Linux x86-64 and Apple silicon. The pilot uses local HTTP on a kernel-selected loopback port and a new disposable test issuer. No static passwords or owner signing material. |
 | Finance | See the separate Apple silicon macOS qualification for gateway 0.23.0. The optional standalone or sealed Desktop worker remains Apple silicon macOS only. The Linux qualification covers the native gateway. |
 | Recovery | Cold backup on one machine, byte-for-byte copy, audit-chain comparison and fresh run. Historical result availability can change when files move. No cross-host or live database restore qualification. |
 | Browser | The generated report is offline. The managed web workspace is included in source and requires its own identity integration. This walkthrough uses the API. |
@@ -78,6 +78,6 @@ The fixture uses disposable loopback identities and a synthetic four-row ledger.
 
 ### Version and contribution
 
-Enterprise 0.25.0 and Desktop 0.73.0 have separate versions. The evaluation adds a package-local pilot, fixture and reader without changing runtime APIs. For a reproduction, provide the gateway version, OS family, mode, one failing step and expected status. Use fictional inputs only. Omit identifiers, accounts, paths, receipts, logs and tokens. Send private security reports through the project’s authorized security channel. Keep the service offline if that channel is unavailable. Never file a public report containing sensitive details.
+Enterprise 0.26.0 and Desktop 0.73.0 have separate versions. The evaluation adds a package-local pilot, fixture and reader without changing runtime APIs. For a reproduction, provide the gateway version, OS family, mode, one failing step and expected status. Use fictional inputs only. Omit identifiers, accounts, paths, receipts, logs and tokens. Send private security reports through the project’s authorized security channel. Keep the service offline if that channel is unavailable. Never file a public report containing sensitive details.
 
 Yochai Akoka · first-party software AGPL-3.0-only. Original non-code material CC BY 4.0 with names, logos and trademarks excluded. [Software license](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md). Runtime dependencies retain their terms. [Voluntary support](../../SUPPORT.md) has no effect on access, source availability or findings. You can [sponsor monthly](https://github.com/sponsors/yochaiak?frequency=recurring), [give once](https://github.com/sponsors/yochaiak?frequency=one-time) or [sponsor as an organization](https://yochaiak.github.io/soul-research/support.html#organization). Review the recipient on [GitHub Sponsors](https://github.com/sponsors/yochaiak).
