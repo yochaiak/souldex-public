@@ -101,26 +101,40 @@ on run argv
     set verb to item 2 of argv
     set needle to ""
     if (count of argv) > 2 then set needle to item 3 of argv
-    set filename to ""
-    if (count of argv) > 3 then set filename to item 4 of argv
     with timeout of 10 seconds
         tell application "System Events"
             if not UI elements enabled then error "Accessibility unavailable on the clean runner."
             set appProcess to first application process whose unix id is targetId
             if verb is "choose-path" then
-                -- The direct data-picker action opens NSOpenPanel with runModal.
-                -- Do not make a synchronous AX tree query into the modal owner.
+                -- Go directly to the file rather than relying on the folder's
+                -- search-as-you-type selection, which may retain the first file.
                 if not frontmost of appProcess then error "The synthetic picker owner is no longer frontmost."
-                keystroke "g" using {command down, shift down}
-                delay 0.65
-                keystroke "a" using command down
-                keystroke needle
-                delay 0.8
+                key code 5 using {command down, shift down}
+                repeat 12 times
+                    if exists sheet 1 of front window of appProcess then exit repeat
+                    delay 0.2
+                end repeat
+                if not frontmost of appProcess then error "Focus moved before entering the synthetic path."
+                set goField to text field 1 of sheet 1 of front window of appProcess
+                set value of attribute "AXFocused" of goField to true
+                key code 0 using command down
+                key code 9 using command down
+                delay 1.0
+                if not frontmost of appProcess then error "Focus moved before confirming the synthetic path."
+                considering case
+                    if (value of goField as text) is not needle then error "The picker did not display the exact synthetic path."
+                end considering
                 key code 36
                 delay 1.0
-                keystroke filename
-                delay 0.6
-                key code 36
+                if not frontmost of appProcess then error "Focus moved before granting the synthetic source."
+                set panel to front window of appProcess
+                if exists sheet 1 of panel then error "The picker did not navigate to the synthetic file."
+                if exists button "Open" of panel then
+                    if not enabled of button "Open" of panel then error "The synthetic file is not selected."
+                    perform action "AXPress" of button "Open" of panel
+                else
+                    key code 36
+                end if
                 return "acted-on-native-panel"
             end if
             set frontmost of appProcess to true

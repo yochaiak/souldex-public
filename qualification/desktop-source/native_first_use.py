@@ -58,7 +58,8 @@ def action(pid, verb, value=None, strict=True):
         selected = Path(value)
         require(str(selected.parent).isascii() and selected.name.isascii(),
                 "This native fixture uses an ASCII folder and filename.")
-        command.extend((str(selected.parent), selected.name))
+        subprocess.run(["/usr/bin/pbcopy"], input=str(selected), text=True, check=True, timeout=5)
+        command.append(str(selected))
     elif verb == "paste":
         require(isinstance(value, str), "Expected a synthetic question.")
         subprocess.run(["/usr/bin/pbcopy"], input=value, text=True, check=True, timeout=5)
@@ -224,7 +225,13 @@ def run_case(managed, files, expected_difference):
         for i, file in enumerate(files, 1):
             progress(f"select synthetic invoice source {i} through NSOpenPanel")
             choose(pid, file)
-            wait_until(lambda: len(grants(db)) == i, "a new persisted native file grant")
+
+            def selected_grant():
+                paths = {path for _, path in grants(db)}
+                require(paths <= expected_paths, "The picker granted an unexpected synthetic file.")
+                return len(paths) == i and str(file) in paths
+
+            wait_until(selected_grant, f"the new persisted grant for synthetic source {i}")
             wait_until(lambda: any(len(chat.get("datasets", [])) == i for chat in conversations(db).values()),
                        "the selected source saved into a conversation")
         progress("discover and verify exact keys")
