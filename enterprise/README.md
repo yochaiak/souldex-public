@@ -1,6 +1,8 @@
-# SOULDEX Enterprise 0.23.0
+# SOULDEX Enterprise 0.24.0
 
 **Source edition · local evaluation with invented budget data**
+
+Use the native gateway for integrity and JSON Lines inspection on the documented Linux x86-64 receiver. Review the verification attached to this release for the operating system, toolchain and exercised scope. Managed finance and PDF use a separate approved Apple silicon macOS runtime.
 
 Can one person propose a calculation, another approve it and a third check the audit without seeing the ledger? Start with [eight invented rows](evaluation/enterprise/allocations.csv) and the [operator walkthrough](evaluation/enterprise/README.md). The exercise uses a temporary local gateway and disposable identities. No model, external login or payment is required.
 
@@ -78,7 +80,7 @@ python3.11 -IBS evaluation/enterprise/pilot.py --binary target/debug/souldex-ent
 
 Open `integrity.html`. Check for an authorized source verification by the planner and a denied attempt by the auditor. This exercise checks source integrity, permissions and cold recovery. It does not calculate the budget totals.
 
-### Optional budget calculation
+### Optional budget calculation on Apple silicon macOS
 
 An independently pinned [standalone worker](evaluation/enterprise/README.md#run-the-approved-calculation) can produce the local finance report without a Desktop installation. Use the same approved worker for the [ministry release and recovery exercise](evaluation/enterprise/README.md#release-and-recover-a-report).
 

@@ -1,5 +1,11 @@
 # Version history
 
+## Enterprise 0.24.0 · native Linux gateway evaluation
+
+- Add a documented Linux x86-64 source path for the model-free native integrity and JSON Lines gateway. The release verification records offline build, corresponding source, authorization and current-policy stopped restore.
+- Keep managed CSV, finance and PDF on the separate Apple silicon macOS worker path. Configured managed startup on Linux remains unavailable without falling back to an integrity service.
+- Retain the existing runtime logic, locked registry dependencies and source and recovery contracts.
+
 ## Enterprise 0.23.0 - guarded offline restoration
 
 Check a stopped restore against the independently approved current authorization checkpoint immediately before the gateway starts. Use an explicit loopback integrity or standalone mode.

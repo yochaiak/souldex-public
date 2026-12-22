@@ -2,7 +2,9 @@
 
 ## Host requirements
 
-The tested path uses Apple silicon macOS 26.2, Rust and Cargo 1.97.1, a native linker, OpenSSL, Python 3.11 and an offline Cargo cache populated for this lockfile. The gateway build also invokes `python3`. Keep a matching copy of the complete checkout and its dependency notices. The basic exercise starts only the gateway. Managed finance additionally requires a sealed SOULDEX.app containing DataRuntime, the packaged DuckDB extension and the Homebrew Python 3.11 interpreter in its supported Apple silicon installation. A copied Python package directory is insufficient.
+For the Linux x86-64 integrity path, prepare Rust and Cargo 1.97.1, the native C compiler and linker, OpenSSL, Python 3.11 or newer and an offline Cargo cache populated for this lockfile. The gateway build invokes `python3`. Keep a matching copy of the complete checkout and its dependency notices. The basic exercise starts only the gateway.
+
+Managed finance uses Apple silicon macOS and an independently approved standalone capsule or a sealed SOULDEX.app with its matching DataRuntime, packaged DuckDB extension and Homebrew Python 3.11. See the 0.23.0 managed qualification. Linux gateway startup with a managed runtime is refused.
 
 Reserve at least 20 GiB free on the internal volume for managed work. This is the gateway’s free-space guard. Run one evaluation at a time. Allow room above that threshold for a local build, the runtime and the backup. A clean one-job development build with debug information and incremental compilation disabled used about 490 MiB of build output on the test machine. Expect host-dependent results. The exercise prints the stopped service’s size. Its eight rows provide no production memory or throughput estimate. Watch free space, memory pressure, worker limits and competing jobs. Measure representative data before sizing a deployment.
 
