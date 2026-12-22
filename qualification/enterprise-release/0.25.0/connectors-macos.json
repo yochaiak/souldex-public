@@ -1,0 +1,69 @@
+{
+  "architecture": "arm64",
+  "assets": {
+    "checksums": {
+      "bytes": 214,
+      "name": "SOULDEX-Enterprise-0.25.0-SHA256SUMS.txt",
+      "sha256": "3822164ff03d898838799e5c473300d8e41815fe3200ab6b2cee4f95369a530e"
+    },
+    "offer": {
+      "bytes": 946333,
+      "name": "SOULDEX-Enterprise-0.25.0-gateway-source.zip",
+      "sha256": "5b75092c47884b0fb4d45f3728dedd38ca401c73d1333c4a4d1f835ccb0a472e"
+    },
+    "source": {
+      "bytes": 1014647,
+      "name": "SOULDEX-Enterprise-0.25.0-source.zip",
+      "sha256": "fdbb091083582b5b356108a635bc72e221eb6ab2dcaf88c157a7cbdccb70c1dd"
+    }
+  },
+  "edition": "0.25.0",
+  "fixtures": {
+    "connector_schedule_http": {
+      "elapsed_seconds": 45.107,
+      "fixture_sha256": "e0b94cfe161a2d69f05dd937f3b0ee03e35fbc9bf3aa4429e3c3d0ad15417d58",
+      "passed": true,
+      "summary": "Verified durable scheduled SCIM/source HTTPS refresh, atomic success, generation disable fencing, protected config pins, shared manual lock/defer, scoped browser status, failure expiry/recovery, emergency revoke and restart history."
+    },
+    "directory_http": {
+      "elapsed_seconds": 3.637,
+      "fixture_sha256": "f49a7c1a6ce0dd015fc98d5d24e1654b570fbfe65873e3070c03b0c57cfba003",
+      "passed": true,
+      "summary": {
+        "expired_directory_access": false,
+        "primary_accepted_generations": 6,
+        "revoked_job_completed": false,
+        "sensitive_audit_values": false,
+        "tenants": 2
+      }
+    },
+    "scim_directory_http": {
+      "elapsed_seconds": 5.085,
+      "fixture_sha256": "9b00c77136d84c3f242072d4859af5423b95634bc7fe2deae3d9c9cfda95073d",
+      "passed": true,
+      "summary": "Passed actual SCIM private TLS synchronization: exact subject mapping, full reciprocal pagination, double observation, incomplete/changed graph rejection, protected credentials, atomic CAS, live worker revocation and expiry/restart."
+    },
+    "source_acl_http": {
+      "elapsed_seconds": 0.951,
+      "fixture_sha256": "22b0be28ddb356cd71c1e4c8fe6b1779d44ae85f6516a8a98ce13c8c4af2566e",
+      "passed": true,
+      "summary": "Passed authoritative source ACL synchronization: exact CAS, scoped grant changes, rollback, replay, renewal, discovery, live worker revocation, audit and restart."
+    }
+  },
+  "gateway_sha256": "5bbf8bc0ddd6f6895897166cba123d86cf818da3ab41b68afdcd83bcb1a73e70",
+  "network": {
+    "independent_https_provider_reads": 2,
+    "loopback_tcp": true,
+    "os_non_loopback_denied": true,
+    "proxy_environment": "absent"
+  },
+  "os": "26.2",
+  "python": "3.11.13",
+  "release_source_commit": "985ec940c1f3896b86cd9b00b7181b84c35fac64",
+  "scope": "Native synthetic directory, SCIM and source ACL, and durable scheduled connector gateways with disposable loopback HTTPS.",
+  "source_inventory": {
+    "declared_files": 192,
+    "gateway_offer_files": 171,
+    "outer_files": 199
+  }
+}
