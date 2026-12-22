@@ -12,7 +12,9 @@ SOULDEX Desktop is a free, local-first AI workspace for software development, co
 
 Desktop runs on macOS and Windows. The public **0.73.1** release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-source.tar.gz) is available separately from the Mac setup ZIP.
 
-### Guided source setup on Apple silicon Download the guided source setup and verify the ZIP with the published SHA-256 file. Extract it, then use the commands below in the extracted folder.
+### Guided source setup on Apple silicon
+
+Download the guided source setup and verify the ZIP with the published SHA-256 file. Extract it, then use the commands below in the extracted folder.
 
 ```sh
 ./SOULDEX.command ready
