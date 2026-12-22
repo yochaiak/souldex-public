@@ -1,16 +1,45 @@
+![SOULDEX developer workspace for local AI](https://yochaiak.github.io/souldex-public/assets/social.png)
+
 # SOULDEX
 
-[Product website](https://yochaiak.github.io/souldex-public/) · [Desktop](https://yochaiak.github.io/souldex-public/desktop/) · [Enterprise](https://yochaiak.github.io/souldex-public/enterprise/) · [Compare](https://yochaiak.github.io/souldex-public/compare/) · [עברית](https://yochaiak.github.io/souldex-public/he/)
+**Your AI. Your machine. Your rules.**
 
-SOULDEX is a local AI workspace for conversations, software projects and data. Desktop runs on Apple silicon Macs. It offers local models, reviewable changes, supported project checks and analysis tied to sources. Enterprise provides a self-hosted gateway for authorized investigations, reviewed exports and report recovery.
+SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data. Inspect a selected project, work on a private copy, run supported checks and review the diff before exporting a patch. Bring a compatible local model for open-ended requests. The Desktop core runs offline after preparation and requires no cloud account, paid API or subscription.
 
-| Edition | Source | Release |
-| --- | --- | --- |
-| SOULDEX Desktop 0.73.1 | [desktop/](desktop/) | [Apple silicon Mac source kit](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1) |
-| SOULDEX Enterprise 0.23.0 | [enterprise/](enterprise/) | [Self-hosted source kit](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0) |
+[Product site](https://yochaiak.github.io/souldex-public/) · [Development walkthrough](https://yochaiak.github.io/souldex-public/#demo) · [Enterprise](https://yochaiak.github.io/souldex-public/enterprise/) · [עברית](https://yochaiak.github.io/souldex-public/he/)
 
-Download the named source kit and its SHA-256 file from the release page. The Desktop kit includes setup instructions for a local Apple silicon build. The Enterprise kit includes the gateway, the operator guide and synthetic fixtures. Verify the downloads before unpacking and use disposable data for first-run and recovery exercises.
+## Get SOULDEX Desktop
 
-The releases carry their own license and third-party notices. See the [Desktop notices](desktop/THIRD_PARTY_NOTICES.md) and the [Enterprise license](enterprise/LICENSE). For confidential issues, follow the [security policy](SECURITY.md).
+The current public release is **0.73.1** for Apple silicon Macs. Download the guided source setup and verify the ZIP with the published SHA-256 file. Extract it, then use the commands below in the extracted folder.
 
-The independently released [SOUL Engine](https://github.com/yochaiak/soul-engine) has its own releases and compatibility information.
+```sh
+./SOULDEX.command ready
+./SOULDEX.command setup
+./SOULDEX.command open
+```
+
+Setup prepares the pinned toolchain inputs and builds locally. Use the [source build guide](desktop/docs/INSTALL.md) for operating system, toolchain and storage requirements. [Prepare a local model](desktop/docs/LOCAL-MODELS.md) separately for model-backed work.
+
+[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1)
+
+## Start with a checked code change
+
+1. Open a trusted project or the bundled TypeScript exercise. Choose which files the app can read and edit.
+2. Inspect the baseline and propose a change in a private project copy. Supported Node and Python checks run locally.
+3. Compare the results and review the exact diff. Confirm patch export only after the evidence matches your request.
+
+[Desktop guide](desktop/) · [Project checks](desktop/docs/PROJECTS.md) · [Workbench exercise](desktop/docs/WORKBENCH.md) · [Privacy and access](desktop/docs/PRIVACY.md)
+
+## SOULDEX Enterprise
+
+Enterprise is a separate self-hosted product for authorized investigations, review, audit and exact report recovery. The public **0.23.0** kit includes gateway sources, the operator guide and synthetic fixtures. Test the integrity workflow locally before preparing a separately approved worker for managed calculations.
+
+[Enterprise source and setup](enterprise/) · [Operator guide](enterprise/evaluation/enterprise/OPERATIONS.md) · [Release and checksums](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0)
+
+## Development and participation
+
+Desktop's roadmap includes larger repositories, broader approved execution, Git-native workflows, and longer recoverable tasks. Track public work and share reproducible reports with synthetic data. SOUL Engine and SOUL Research maintain their own source and verification records.
+
+[Public issues](https://github.com/yochaiak/souldex-public/issues) · [SOUL Engine](https://github.com/yochaiak/soul-engine) · [SOUL Research](https://yochaiak.github.io/soul-research/) · [Confidential reporting](SECURITY.md)
+
+Review the [Desktop license](desktop/LICENSE), [Desktop third-party notices](desktop/THIRD_PARTY_NOTICES.md) and [Enterprise license](enterprise/LICENSE) before redistributing.
