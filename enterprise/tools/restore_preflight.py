@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 FORMAT = "souldex-e037-restore-authorization-v1"
-GATEWAY_VERSION = "0.23.0"
+GATEWAY_VERSION = "0.24.0"
 DATABASE = "enterprise.sqlite"
 DATABASE_FILES = (DATABASE, DATABASE + "-wal", DATABASE + "-shm", DATABASE + "-journal")
 PAGE = 1000
@@ -118,7 +118,7 @@ class GatewayReader:
         result = subprocess.run([self.binary, "--version"], stdin=subprocess.DEVNULL,
                                 capture_output=True, check=False, timeout=8)
         require(result.returncode == 0 and result.stdout.decode().strip() == GATEWAY_VERSION,
-                "checkpoint adapter requires the reviewed Enterprise 0.23.0 admin contract")
+                f"checkpoint adapter requires the reviewed Enterprise {GATEWAY_VERSION} admin contract")
         return GATEWAY_VERSION
 
     def __call__(self, operation, **fields):

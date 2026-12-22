@@ -1,5 +1,6 @@
 """Build the public Enterprise source package and corresponding source from a Git commit."""
 import argparse
+import ast
 from hashlib import file_digest
 import json
 from pathlib import Path, PurePosixPath
@@ -49,6 +50,14 @@ def make_packages(source, files, output, commit):
     subprocess.run(verifier, cwd=source, check=True)
     manifest = source / "crates/enterprise/Cargo.toml"
     version = tomllib.loads(manifest.read_text())["package"]["version"]
+    preflight = ast.parse((source / "tools/restore_preflight.py").read_text())
+    adapter_versions = [
+        ast.literal_eval(statement.value)
+        for statement in preflight.body if isinstance(statement, ast.Assign)
+        and any(isinstance(target, ast.Name) and target.id == "GATEWAY_VERSION" for target in statement.targets)
+    ]
+    if adapter_versions != [version]:
+        raise ValueError("The guarded restore adapter must review this gateway version before packaging")
     stem = f"SOULDEX-Enterprise-{version}"
     outer = output / (stem + "-source.zip")
     offer = output / (stem + "-gateway-source.zip")
