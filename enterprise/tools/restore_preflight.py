@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 FORMAT = "souldex-e037-restore-authorization-v1"
-GATEWAY_VERSION = "0.24.0"
+GATEWAY_VERSION = "0.25.0"
 DATABASE = "enterprise.sqlite"
 DATABASE_FILES = (DATABASE, DATABASE + "-wal", DATABASE + "-shm", DATABASE + "-journal")
 PAGE = 1000

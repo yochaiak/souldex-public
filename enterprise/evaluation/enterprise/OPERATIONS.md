@@ -10,6 +10,10 @@ Reserve at least 20 GiB free on the internal volume for managed work. This is th
 
 For an offline installation, stage the source and tools first. The build uses `cargo build --offline --locked`. If it reports a missing crate, prepare a reviewed cache for this lockfile on an authorized machine. A private binary kit may skip the build. Keep the read-only installation and disposable state separate. No package manager is invoked during the pilot.
 
+## Synthetic connector path
+
+The native connector evaluation on Apple silicon covers a loopback HTTPS directory and source endpoint, exact subject and source bindings, complete observations, replay, and expiry or withdrawal of access. Keep the read-only provider credentials outside service backups. Disable connector schedules before a guarded offline restore. See the [connector scope](../../docs/ENTERPRISE-PILOT.md#read-only-scim-directory-synchronization) and the [stopped-copy upgrade](../../crates/enterprise/RESTORE-RECONNECT.md#prepare-a-stopped-0240-copy).
+
 ## Operator and accounts
 
 The terminal operator is the administrator. The evaluation calls the installed binary’s `admin` command over stdin, then starts `serve` on port zero. It makes a temporary directory with owner-only access, generates a fresh test identity configuration using the project’s [gateway fixture](../../crates/enterprise/tests/gateway_http.py), and discards the local signing key and service files at normal exit. The issuer is an inert example domain. No production sign-in is needed. The [sample account declaration](account.example.json) is illustrative. Provisioning the account alone confers no role or grant.
