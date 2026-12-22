@@ -3,16 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="SOULDEX is a local AI workspace for conversations, documents and data. Trace answers to sources, check calculations and inspect the record.">
+  <meta name="description" content="SOULDEX brings local AI to chat, software projects and data analysis on Mac. SOULDEX Enterprise adds governed workflows on your own infrastructure.">
   <meta name="theme-color" content="#fbf8f0">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="SOULDEX · Work with your files. Keep the proof.">
-  <meta property="og:description" content="A local workspace for English and Hebrew conversations, traceable answers, exact checks and governed exports.">
+  <meta property="og:title" content="SOULDEX · A local AI workspace for chat, code and data">
+  <meta property="og:description" content="Build and test software, analyze data, work in English or Hebrew and review the evidence behind your results.">
   <meta property="og:image" content="https://yochaiak.github.io/souldex-public/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
   <meta property="og:url" content="https://yochaiak.github.io/souldex-public/">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>SOULDEX · A local AI workspace for work you can verify</title>
   <link rel="canonical" href="https://yochaiak.github.io/souldex-public/">
+  <link rel="alternate" hreflang="he" href="https://yochaiak.github.io/souldex-public/he/">
+  <link rel="alternate" hreflang="en" href="https://yochaiak.github.io/souldex-public/">
   <link rel="icon" href="assets/app-icon.png">
   <link rel="preload" href="assets/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
@@ -27,11 +32,12 @@
         <span>SOULDEX</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#workflows">Capabilities</a>
-        <a href="#compare">Compare</a>
-        <a href="#editions">Editions</a>
+        <a href="desktop/">Desktop</a>
+        <a href="enterprise/">Enterprise</a>
+        <a href="compare/">Compare</a>
+        <a class="language-link" href="he/" lang="he" hreflang="he">עברית</a>
       </nav>
-      <a href="#editions" class="button nav-download">Get SOULDEX <b aria-hidden="true">↗</b></a>
+      <a href="#editions" class="button nav-download">Downloads <b aria-hidden="true">↓</b></a>
     </div>
   </header>
 
@@ -39,13 +45,13 @@
     <section class="shell hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow accent"><span class="status-dot" aria-hidden="true"></span> LOCAL AI WORKSPACE</p>
-        <h1 id="hero-title">Work with your files.<br><em>Keep the proof.</em></h1>
-        <p class="intro">Ask in English or Hebrew. Follow answers back to the exact page, paragraph or cell. Check the numbers and keep the evidence with your work.</p>
+        <h1 id="hero-title">A local workspace<br><em>for chat, code &amp; data.</em></h1>
+        <p class="intro">Work in English or Hebrew. Build and test software, work with local models, and check the numbers behind a result. Enterprise adds roles, review and approval on your infrastructure.</p>
         <div class="actions">
-          <a class="button primary" href="#editions">Get SOULDEX <b aria-hidden="true">↗</b></a>
-          <a class="text-link" href="#demo">Try a sample <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="desktop/">Explore Desktop <b aria-hidden="true">↗</b></a>
+          <a class="text-link" href="enterprise/">Evaluate Enterprise <span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-note">Desktop for Apple silicon <span aria-hidden="true">·</span> Self-hosted Enterprise</p>
+        <p class="hero-note">Desktop for Apple silicon <span aria-hidden="true">·</span> Self-hosted Enterprise <span aria-hidden="true">·</span> <a href="#demo">View examples</a></p>
       </div>
 
       <div class="demo-stage" id="demo">
@@ -56,10 +62,29 @@
             <span class="local-badge">Local examples</span>
           </div>
           <div class="demo-tabs" aria-label="Example workflows" hidden>
+            <button type="button" id="tab-build" data-panel="build">Build</button>
             <button type="button" id="tab-invoice" data-panel="invoice">Reconcile</button>
             <button type="button" id="tab-word" data-panel="word">Check a document</button>
             <button type="button" id="tab-approval" data-panel="approval">Approve an export</button>
           </div>
+          <section id="build" class="demo-panel" aria-labelledby="build-title">
+            <div class="sample-question">
+              <span class="sample-meta">DEVELOPMENT WORKFLOW</span>
+              <h2 id="build-title">Check a change before you export it.</h2>
+            </div>
+            <div class="sample-files" aria-label="Project workflow"><span>private project copy</span><span>saved versions</span></div>
+            <div class="receipt">
+              <p class="sample-meta receipt-meta">PROJECT REVIEW <span>DESKTOP</span></p>
+              <div class="receipt-result receipt-text"><strong>Review the diff</strong></div>
+              <dl class="receipt-lines">
+                <div><dt>Run checks</dt><dd>Supported Node or Python tests</dd></div>
+                <div><dt>Save the patch</dt><dd>Review and confirm export</dd></div>
+              </dl>
+            </div>
+            <div class="sample-footer">
+              <a href="desktop/#development">Explore the development workflow <span aria-hidden="true">↗</span></a>
+            </div>
+          </section>
           <section id="invoice" class="demo-panel" aria-labelledby="invoice-title">
             <div class="sample-question">
               <span class="sample-meta">QUESTION</span>
@@ -123,35 +148,70 @@
     <section class="shell workflow-section" id="workflows" aria-labelledby="workflows-title">
       <div class="section-head">
         <p class="eyebrow accent">CAPABILITIES</p>
-        <h2 id="workflows-title">From a question to <em>evidence.</em></h2>
-        <p>Choose a source, see where the answer came from and inspect what SOULDEX checked.</p>
+        <h2 id="workflows-title">What can you <em>do in SOULDEX?</em></h2>
       </div>
-      <div class="workflow-grid">
-        <article>
-          <span class="workflow-tag">DOCUMENTS</span>
-          <h3>Follow the source.</h3>
-          <p>Check quotations and find values in PDF, Word, slides, email or text. Open the cited page, paragraph, slide or original record.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/OFFICE-SOURCE.md">See source references <span aria-hidden="true">↗</span></a>
+      <div class="capability-grid overview-grid">
+        <article class="capability">
+          <p class="workflow-tag">CHAT &amp; MEMORY</p>
+          <h3>Keep the context.</h3>
+          <p>Work in English or Hebrew, test and select a local model, reopen conversations and share private project notes with selected chats.</p>
+          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/LOCAL-MODELS.md">Local models <span aria-hidden="true">↗</span></a>
         </article>
-        <article>
-          <span class="workflow-tag">STRUCTURED DATA</span>
-          <h3>Check every row.</h3>
-          <p>Work with spreadsheets, CSV and supported databases. Inspect local query receipts, reconcile matching records and trace arithmetic back to its inputs.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/DATA.md">Browse formats and limits <span aria-hidden="true">↗</span></a>
+        <article class="capability">
+          <p class="workflow-tag">SOFTWARE DEVELOPMENT</p>
+          <h3>Review what changed.</h3>
+          <p>Open a private copy of a project. Find references, edit in saved versions, run supported checks and export the patch after reviewing the diff.</p>
+          <a class="text-link" href="desktop/#development">Development and Workbench <span aria-hidden="true">↗</span></a>
         </article>
-        <article>
-          <span class="workflow-tag">CONVERSATION</span>
-          <h3>Work in your language.</h3>
-          <p>Ask in English or Hebrew, keep local conversation and project history, and add a local language model for open-ended work.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/LOCAL-MODELS.md">Explore local models <span aria-hidden="true">↗</span></a>
+        <article class="capability">
+          <p class="workflow-tag">DATA &amp; DOCUMENTS</p>
+          <h3>Check the number.</h3>
+          <p>Reconcile rows, inspect tables, check quotations and calculate from compatible values. Follow the result back to the source.</p>
+          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/DATA.md">Formats and analysis <span aria-hidden="true">↗</span></a>
         </article>
-        <article>
-          <span class="workflow-tag">REVIEW AND EXPORT</span>
-          <h3>Keep the evidence.</h3>
-          <p>Carry verified quotations into Word and Excel. On Enterprise, review the artifact and approve the exact CSV or JSON bytes before they can be downloaded.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/enterprise-v0.23.0/enterprise/README.md">See Enterprise controls <span aria-hidden="true">↗</span></a>
+        <article class="capability">
+          <p class="workflow-tag">BACKGROUND WORK</p>
+          <h3>Check again later.</h3>
+          <p>Schedule supported checks on selected files or queue a check of a saved project version. Reopen the result and its report when the work finishes.</p>
+          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/BACKGROUND.md">Background checks <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="capability">
+          <p class="workflow-tag">SPEECH &amp; MEDIA</p>
+          <h3>Work with a recording.</h3>
+          <p>Use an optional local speech model to transcribe audio or video and review its estimated timestamps. Read responses aloud with English or Hebrew system voices.</p>
+          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/LOCAL-MODELS.md">Speech setup <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="capability">
+          <p class="workflow-tag">TEAM APPROVALS</p>
+          <h3>Release a reviewed result.</h3>
+          <p>On Enterprise, separate the requester and reviewer. Recover the approved CSV and JSON while the underlying access remains valid.</p>
+          <a class="text-link" href="enterprise/#workflow">Enterprise workflow <span aria-hidden="true">↗</span></a>
         </article>
       </div>
+    </section>
+
+    <section class="shell section-block" id="inside-desktop" aria-labelledby="desktop-proof-title">
+      <div class="section-head">
+        <p class="eyebrow accent">INSIDE DESKTOP</p>
+        <h2 id="desktop-proof-title">Inspect the change. <em>Check the answer.</em></h2>
+        <p>Two views from the published Desktop renderer using synthetic projects and documents.</p>
+      </div>
+      <div class="proof-shots">
+        <figure class="product-shot">
+          <a href="assets/desktop-patch.webp" aria-label="Open full-size screenshot of the project patch review">
+            <img src="assets/desktop-patch.webp" width="2760" height="1640" loading="lazy" decoding="async" alt="SOULDEX Desktop opens a patch review between two versions and shows an exact change to a line of code.">
+          </a>
+          <figcaption><strong>Review a project change.</strong> Inspect the diff between two saved versions before exporting a patch.</figcaption>
+        </figure>
+        <figure class="product-shot">
+          <a href="assets/desktop-word.webp" aria-label="Open full-size screenshot of the Word calculation">
+            <img src="assets/desktop-word.webp" width="2760" height="1732" loading="lazy" decoding="async" alt="SOULDEX Desktop shows an 83-second difference and two paragraph citations from a sample Word document.">
+          </a>
+          <figcaption><strong>Trace the calculation.</strong> See both source paragraphs and the unit conversion behind the 83-second result.</figcaption>
+        </figure>
+      </div>
+      <p class="section-note capture-note">Screen captures use the release test harness with simulated native transport.</p>
+      <a class="text-link" href="desktop/#proof">See the reproducible examples <span aria-hidden="true">↗</span></a>
     </section>
 
     <section class="focus-band" aria-labelledby="local-title">
@@ -171,38 +231,13 @@
       </div>
     </section>
 
-    <section class="shell comparison" id="compare" aria-labelledby="compare-title">
-      <div class="section-head">
-        <p class="eyebrow accent">COMPARE WORKSPACES</p>
-        <h2 id="compare-title">Choose for <em>the work.</em></h2>
-        <p>Compare the workflows each project documents and where each can run.</p>
+    <section class="shell bridge" id="compare" aria-labelledby="compare-title">
+      <div>
+        <p class="eyebrow accent">PRODUCT COMPARISON</p>
+        <h2 id="compare-title">Choose for the work.</h2>
+        <p>Compare SOULDEX with workspaces for local models, developer tools, enterprise search and finance operations.</p>
       </div>
-      <ul class="peer-list" aria-label="Product comparison">
-        <li class="peer-current">
-          <div><strong>SOULDEX</strong><span>Source-traceable work</span></div>
-          <p>Cited Office and PDF results, exact reconciliations and calculations, and permissioned approval of Enterprise exports.</p>
-          <p>Desktop source for Apple silicon. Self-hosted gateway tested on Apple silicon.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public">Source docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>LM Studio</strong><span>Local model workstation</span></div>
-          <p>Download and run local models, chat with documents, and serve models through local developer APIs.</p>
-          <p>Desktop for macOS, Windows and Linux.</p>
-          <a class="text-link" href="https://lmstudio.ai/docs/app">Official docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>AnythingLLM</strong><span>Document and agent workspaces</span></div>
-          <p>Workspaces for document chat and agents. The Docker edition adds multi-user access and workspace roles.</p>
-          <p>Desktop for macOS, Windows and Linux. Self-hosted Docker edition.</p>
-          <a class="text-link" href="https://docs.anythingllm.com/">Official docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Open WebUI</strong><span>Self-hosted model interface</span></div>
-          <p>Connect Ollama and OpenAI-compatible providers to a self-hosted interface with document retrieval.</p>
-          <p>Docker, Python and Kubernetes deployment options.</p>
-          <a class="text-link" href="https://docs.openwebui.com/">Official docs <span aria-hidden="true">↗</span></a>
-        </li>
-      </ul>
+      <a class="button" href="compare/">Compare products <b aria-hidden="true">↗</b></a>
     </section>
 
     <section class="release-section" id="editions" aria-labelledby="editions-title">
@@ -216,12 +251,13 @@
           <article class="edition">
             <p class="edition-version">0.73.0 <span>APPLE SILICON</span></p>
             <h3>Desktop</h3>
-            <p>Run the local workspace on your Mac. The kit builds Desktop and Workbench from source.</p>
+            <p>Local chat, development, data analysis and background checks on Apple silicon. The kit builds Desktop and Workbench from source.</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-macos-source.zip">Download Mac source kit <b aria-hidden="true">↓</b></a>
               <a class="text-link" href="https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.0">Release notes <span aria-hidden="true">↗</span></a>
             </div>
             <div class="edition-links">
+              <a href="desktop/">Desktop overview</a>
               <a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.0/desktop/docs/INSTALL.md">Build guide</a>
               <a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/SOULDEX-Desktop-0.73.0-SHA256SUMS.txt">Verify SHA-256</a>
             </div>
@@ -229,18 +265,19 @@
           <article class="edition enterprise">
             <p class="edition-version">0.23.0 <span>SELF-HOSTED GATEWAY</span></p>
             <h3>Enterprise</h3>
-            <p>Deploy scoped document search and reviewed report exports on infrastructure you control.</p>
+            <p>Run scoped searches and financial checks, review reports and recover approved exports on infrastructure you control.</p>
             <div class="actions">
               <a class="button primary" href="https://github.com/yochaiak/souldex-public/releases/download/enterprise-v0.23.0/SOULDEX-Enterprise-0.23.0-source.zip">Download Enterprise source <b aria-hidden="true">↓</b></a>
               <a class="text-link" href="https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0">Release notes <span aria-hidden="true">↗</span></a>
             </div>
             <div class="edition-links">
+              <a href="enterprise/">Enterprise overview</a>
               <a href="https://github.com/yochaiak/souldex-public/blob/enterprise-v0.23.0/enterprise/evaluation/enterprise/OPERATIONS.md">Operator guide</a>
               <a href="https://github.com/yochaiak/souldex-public/releases/download/enterprise-v0.23.0/SOULDEX-Enterprise-0.23.0-SHA256SUMS.txt">Verify SHA-256</a>
             </div>
           </article>
         </div>
-        <p class="release-scope">Current downloads build from source. The Desktop release requires the documented Mac build tools.</p>
+        <p class="release-scope">Current downloads build from source. The Desktop release requires the documented Mac build tools. <a href="https://github.com/yochaiak/souldex-public/issues/2">Track signed Mac installers</a>.</p>
       </div>
     </section>
   </main>
@@ -252,6 +289,7 @@
         <nav aria-label="Project links">
           <a href="https://github.com/yochaiak/souldex-public">GitHub</a>
           <a href="https://github.com/yochaiak/souldex-public/security/policy">Security</a>
+          <a href="https://github.com/yochaiak/soul-engine">SOUL Engine</a>
           <a href="https://yochaiak.github.io/soul-research/">SOUL Research</a>
           <a href="https://github.com/sponsors/yochaiak">Support</a>
         </nav>
