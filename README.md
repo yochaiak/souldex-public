@@ -4,13 +4,15 @@
 
 **Your AI. Your machine. Your rules.**
 
-SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data. Inspect a selected project, work on a private copy, run supported checks and review the diff before exporting a patch. Bring a compatible local model for open-ended requests. The Desktop core runs offline after preparation and requires no cloud account, paid API or subscription.
+SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data on macOS and Windows. Inspect a selected project, work on a private copy, run supported checks and review the diff before exporting a patch. Bring a compatible local model for open-ended requests. The Desktop core runs offline after preparation and requires no cloud account, paid API or subscription.
 
 [Product site](https://yochaiak.github.io/souldex-public/) · [Development walkthrough](https://yochaiak.github.io/souldex-public/#demo) · [Enterprise](https://yochaiak.github.io/souldex-public/enterprise/) · [עברית](https://yochaiak.github.io/souldex-public/he/)
 
-## Get SOULDEX Desktop
+## Platform and setup
 
-The current public release is **0.73.1** for Apple silicon Macs. Download the guided source setup and verify the ZIP with the published SHA-256 file. Extract it, then use the commands below in the extracted folder.
+Desktop runs on macOS and Windows. The public **0.73.1** release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-source.tar.gz) is available separately from the Mac setup ZIP.
+
+### Guided source setup on Apple silicon Download the guided source setup and verify the ZIP with the published SHA-256 file. Extract it, then use the commands below in the extracted folder.
 
 ```sh
 ./SOULDEX.command ready
