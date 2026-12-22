@@ -1,182 +1,54 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare SOULDEX Desktop and Enterprise with local AI agents, coding tools, self-hosted search, and financial reconciliation platforms.">
-  <meta name="theme-color" content="#fbf8f0">
+  <meta name="description" content="Desktop is a local developer workspace for macOS and Windows. Enterprise adds a separate self-hosted service and review workflow for teams.">
+  <meta name="theme-color" content="#0b1012">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>Compare SOULDEX Desktop and Enterprise</title>
+  <link rel="canonical" href="https://yochaiak.github.io/souldex-public/compare/">
+  <link rel="alternate" hreflang="en" href="https://yochaiak.github.io/souldex-public/compare/">
+  <link rel="alternate" hreflang="he" href="https://yochaiak.github.io/souldex-public/he/compare/">
+  <link rel="alternate" hreflang="x-default" href="https://yochaiak.github.io/souldex-public/compare/">
+  <link rel="icon" href="../assets/app-icon.png">
+  <link rel="stylesheet" href="../site.css">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Compare SOULDEX · Workflows, deployment and evidence">
-  <meta property="og:description" content="Choose a workspace for the work you need to do and the record you need to keep.">
+  <meta property="og:title" content="Compare SOULDEX Desktop and Enterprise">
+  <meta property="og:description" content="Desktop is a local developer workspace for macOS and Windows. Enterprise adds a separate self-hosted service and review workflow for teams.">
+  <meta property="og:url" content="https://yochaiak.github.io/souldex-public/compare/">
   <meta property="og:image" content="https://yochaiak.github.io/souldex-public/assets/social.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:url" content="https://yochaiak.github.io/souldex-public/compare/">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
-  <title>Compare SOULDEX · Desktop and Enterprise alternatives</title>
-  <link rel="canonical" href="https://yochaiak.github.io/souldex-public/compare/">
-  <link rel="icon" href="../assets/app-icon.png">
-  <link rel="preload" href="../assets/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../site.css">
+  <script src="../demo.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header" id="top">
-    <div class="shell nav">
-      <a class="brand" href="../"><img src="../assets/app-icon.png" alt="" width="38" height="38"><span>SOULDEX</span></a>
+    <div class="nav shell">
+      <a class="brand" href=".././"><img src="../assets/app-icon.png" width="33" height="33" alt=""><span dir="ltr">SOULDEX</span></a>
       <nav aria-label="Main navigation">
-        <a href="../desktop/">Desktop</a>
-        <a href="../enterprise/">Enterprise</a>
-        <a href="../compare/" aria-current="page">Compare</a>
-        <a href="../he/" lang="he" hreflang="he">עברית</a>
+      <a href=".././">Overview</a>
+      <a href="../desktop/">Desktop</a>
+      <a href="../enterprise/">Enterprise</a>
+      <a href="../compare/" aria-current="page">Compare</a>
       </nav>
-      <a class="button nav-download" href="../#editions">Downloads <b aria-hidden="true">↓</b></a>
+      <div class="nav-tools">
+        <a href="../he/compare/" hreflang="he" lang="he">עברית</a>
+        <button class="theme" type="button" data-theme-toggle hidden aria-label="Use light theme" aria-pressed="false"><span aria-hidden="true">☀</span></button>
+      </div>
     </div>
   </header>
-
   <main id="main">
-    <section class="subpage-hero shell" aria-labelledby="hero-title">
-      <div class="subpage-lead">
-        <p class="eyebrow accent">COMPARE SOULDEX</p>
-        <h1 id="hero-title">Start with <em>the work.</em></h1>
-        <p class="intro">A local agent, a coding assistant and a governed reporting service solve different problems. Choose by what you need to do, where it runs and what someone else needs to verify.</p>
-        <div class="actions">
-          <a class="button primary" href="#desktop">Compare Desktop <b aria-hidden="true">↓</b></a>
-          <a class="text-link" href="#enterprise">Compare Enterprise <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-      <aside class="subpage-aside" aria-labelledby="decision-title">
-        <h2 id="decision-title">What do you need to keep?</h2>
-        <p>On Desktop, check a quotation against its source or inspect how a number was calculated. On Enterprise, review the exact report a teammate can retrieve after approval.</p>
-        <a class="text-link" href="#evaluate">Run the same task <span aria-hidden="true">↓</span></a>
-      </aside>
-    </section>
-
-    <nav class="shell page-jumps" aria-label="On this page">
-      <a href="#desktop">Desktop alternatives</a>
-      <a href="#enterprise">Enterprise alternatives</a>
-      <a href="#evaluate">Run the sample tasks</a>
-    </nav>
-
-    <section class="shell section-block" id="desktop" aria-labelledby="desktop-title">
-      <div class="section-head">
-        <p class="eyebrow accent">DESKTOP</p>
-        <h2 id="desktop-title">From project agents to <em>checkable work.</em></h2>
-        <p>Compare local model work, document workspaces and coding tools, including how each runs.</p>
-      </div>
-      <ul class="peer-list" aria-label="Desktop products by workflow and deployment">
-        <li class="peer-current">
-          <div><strong>SOULDEX Desktop</strong><span>Local workspace with source evidence</span></div>
-          <p>Trace supported answers to PDF or Office sources, reconcile two CSVs, and review tested repairs to supported TypeScript or JavaScript modules.</p>
-          <p>Build Desktop and Workbench from the Apple silicon source kit.</p>
-          <a class="text-link" href="../desktop/">Explore Desktop <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>LM Studio Bionic</strong><span>Agent for projects and open models</span></div>
-          <p>Run coding, research or document tasks in separate project sessions. Choose a local, cloud or remote model for a session.</p>
-          <p>Dedicated desktop app. The model's location depends on the session settings.</p>
-          <a class="text-link" href="https://lmstudio.ai/docs/bionic">Bionic docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Msty Go</strong><span>Project agents with scoped permissions</span></div>
-          <p>Give agents a project folder and permissions, delegate testing or review, and coordinate work in Mission Control.</p>
-          <p>Desktop installers for Apple silicon, Windows and Linux. Supports local and cloud models.</p>
-          <a class="text-link" href="https://msty.ai/products/go/">Msty Go details <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>AnythingLLM</strong><span>Document chat and agent workspaces</span></div>
-          <p>Organize documents and chat by workspace. Use the Docker edition when you need a shared, multi-user deployment.</p>
-          <p>Desktop apps for macOS, Windows and Linux. Separate self-hosted Docker edition.</p>
-          <a class="text-link" href="https://docs.anythingllm.com/installation-desktop/overview">AnythingLLM docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Zed</strong><span>Editor-centered software development</span></div>
-          <p>Work directly in a code editor with an agent panel, inline edits and support for external agents.</p>
-          <p>Use Zed with the supported model provider or agent you configure.</p>
-          <a class="text-link" href="https://zed.dev/docs/ai/overview">Zed AI docs <span aria-hidden="true">↗</span></a>
-        </li>
-      </ul>
-    </section>
-
-    <section class="shell section-block" id="enterprise" aria-labelledby="enterprise-title">
-      <div class="section-head">
-        <p class="eyebrow accent">ENTERPRISE</p>
-        <h2 id="enterprise-title">From team search to <em>governed reports.</em></h2>
-        <p>Compare the work first. Searching company knowledge, governing a data platform and closing the books each need a different evaluation.</p>
-      </div>
-      <ul class="peer-list" aria-label="Enterprise products by workflow and deployment">
-        <li class="peer-current">
-          <div><strong>SOULDEX Enterprise</strong><span>Scoped investigations and reviewed exports</span></div>
-          <p>Search authorized sources, review exact calculations, and bind approval to the specific CSV or JSON report a user may retrieve.</p>
-          <p>Self-hosted gateway source tested on Apple silicon. Managed finance uses a separately prepared worker.</p>
-          <a class="text-link" href="../enterprise/">Explore Enterprise <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Onyx</strong><span>Company knowledge search</span></div>
-          <p>Connect company knowledge sources and search across them. Review the connector and permission configuration that fits your deployment.</p>
-          <p>Self-hosted options include Docker and Kubernetes.</p>
-          <a class="text-link" href="https://docs.onyx.app/welcome">Onyx docs <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Open WebUI</strong><span>Self-hosted model interface</span></div>
-          <p>Give teams a web interface for configured models and document retrieval. Review the identity options for your environment.</p>
-          <p>Deployment options include Docker and Python. Model services can run separately.</p>
-          <a class="text-link" href="https://docs.openwebui.com/getting-started/quick-start/">Open WebUI guide <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>BlackLine</strong><span>Financial close and account reconciliation</span></div>
-          <p>Standardize balance-sheet account reconciliations, organize supporting material and manage reviewer approvals as part of the financial close.</p>
-          <p>Evaluate within your close process, including account ownership and review controls.</p>
-          <a class="text-link" href="https://www.blackline.com/products/financial-close/account-reconciliations/">BlackLine details <span aria-hidden="true">↗</span></a>
-        </li>
-        <li>
-          <div><strong>Dataiku</strong><span>Data and analytics workflows</span></div>
-          <p>Build repeatable data projects and use the documented audit trail to capture platform events.</p>
-          <p>Evaluate how project deployment and audit export fit your data platform.</p>
-          <a class="text-link" href="https://doc.dataiku.com/dss/latest/operations/audit-trail/index.html">Dataiku audit docs <span aria-hidden="true">↗</span></a>
-        </li>
-      </ul>
-    </section>
-
-    <section class="shell section-block" id="evaluate" aria-labelledby="evaluate-title">
-      <div class="section-head">
-        <p class="eyebrow accent">EVALUATE SOULDEX</p>
-        <h2 id="evaluate-title">Bring <em>one task.</em></h2>
-        <p>Use the published synthetic fixtures to inspect what the current source editions produce. Repeat the task in your shortlisted tools and check what evidence you can recover.</p>
-      </div>
-      <div class="capability-grid">
-        <article class="capability">
-          <h3>Find the missing 25¢</h3>
-          <p>Reconcile the sample invoice and payment tables. Check which key accounts for the difference, correct the payment, and verify the new result.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/examples/reconcile/README.md">Desktop reconciliation fixture <span aria-hidden="true">↗</span></a>
-        </article>
-        <article class="capability">
-          <h3>Recover the approved report</h3>
-          <p>Review a synthetic Enterprise report, recover it after a lost response, and compare the downloaded CSV and JSON with the approved files.</p>
-          <a class="text-link" href="https://github.com/yochaiak/souldex-public/blob/enterprise-v0.23.0/enterprise/docs/REPORT-REOPEN.md">Enterprise recovery record <span aria-hidden="true">↗</span></a>
-        </article>
-      </div>
-      <div class="actions">
-        <a class="button primary" href="../desktop/">Get Desktop <b aria-hidden="true">↗</b></a>
-        <a class="text-link" href="../enterprise/">Evaluate Enterprise <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
+<section class="hero-wrap"><div class="shell"><div class="hero-copy">
+    <p class="eyebrow">Choose your workspace</p>
+    <h1 id="hero-title">Two products.<br><span>Clear boundaries.</span></h1><p class="intro">Desktop is a local developer workspace for macOS and Windows. Enterprise adds a separate self-hosted service and review workflow for teams.</p>
+    </div></div></section><section class="section" id="evaluate"><div class="shell"><div class="section-head">
+<h2 id="evaluate-title">Compare what you can use today</h2></div><div class="grid"><article class="card" id="desktop"><h3>Desktop</h3><p>Build and review code with selected projects, supported checks and an optional local model. Offline core after preparation.</p><a href="../desktop/">Explore Desktop ↗</a></article><article class="card" id="enterprise"><h3>Enterprise</h3><p>Scope identities, preserve an audit trail, and release and recover approved reports on infrastructure you control.</p><a href="../enterprise/">Explore Enterprise ↗</a></article><article class="card" id="validation"><h3>Check the evidence</h3><p>Use the named release kits and synthetic fixtures. Reproduce the exact workflow you need before making a deployment decision.</p><a href="https://github.com/yochaiak/souldex-public/releases">Published releases ↗</a></article></div></div></section>
+    <section class="section section-rule"><div class="shell"><div class="section-head">
+<h2>Evaluate the same project</h2><p>When comparing coding assistants, use the same repository, task and independent tests. Record what ran locally, the model used, time, human interventions and what happened after an interruption. Published SOULDEX results are scoped to their fixtures.</p></div><div class="link-row"><a href="https://openai.com/codex/">OpenAI Codex ↗</a><a href="https://code.claude.com/docs/en/overview">Claude Code documentation ↗</a></div></div></section>
   </main>
-
-  <footer class="site-footer">
-    <div class="shell">
-      <div class="footer-main">
-        <a class="brand" href="../"><img src="../assets/app-icon.png" alt="" width="38" height="38"><span>SOULDEX</span></a>
-        <nav aria-label="Project links">
-          <a href="https://github.com/yochaiak/souldex-public">GitHub</a>
-          <a href="https://github.com/yochaiak/souldex-public/security/policy">Security</a>
-          <a href="https://yochaiak.github.io/soul-research/">SOUL Research</a>
-          <a href="https://github.com/sponsors/yochaiak">Support</a>
-        </nav>
-      </div>
-      <p>Created by Yochai Akoka. Product source under AGPL-3.0-only.</p>
-    </div>
-  </footer>
+  <footer class="foot"><div class="shell foot-content"><span class="brand" dir="ltr">SOULDEX</span><nav aria-label="Project links"><a href="https://github.com/yochaiak/souldex-public">Source</a><a href="https://github.com/yochaiak/souldex-public/issues">Roadmap & issues</a><a href="https://github.com/yochaiak/souldex-public/blob/main/SECURITY.md">Security</a><a href="https://github.com/sponsors/yochaiak">Support</a></nav></div></footer>
 </body>
 </html>

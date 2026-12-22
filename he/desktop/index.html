@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="מעיינים בפרויקט שנבחר, מציעים שינויים בעותק פרטי ומוודאים את התוצאה בבדיקות מקומיות נתמכות על המחשב.">
+  <meta name="theme-color" content="#0b1012">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <title>SOULDEX Desktop · פיתוח מקומי</title>
+  <link rel="canonical" href="https://yochaiak.github.io/souldex-public/he/desktop/">
+  <link rel="alternate" hreflang="en" href="https://yochaiak.github.io/souldex-public/desktop/">
+  <link rel="alternate" hreflang="he" href="https://yochaiak.github.io/souldex-public/he/desktop/">
+  <link rel="alternate" hreflang="x-default" href="https://yochaiak.github.io/souldex-public/desktop/">
+  <link rel="icon" href="../../assets/app-icon.png">
+  <link rel="stylesheet" href="../../site.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SOULDEX Desktop · פיתוח מקומי">
+  <meta property="og:description" content="מעיינים בפרויקט שנבחר, מציעים שינויים בעותק פרטי ומוודאים את התוצאה בבדיקות מקומיות נתמכות על המחשב.">
+  <meta property="og:url" content="https://yochaiak.github.io/souldex-public/he/desktop/">
+  <meta property="og:image" content="https://yochaiak.github.io/souldex-public/assets/social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="../../demo.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">דילוג לתוכן</a>
+  <header class="site-header" id="top">
+    <div class="nav shell">
+      <a class="brand" href="../../he/"><img src="../../assets/app-icon.png" width="33" height="33" alt=""><span dir="ltr">SOULDEX</span></a>
+      <nav aria-label="ניווט ראשי">
+      <a href="../../he/">בית</a>
+      <a href="../../he/desktop/" aria-current="page">Desktop</a>
+      <a href="../../he/enterprise/">Enterprise</a>
+      <a href="../../he/compare/">השוואה</a>
+      </nav>
+      <div class="nav-tools">
+        <a href="../../desktop/" hreflang="en" lang="en">English</a>
+        <button class="theme" type="button" data-theme-toggle hidden aria-label="שימוש בערכת נושא בהירה" aria-pressed="false"><span aria-hidden="true">☀</span></button>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+<section class="hero-wrap"><div class="hero shell">
+      <div class="hero-copy"><p class="eyebrow">SOULDEX Desktop</p><h1 id="desktop-title">מפתחים מקומית.<br><span>סוקרים כל שינוי.</span></h1>
+      <p class="intro">מעיינים בפרויקט שנבחר, מציעים שינויים בעותק פרטי ומוודאים את התוצאה בבדיקות מקומיות נתמכות על המחשב.</p><div class="actions"><a href="#install" class="button primary">הורדת SOULDEX בחינם</a><a href="#proof" class="button">ככה זה עובד ↓</a></div><p class="hero-note">macOS ו־Windows · התקנת מקור שאומתה על Apple silicon</p></div>
+      <div class="hero-proof"><div class="terminal">
+  <div class="window-top"><strong dir="ltr">WORKBENCH / 0.73.1</strong><span class="status">הרצה מתועדת</span></div>
+  <div class="terminal-inner">
+    <h2>תיקון חישוב דמי משלוח</h2>
+    <div class="diff" dir="ltr"><div class="diff-label">src/rates/total.ts</div><pre><code><span class="before">− pallets * 50 + parcels * 10 - rebate + 20</span><span class="after">+ pallets * 75 + parcels * 12 - rebate + 20</span></code></pre></div>
+    <dl class="result"><dt>לפני</dt><dd>בדיקת הדרישה נכשלה</dd><dt>אחרי</dt><dd>בדיקת הדרישה ובדיקת הרגרסיה עברו</dd><dt>הרצה</dt><dd>סביבת Workbench מקומית ומבודדת</dd></dl>
+  </div>
+</div></div>
+    </div></section>
+    <section class="section section-rule anchor" id="proof"><div class="shell">
+      <div class="section-head">
+<h2 id="build">ככה נראה תיקון שאומת ב־Workbench</h2><p>מתחילים מבדיקה שנכשלה. מתקדמים מהקבצים והכשל עד לשינוי ולתוצאות הבדיקה.</p></div>
+      <div class="showcase">
+        <figure class="capture"><a href="../../assets/workbench-verified-he.webp"><img src="../../assets/workbench-verified-he.webp" width="1520" height="1060" loading="lazy" decoding="async" alt="SOULDEX מציג את סקירת התיקון לפרויקט"></a><figcaption>Workbench 0.73.1 בחלון בדיקה שהריץ את דוגמת התיקון בסביבה המבודדת. הבדיקה סיפקה את בחירת התיקייה והחליפה את התקשורת עם חלון האפליקציה. ההרצה לא השתמשה במודל שפה.</figcaption></figure>
+        <div><ol class="steps"><li><div><strong>פתיחת פרויקט</strong><p>בוחרים קובץ מקור, בדיקה עיקרית ובדיקת רגרסיה נפרדת מתוך הפרויקט המצורף.</p></div></li><li><div><strong>בדיקת הכשל</strong><p>בודקים את הקבצים שנבחרו ומצרפים את קובץ העזר שמגדיר את תעריף המינימום.</p></div></li><li><div><strong>הרצה וסקירה</strong><p>מאשרים את ההרצה, משווים בין בדיקות המקור לבדיקות ההצעה וסוקרים את השינוי המדויק ב־TypeScript.</p></div></li><li><div><strong>שמירת התוצאה שאומתה</strong><p>בודקים את קובץ המקור ואת התוצאות לפני שמחליטים אם לייצא את התיקון.</p></div></li></ol>
+        <div class="result-panel link-row"><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/WORKBENCH.md#work-with-a-folder">שחזור הדוגמה ↗</a><a href="https://github.com/yochaiak/souldex-public/blob/main/qualification/public-distribution/WORKBENCH-FIRST-USE.md">איך הבדיקה בוצעה ↗</a></div></div>
+      </div>
+      <details class="demo-extra"><summary>הצגת בחירת הקבצים והשינוי המדויק</summary>
+        <div class="replay-grid">
+          <figure class="capture"><a href="../../assets/workbench-selection.webp"><img src="../../assets/workbench-selection.webp" width="1520" height="1060" loading="lazy" decoding="async" alt="ארבעת קובצי הדוגמה שנבחרו לסקירה"></a><figcaption>בוחרים קובץ לעריכה, בדיקה עיקרית ובדיקת רגרסיה. מאשרים את קובץ העזר בנפרד.</figcaption></figure>
+          <figure class="capture"><a href="../../assets/workbench-changes.webp"><img src="../../assets/workbench-changes.webp" width="1520" height="1060" loading="lazy" decoding="async" alt="התיקון המדויק ב־TypeScript כפי שהוצג ב־Workbench"></a><figcaption>בודקים את השינוי המדויק בשורה אחת לפני ייצוא התיקון.</figcaption></figure>
+        </div></details>
+    </div></section>
+    <section class="section section-rule" id="capabilities"><div class="shell">
+      <div class="section-head">
+<h2 id="capabilities-title">סביבת עבודה מקומית לפיתוח</h2></div>
+      <div class="grid"><article class="card" id="development"><h3>עבודה על קבצים אמיתיים</h3><p>מעיינים בפרויקט שנבחר, מציעים שינויים בעותק פרטי ובודקים את התיקון לפני הייצוא. בדיקות Node ו־Python נתמכות רצות מקומית.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/PROJECTS.md">מדריך פרויקטים ↗</a></article><article class="card" id="local-title"><h3>בחירת מודל מקומי</h3><p>מכינים סביבת הרצה ומודל נתמכים בנפרד. בודקים אותם על המחשב לפני שמפעילים משימות שדורשות מודל.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/LOCAL-MODELS.md">הגדרת מודלים ↗</a></article><article class="card" id="continuity"><h3>חזרה לעבודה קודמת</h3><p>שיחות מקומיות, גרסאות שמורות ותוצאות בדיקה מאפשרות לחזור לנקודת העצירה במשימות נתמכות. לפני החזרה בודקים את ההרשאות העדכניות.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/UPGRADE.md">פרופילים ושחזור ↗</a></article><article class="card" id="ownership"><h3>שליטה בגישה</h3><p>מתחילים מהקבצים שבחרת. תהליכי הליבה האופלייניים נשארים על המחשב אחרי ההכנה. חיבורים לרשת דורשים הגדרה נפרדת.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/PRIVACY.md">פרטיות והרשאות ↗</a></article><article class="card" id="automation"><h3>תזמון בדיקות נתמכות</h3><p>אפשר לתזמן בדיקות פרויקט נתמכות באמצעות שירות מקומי. הרצת משימות סוכן מורכבות ללא השגחה נמצאת במפת הדרכים.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/BACKGROUND.md">עבודה מקומית ברקע ↗</a></article><article class="card" id="invoice"><h3>עבודה עם מסמכים ונתונים</h3><p>שואלים על קבצים שאושרו, חוזרים לטקסט המקורי ובודקים חישובים נתמכים או קשרים בין טבלאות.</p><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/DATA.md">פורמטים ודוגמאות ↗</a></article><article class="card" id="soul"><h3>מה SOUL מוסיף</h3><p>SOUL Engine נכלל כקוד מקור בגרסה מוגדרת. מחקר ובדיקות באפליקציה בודקים היכן שימוש חוזר שאומת מועיל. תוצאות על העברה ומהירות תקפות להיקף שבו נמדדו.</p><a href="https://yochaiak.github.io/soul-research/">מחקר SOUL ותוצאות ↗</a></article><article class="card" id="community"><h3>קוד פתוח שאפשר לקרוא ולבנות</h3><p>קוראים את קוד המקור, משחזרים תהליך עבודה ומשתפים דוגמאות עם נתוני בדיקה. רישיון האפליקציה והודעות צד שלישי זמינים לעיון.</p><a href="https://github.com/yochaiak/souldex-public/tree/main/desktop">קוד המקור של Desktop ↗</a></article><article class="card" id="roadmap"><h3>לאן Desktop מתקדם</h3><p>מפת הדרכים נותנת עדיפות לפרויקטים גדולים יותר, להרצה רחבה יותר, לתהליכי Git ולמשימות ארוכות שאפשר לשחזר. העבודה והאימות מתועדים ב־GitHub.</p><a href="https://github.com/yochaiak/souldex-public/issues">משימות ציבוריות ↗</a></article></div>
+    </div></section>
+    <section class="section section-rule" id="platform"><div class="shell">
+      <div class="section-head">
+<h2>פלטפורמות והתקנה</h2><p>כאן אפשר לבדוק איך מתחילים בכל פלטפורמה ומה נכלל בגרסה הציבורית.</p></div>
+      <div class="grid platform-grid">
+        <article class="card"><h3>macOS</h3><p>התקנת המקור המודרכת של 0.73.1 אומתה על Apple silicon עם macOS 26.2. במדריך מפורטות דרישות כלי הבנייה, האחסון והמודלים התואמים.</p><a href="https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1">התקנת 0.73.1 שאומתה ↗</a></article>
+        <article class="card"><h3>Windows</h3><p>SOULDEX פועל גם ב־Windows. הגרסה הציבורית הנוכחית כוללת ארכיון מקור והתקנה מודרכת ל־Mac. אפשר לעקוב בכרטיס ההפצה אחר ההתקנה, האריזה ואימות ההפעלה הראשונה ב־Windows.</p><a href="https://github.com/yochaiak/souldex-public/issues/15">מעקב התקנה ואימות Windows ↗</a><a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-source.tar.gz">הורדת ארכיון קוד המקור ↓</a></article>
+      </div>
+    </div></section>
+    <section class="section panel-band anchor" id="install"><div class="shell split">
+      <div class="install-copy"><div class="section-head">
+<h2 id="install-title">התקנה על Apple silicon</h2><p>מורידים ומאמתים את חבילת המקור המודרכת. דרושים כלי שורת הפקודה של Apple וכלי הבנייה החינמיים שבמדריך. לפני ההתקנה המודרכת נדרשים לפחות 24 GiB פנויים. לשיחה עם מודל מכינים מודל תואם בנפרד.</p></div>
+        <div class="actions"><a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-macos-source-setup.zip" class="button primary">הורדת SOULDEX בחינם</a><a href="https://github.com/yochaiak/souldex-public/blob/desktop-v0.73.1/desktop/docs/INSTALL.md">כלי בנייה והתקנה</a></div>
+        <div class="link-row"><a href="https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-SHA256SUMS.txt">קובץ אימות SHA-256</a><a href="https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1">הערות גרסה</a></div>
+      </div>
+      <div class="install-panel"><div class="window-top"><strong>טרמינל</strong><button type="button" hidden data-copy="local-setup" data-feedback="copy-feedback" data-success="הועתק" data-failure="אפשר לסמן ולהעתיק את הפקודות">העתקה</button></div>
+      <pre dir="ltr"><code id="local-setup">./SOULDEX.command ready
+./SOULDEX.command setup
+./SOULDEX.command open</code></pre><span role="status" class="small" id="copy-feedback"></span></div>
+    </div></section>
+    <section class="section section-rule anchor" id="faq"><div class="shell"><div class="section-head">
+<h2>שאלות נפוצות</h2></div><div class="faq"><details><summary>האם SOULDEX בחינם?</summary><p>כן. ליבת Desktop אינה כרוכה במינוי או בתשלום לפי טוקן. החישוב רץ על החומרה שלך ועם מודל מקומי תואם.</p></details><details><summary>האם אפשר לעבוד בלי אינטרנט?</summary><p>כן, אחרי הכנת תלויות הבנייה והמודל הרצוי. הורדות וחיבורים מקוונים אופציונליים דורשים רשת.</p></details><details><summary>איפה מורידים ל־Windows?</summary><p>הגרסה הציבורית כוללת התקנת מקור מודרכת ל־Apple silicon. פרטים על אריזה ל־Windows ואימות ההפעלה הראשונה מופיעים בסעיף הפלטפורמות. <a href="#platform">פלטפורמות והתקנה ↗</a></p></details><details><summary>האם יש קובץ התקנה חתום ל־Mac?</summary><p>ההורדה הציבורית הנוכחית כוללת חבילת מקור מודרכת שנבנית מקומית. אפשר לעקוב אחר משימת ההתקנה החתומה לעדכונים. <a href="https://github.com/yochaiak/souldex-public/issues/2">משימת התקנה ↗</a></p></details></div></div></section>
+  </main>
+  <footer class="foot"><div class="shell foot-content"><span class="brand" dir="ltr">SOULDEX</span><nav aria-label="קישורי פרויקט"><a href="https://github.com/yochaiak/souldex-public">קוד מקור</a><a href="https://github.com/yochaiak/souldex-public/issues">מפת דרכים ומשימות</a><a href="https://github.com/yochaiak/souldex-public/blob/main/SECURITY.md">אבטחה</a><a href="https://github.com/sponsors/yochaiak">תמיכה</a></nav></div></footer>
+</body>
+</html>
