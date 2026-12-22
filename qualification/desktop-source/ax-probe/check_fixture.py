@@ -23,7 +23,9 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="webkit-a
     child = subprocess.Popen([binary, source, proof])
     def action(verb, name=None, seconds=20):
         command = ["/usr/bin/osascript", selector, str(child.pid), verb]
-        if name is not None:
+        if verb == "choose-path":
+            subprocess.run(["/usr/bin/pbcopy"], input=name, text=True, check=True, timeout=5)
+        elif name is not None:
             command.append(name)
         end = time.monotonic() + seconds
         while True:

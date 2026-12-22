@@ -54,14 +54,6 @@ on exposedElements(frontWindow)
     end tell
 end exposedElements
 
-on nativePanel(elements)
-    set messages to {"Choose local data files or folders for read-only access", "בחרו קבצים או תיקיות מקומיים לקריאה בלבד"}
-    repeat with elementRef in elements
-        if my nativeMatches(elementRef, messages) or (my axValue(elementRef, "AXValue")) is in messages then return true
-    end repeat
-    return false
-end nativePanel
-
 on selector(verb, expected, elements)
     set expectedNames to my namesFor(expected)
     tell application "System Events"
@@ -111,6 +103,19 @@ on run argv
         tell application "System Events"
             if not UI elements enabled then error "Accessibility unavailable on the clean runner."
             set appProcess to first application process whose unix id is targetId
+            if verb is "choose-path" then
+                -- The direct data-picker action opens NSOpenPanel with runModal.
+                -- Do not make a synchronous AX tree query into the modal owner.
+                if not frontmost of appProcess then error "The synthetic picker owner is no longer frontmost."
+                keystroke "g" using {command down, shift down}
+                delay 0.45
+                keystroke "v" using command down
+                delay 0.6
+                key code 36
+                delay 0.85
+                key code 36
+                return "acted-on-native-panel"
+            end if
             set frontmost of appProcess to true
             if verb is "window" then
                 -- Ask this application to expose its full accessibility UI.
@@ -126,25 +131,12 @@ on run argv
                 return "quit"
             end if
             if verb is "paste" then
-                set the clipboard to needle
                 keystroke "v" using command down
                 return "pasted"
             end if
             set frontWindow to front window of appProcess
             set elements to my exposedElements(frontWindow)
             if verb is "inventory" then return my inventory(elements)
-            if verb is "choose-path" then
-                if not my nativePanel(elements) then error "The actual data NSOpenPanel was not visible."
-                keystroke "g" using {command down, shift down}
-                delay 0.3
-                set the clipboard to needle
-                keystroke "v" using command down
-                delay 0.45
-                key code 36
-                delay 0.6
-                key code 36
-                return "native-panel"
-            end if
             return my selector(verb, needle, elements)
         end tell
     end timeout
