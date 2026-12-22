@@ -1,0 +1,26 @@
+{
+  "baseline_edition": "0.24.0",
+  "baseline_gateway_sha256": "d37b6699890dc7d8946a1e1e1e24521658b29f01d817f4006eb82384ccbe17a5",
+  "changed_tenant_pre_upgrade_receipts_refused": 2,
+  "checkpoint_history_event_counts": [
+    8,
+    4
+  ],
+  "checkpoint_recaptured_against_independent_current_policy": true,
+  "current_revocation_and_tenant_isolation_preserved": true,
+  "guarded_rollback_loopback_start": 200,
+  "guarded_upgraded_loopback_start": 200,
+  "integrity_audit_chain_preserved": true,
+  "new_durable_receipts": 1,
+  "new_static_observation_approved_for_guarded_restart": true,
+  "original_approval_and_refused_store_inventories_preserved": true,
+  "previous_edition_checkpoint_refused_before_listener": true,
+  "rollback_used_only_preserved_previous_store": true,
+  "stale_authorization_snapshot_refused_before_listener": true,
+  "stale_static_identity_observation_refused_before_restart": true,
+  "synthetic_tenants": 2,
+  "unchanged_tenant_pre_upgrade_receipts_reopened": 1,
+  "upgraded_checkpoint_refused_on_previous_edition": true,
+  "upgraded_edition": "0.25.0",
+  "upgraded_gateway_sha256": "5bbf8bc0ddd6f6895897166cba123d86cf818da3ab41b68afdcd83bcb1a73e70"
+}
