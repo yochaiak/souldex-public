@@ -1,7 +1,7 @@
 name: Enterprise native Linux source receiver qualification
 on:
   push:
-    branches: [codex/enterprise-native-linux-qualification]
+    branches: [codex/enterprise-native-linux-release-candidate]
   workflow_dispatch:
 
 permissions:
