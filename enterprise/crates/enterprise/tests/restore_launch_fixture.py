@@ -21,7 +21,7 @@ import json
 import sys
 
 if sys.argv[1:] == ["--version"]:
-    print("0.23.0")
+    print("0.24.0")
     raise SystemExit(0)
 assert sys.argv[1] == "admin" and len(sys.argv) == 3
 root = Path(sys.argv[2])
@@ -157,6 +157,15 @@ class RestoreHandoff(unittest.TestCase):
                                                        str(self.config), "0", str(worker), "4" * 64]))
         self.refused(self.launch(mode="standalone", extra=["--runtime", str(worker)]), "separately approved worker")
         self.refused(self.launch(extra=["--runtime", str(worker)]), "integrity mode takes no managed worker")
+
+    def test_previous_release_checkpoint_is_not_accepted_as_current(self):
+        previous = json.loads(self.checkpoint.read_bytes())
+        previous["gateway_version"] = "0.23.0"
+        checkpoint = self.directory / "previous-release-checkpoint.json"
+        private_write(checkpoint, preflight.canonical(previous))
+        original = preflight.database_snapshot(self.restore)
+        self.refused(self.launch(checkpoint=checkpoint, approved=digest(checkpoint)), "invalid checkpoint schema")
+        self.assertEqual(original, preflight.database_snapshot(self.restore))
 
     def test_does_not_treat_a_checkpoint_as_its_own_approval(self):
         self.refused(self.launch(approved="0" * 64), "checkpoint bytes differ from the independent approval")

@@ -1,6 +1,6 @@
 # Reconnect a restored offline Enterprise workspace
 
-Use the matched, approved Enterprise 0.23.0 gateway binary and its source edition. This procedure covers a stopped, complete restore on the qualified Apple Silicon macOS path with a static identity configuration. It supports the native integrity service and the separately approved standalone worker. Set the advertised capabilities accordingly. The gateway opens a loopback listener through its existing service command.
+Use the matched, approved Enterprise 0.24.0 gateway binary and its source edition. The native integrity procedure uses a stopped, complete restore and static identity configuration. Refer to this edition's receiver verification for the supported Linux x86-64 and macOS arm64 scope. A separately approved standalone worker is limited to the Apple silicon macOS path. The adapter requires an independently reviewed current checkpoint for the exact edition and executable. A 0.23.0 checkpoint is outside the 0.24.0 restore contract. Set the advertised capabilities accordingly. The gateway opens a loopback listener through its existing service command.
 
 ## Capture and approve current authorization
 
