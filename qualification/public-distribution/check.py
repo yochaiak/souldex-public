@@ -17,10 +17,12 @@ MAX_BYTES = 64 * 1024 * 1024
 DESKTOP = "desktop-v0.73.1"
 ENTERPRISE = "enterprise-v0.23.0"
 LINUX = "enterprise-v0.24.0"
+CONNECTOR = "enterprise-v0.25.0"
 GUIDED = "SOULDEX-Desktop-0.73.1-macos-source-setup"
 DESKTOP_SET = "SOULDEX-Desktop-0.73.1"
 ENTERPRISE_SET = "SOULDEX-Enterprise-0.23.0"
 LINUX_SET = "SOULDEX-Enterprise-0.24.0"
+CONNECTOR_SET = "SOULDEX-Enterprise-0.25.0"
 
 
 def require(condition, message):
@@ -105,9 +107,9 @@ def check_host_requirements(mac_zip, enterprise_zip):
                 "Enterprise receiver requirements need review")
 
 
-def check_linux_scope(linux_files):
-    with (ZipFile(BytesIO(linux_files[LINUX_SET + "-source.zip"])) as kit,
-          ZipFile(BytesIO(linux_files[LINUX_SET + "-gateway-source.zip"])) as offer):
+def check_linux_scope(linux_files, stem):
+    with (ZipFile(BytesIO(linux_files[stem + "-source.zip"])) as kit,
+          ZipFile(BytesIO(linux_files[stem + "-gateway-source.zip"])) as offer):
         root = "souldex-enterprise/"
         operations = kit.read(root + "evaluation/enterprise/OPERATIONS.md").decode()
         require("Linux x86-64" in operations and "Linux gateway startup with a managed runtime is refused" in operations,
@@ -123,19 +125,27 @@ def check():
     enterprise_files = release_files(ENTERPRISE, (ENTERPRISE_SET + "-SHA256SUMS.txt",))
     linux_files = release_files(LINUX, (LINUX_SET + "-SHA256SUMS.txt",))
     check_host_requirements(desktop_files[GUIDED + ".zip"], enterprise_files[ENTERPRISE_SET + "-source.zip"])
-    check_linux_scope(linux_files)
+    check_linux_scope(linux_files, LINUX_SET)
+    connector_files = release_files(CONNECTOR, (CONNECTOR_SET + "-SHA256SUMS.txt",))
+    check_linux_scope(connector_files, CONNECTOR_SET)
+    with ZipFile(BytesIO(connector_files[CONNECTOR_SET + "-source.zip"])) as package:
+        operator = package.read("souldex-enterprise/evaluation/enterprise/OPERATIONS.md").decode()
+        restore = package.read("souldex-enterprise/crates/enterprise/RESTORE-RECONNECT.md").decode()
+        require("Synthetic connector path" in operator and "Prepare a stopped 0.24.0 copy" in restore,
+                "Enterprise connector and stopped-copy upgrade scope differ from the operator guide")
 
     source_links = {
         DESKTOP: (GUIDED + ".zip", DESKTOP_SET + "-SHA256SUMS.txt"),
         ENTERPRISE: (ENTERPRISE_SET + "-source.zip", ENTERPRISE_SET + "-SHA256SUMS.txt"),
         LINUX: (LINUX_SET + "-source.zip", LINUX_SET + "-SHA256SUMS.txt"),
+        CONNECTOR: (CONNECTOR_SET + "-source.zip", CONNECTOR_SET + "-SHA256SUMS.txt"),
     }
     routes = (
         ("", "en", (DESKTOP, ENTERPRISE)),
         ("he/", "he", (DESKTOP, ENTERPRISE)),
         ("desktop/", "en", (DESKTOP,)),
-        ("enterprise/", "en", (ENTERPRISE, LINUX)),
-        ("he/enterprise/", "he", (ENTERPRISE, LINUX)),
+        ("enterprise/", "en", (ENTERPRISE, LINUX, CONNECTOR)),
+        ("he/enterprise/", "he", (ENTERPRISE, LINUX, CONNECTOR)),
     )
     for route, lang, expected in routes:
         page = Page(get(SITE + route).decode())
@@ -149,7 +159,7 @@ def check():
     require(signing["state"] == "open" and "blocked" in {label["name"] for label in signing["labels"]},
             "Update the release audit when the signed-installer gate changes")
 
-    total_assets = len(desktop_files) + len(enterprise_files) + len(linux_files) + 3
+    total_assets = len(desktop_files) + len(enterprise_files) + len(linux_files) + len(connector_files) + 4
     print(f"Verified {total_assets} public GitHub assets against checksums and {len(routes)} download pages.")
     print("Confirmed the Mac source requirements, Enterprise Linux scope and the signed-installer gate.")
 
