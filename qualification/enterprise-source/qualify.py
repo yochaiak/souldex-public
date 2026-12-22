@@ -1,0 +1,281 @@
+"""Reproduce the public SOULDEX Enterprise 0.23.0 integrity gateway on a fresh Mac."""
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path, PurePosixPath
+import platform
+import shutil
+import stat
+import subprocess
+import sys
+import tomllib
+from urllib.request import Request, urlopen
+from zipfile import ZipFile
+
+BASE_URL = "https://github.com/yochaiak/souldex-public/releases/download/enterprise-v0.23.0/"
+RELEASE_SOURCE = "aa9348e02d709f5d77787790586f88ea5f3a4749"
+ASSETS = {
+    "source": ("SOULDEX-Enterprise-0.23.0-source.zip",
+               "56a04ea99db8aa9011ad3291bdc06a62066fca4b7614ff152a43afd79320e00b", 3710458),
+    "offer": ("SOULDEX-Enterprise-0.23.0-gateway-source.zip",
+              "a1d34128d2d1960e5ed8618a7025d793ba0069c28b1590182ec40e84934c9047", 945674),
+    "checksums": ("SOULDEX-Enterprise-0.23.0-SHA256SUMS.txt",
+                  "3390aac22e94467e6edbded509917f476980e44f0c24dafadbea279ab2e37a44", 214),
+}
+PREFIX = "souldex-enterprise/"
+SANDBOX = "/usr/bin/sandbox-exec"
+OFFLINE = "(version 1)(allow default)(deny network*)"
+LOOPBACK = (OFFLINE + '(allow network-bind network-inbound (local ip "localhost:*"))' +
+            '(allow network-outbound (remote ip "localhost:*"))')
+VERSION = "1.97.1"
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        from hashlib import file_digest
+        return file_digest(stream, "sha256").hexdigest()
+
+
+def download(directory):
+    paths = {}
+    for role, (name, expected, size) in ASSETS.items():
+        request = Request(BASE_URL + name, headers={"User-Agent": "SOULDEX-source-receiver"})
+        with urlopen(request, timeout=60) as response:
+            raw = response.read(size + 1)
+        require(len(raw) == size and sha256(raw).hexdigest() == expected, role + " bytes differ")
+        path = directory / name
+        path.write_bytes(raw)
+        paths[role] = path
+    sums = dict(line.split()[::-1] for line in paths["checksums"].read_text().splitlines())
+    expected = {ASSETS[role][0]: ASSETS[role][1] for role in ("source", "offer")}
+    require(sums == expected, "published checksum file doesn't describe the selected pair")
+    return paths
+
+
+def materialize(paths, root):
+    with ZipFile(paths["source"]) as archive, ZipFile(paths["offer"]) as offer:
+        entries = archive.infolist()
+        names = archive.namelist()
+        require(len(names) == len(set(names)) == 199, "outer source listing differs")
+        for entry in entries:
+            suffix = entry.filename.removeprefix(PREFIX)
+            path = PurePosixPath(suffix)
+            mode = stat.S_IFMT(entry.external_attr >> 16)
+            require(entry.filename.startswith(PREFIX) and not path.is_absolute() and bool(path.parts)
+                    and ".." not in path.parts and suffix == path.as_posix() and "\\" not in suffix
+                    and not entry.is_dir() and mode in (0, stat.S_IFREG), "unsafe reviewed archive entry")
+            destination = root.joinpath(*path.parts)
+            destination.parent.mkdir(exist_ok=True, parents=True)
+            with destination.open("xb") as stream:
+                stream.write(archive.read(entry))
+        manifest = (root / "releases/enterprise-files.txt").read_text().splitlines()
+        require(offer.namelist() == manifest == sorted(set(manifest)) and len(manifest) == 171,
+                "corresponding source inventory differs")
+        require(all(offer.read(name) == (root / name).read_bytes() for name in manifest),
+                "corresponding source bytes differ from the reviewed outer archive")
+    return dict(outer_files=len(names), source_offer_members=len(manifest))
+
+
+def tool_env(work):
+    home = work / "home"
+    temp = work / "tmp"
+    home.mkdir()
+    temp.mkdir()
+    return {
+        "PATH": os.environ["PATH"],
+        "HOME": str(home),
+        "CFFIXED_USER_HOME": str(home),
+        "TMPDIR": str(temp) + "/",
+        "CARGO_HOME": str(home / "cargo"),
+        "CARGO_TARGET_DIR": str(work / "target"),
+        "CARGO_PROFILE_DEV_DEBUG": "0",
+        "CARGO_PROFILE_DEV_STRIP": "symbols",
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_TERM_COLOR": "never",
+        "RUSTFLAGS": f"--remap-path-prefix={work}=/build",
+        "RUSTUP_HOME": os.environ["RUSTUP_HOME"],
+        "RUSTUP_TOOLCHAIN": VERSION,
+        "LC_ALL": "en_US.UTF-8",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+
+
+def run(args, directory, env, *, profile=None, timeout=120, capture=True):
+    command = [str(arg) for arg in args]
+    if profile is not None:
+        command = [SANDBOX, "-p", profile, *command]
+    completed = subprocess.run(command, cwd=directory, env=env, timeout=timeout, text=True,
+                               stdout=subprocess.PIPE if capture else None, check=True)
+    return completed.stdout
+
+
+def cache_summary(lock, cargo_home):
+    packages = [item for item in tomllib.loads(lock.read_text())["package"] if "source" in item]
+    require(len(packages) == 229, "unexpected registry lock inventory")
+    expected = {}
+    for item in packages:
+        require(item["source"] == "registry+https://github.com/rust-lang/crates.io-index",
+                "unexpected registry source")
+        expected[f'{item["name"]}-{item["version"]}.crate'] = item["checksum"]
+    require(len(expected) == 229, "registry package identity collision")
+    downloaded = {}
+    for archive in cargo_home.glob("registry/cache/*/*.crate"):
+        require(archive.is_file() and not archive.is_symlink() and archive.name not in downloaded,
+                "unexpected registry cache file")
+        downloaded[archive.name] = digest(archive)
+    require(downloaded == expected, "downloaded registry archives differ from Cargo.lock")
+    freeze = json.dumps(downloaded, sort_keys=True, separators=(",", ":")).encode()
+    return dict(archives=len(downloaded), inventory_sha256=sha256(freeze).hexdigest())
+
+
+def offline_control(directory, env):
+    # Opening a local listener would be possible on this host without the check.
+    test = (
+        "import socket\nwith socket.socket() as peer:\n"
+        "    try:\n        peer.bind(('127.0.0.1', 0))\n"
+        "    except PermissionError:\n        print('bind refused')\n"
+        "    else:\n        raise SystemExit('network denial control did not refuse')\n"
+    )
+    require(run([sys.executable, "-IBS", "-c", test], directory, env,
+                profile=OFFLINE).strip() == "bind refused", "network denial control absent")
+
+
+
+def check_jsonl(source, binary, env):
+    # Keep raw fixture outcomes in memory. The receipt carries counts and assertions only.
+    raw = run([sys.executable, "-B", "-E", "-s", "crates/enterprise/tests/jsonl_schema_comparison_http.py",
+               "--binary", binary], source, env, profile=LOOPBACK)
+    prefix = "JSONL_SCHEMA_COMPARISON_EVIDENCE="
+    lines = [line.removeprefix(prefix) for line in raw.splitlines() if line.startswith(prefix)]
+    require(len(lines) == 1, "missing published JSONL fixture receipt")
+    evidence = json.loads(lines[0])
+    forward, reverse = evidence["forward"], evidence["reverse"]
+    require(forward["baseline"] == reverse["comparison"] and forward["comparison"] == reverse["baseline"],
+            "JSONL reverse request changed either source result")
+    expected_rows = (3, 4)
+    expected_fields = {
+        ("a.b",): ((2, 1), (3, 1)),
+        ("a", "b"): ((2, 1), (2, 2)),
+        ("old_only",): ((2, 1), (0, 4)),
+        ("new_only",): ((0, 3), (3, 1)),
+    }
+    for side, label in enumerate(("baseline", "comparison")):
+        data = forward[label]["result"]
+        require(data["rows"] == expected_rows[side] and data["blank_lines"] == 1 and data["complete"] is True,
+                "published JSONL records or coverage differ")
+        fields = {tuple(field["path"]): (field["present"], field["missing"]) for field in data["fields"]}
+        require(all(fields.get(path, (0, data["rows"])) == counts[side]
+                    for path, counts in expected_fields.items()), "published JSONL field oracle differs")
+    refusals = set(evidence["refusal_cases"])
+    authorization_controls = {"missing-authentication", "peer-with-both-source-grants", "cross-workspace",
+                              "cross-tenant", "first-source-not-granted", "second-source-not-granted",
+                              "baseline-source-revoked", "comparison-source-revoked", "stale-policy-receipt"}
+    capabilities = ("authorization", "restart", "revocation", "no_worker_runtime", "no_private_values",
+                    "no_new_analytical_jobs_or_receipts")
+    require(len(refusals) == len(evidence["refusal_cases"]) == 24 and authorization_controls <= refusals
+            and all(evidence[name] is True for name in capabilities), "JSONL no-worker authorization evidence differs")
+    return dict(source_rows=list(expected_rows), oracle_paths=len(expected_fields), fixture_refusals=len(refusals),
+                authorization_controls=len(authorization_controls), restart_checked=True, revocation_checked=True,
+                no_new_analytical_jobs_or_receipts=True, no_worker_runtime=True)
+
+
+def execute(work):
+    paths = download(work)
+    source = work / "source"
+    source.mkdir()
+    sources = materialize(paths, source)
+    env = tool_env(work)
+    cargo = shutil.which("cargo", path=env["PATH"])
+    rustc = shutil.which("rustc", path=env["PATH"])
+    openssl = shutil.which("openssl", path=env["PATH"])
+    require(all((cargo, rustc, openssl)), "required clean host tool unavailable")
+    toolchain = {name: run([path, "--version"], source, env).strip()
+                 for name, path in (("rustc", rustc), ("cargo", cargo))}
+    require(all(output.split()[1] == VERSION for output in toolchain.values()), "unpinned Rust toolchain")
+    checked = run([sys.executable, "-IBS", "verify-kit.py"], source, env, profile=OFFLINE)
+    require("Matched 192 listed files." in checked, "embedded inventory qualification failed")
+    lock = source / "Cargo.lock"
+    lock_before = digest(lock)
+    print("Fetching the pinned Cargo registry archives in an empty cache.", flush=True)
+    run([cargo, "fetch", "--locked"], source, env, timeout=450, capture=False)
+    cache = cache_summary(lock, Path(env["CARGO_HOME"]))
+    require(not Path(env["CARGO_TARGET_DIR"]).exists(), "build target contains prior artifacts")
+    offline_env = {**env, "CARGO_NET_OFFLINE": "true"}
+    offline_control(source, offline_env)
+    print("Building the gateway with locked inputs and process-level network denial.", flush=True)
+    run([cargo, "build", "--offline", "--locked", "-j", "1", "-p", "souldex-enterprise"],
+        source, offline_env, profile=OFFLINE, timeout=1200, capture=False)
+    require(digest(lock) == lock_before and cache_summary(lock, Path(env["CARGO_HOME"])) == cache,
+            "lock or fetched archives changed during offline build")
+    binary = Path(env["CARGO_TARGET_DIR"]) / "debug/souldex-enterprise"
+    require(binary.is_file() and not binary.is_symlink(), "missing built gateway")
+
+    print("Checking the real loopback source offer and published integrity pilot.", flush=True)
+    offer = run([sys.executable, "-IBS", "crates/enterprise/tests/source_offer.py", binary,
+                 "--expected-archive", paths["offer"]], source, offline_env, profile=LOOPBACK)
+    require("Unauthenticated loopback source offer matched 171 source files." in offer, "actual source offer check failed")
+    raw_report = work / "transient-integrity-pilot.json"
+    run([sys.executable, "-IBS", "evaluation/enterprise/pilot.py", "--binary", binary,
+         "--report", raw_report], source, offline_env, profile=LOOPBACK)
+    result = json.loads(raw_report.read_bytes())
+    wanted_permissions = dict(anonymous_audit=401, planner_audit=403, auditor_verify_source=403,
+                              planner_verify_source=200, auditor_audit=200)
+    require(result["mode"] == "source integrity only" and result["rows"] == 8
+            and result["source_offer"] == dict(files=171, sha256=ASSETS["offer"][1])
+            and result["permissions"] == wanted_permissions and result["restored_files"] > 0
+            and result["audit_before_backup"]["denied"] >= 1, "published pilot receipt differs from contract")
+    require(result["source_sha256"] == digest(source / "evaluation/enterprise/allocations.csv")
+            and result["gateway_sha256"] == digest(binary), "pilot receipt not bound to received source and gateway")
+
+    print("Checking the archived two-source JSONL authorization and field oracle.", flush=True)
+    jsonl = check_jsonl(source, binary, offline_env)
+
+    print("Verifying current-policy restart against an earlier stopped snapshot.", flush=True)
+    restore = work / "restore_replay.py"
+    shutil.copyfile(Path(__file__).with_name("restore_replay.py"), restore)
+    guarded = json.loads(run([sys.executable, "-IBS", restore, source, binary], source,
+                             offline_env, profile=LOOPBACK))
+    require(guarded == {"current_restart": 200, "revoked_actor_after_restart": 403,
+                        "old_policy_refused_before_listener": True, "stopped_inventory_preserved": True},
+            "guarded restore acceptance receipt differs")
+    return dict(edition="0.23.0", release_source_commit=RELEASE_SOURCE,
+                archive_sha256=ASSETS["source"][1], offer_sha256=ASSETS["offer"][1],
+                platform=platform.system(), architecture=platform.machine(), macos=platform.mac_ver()[0],
+                python=platform.python_version(), toolchain=toolchain,
+                source={**sources, "kit_verified_files": 192, "cargo_lock_sha256": lock_before},
+                registry_cache=cache, gateway_sha256=digest(binary),
+                build={"offline_locked": True, "process_network_denial_control": True,
+                       "target_had_prior_artifacts": False},
+                integrity={"rows": 8, "permissions": wanted_permissions,
+                           "source_members_served_unauthenticated": 171,
+                           "cold_copy_files": result["restored_files"],
+                           "audit_continuity_checked": True},
+                jsonl=jsonl, guarded_restore=guarded, managed_worker_exercised=False, whole_host_offline=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--scratch", type=Path, required=True)
+    parser.add_argument("--report", type=Path, required=True)
+    args = parser.parse_args()
+    require(sys.platform == "darwin" and platform.machine() == "arm64", "Apple silicon macOS required")
+    work = args.scratch.resolve(strict=True)
+    report = args.report.absolute()
+    require(work.is_dir() and not args.scratch.is_symlink() and not any(work.iterdir())
+            and work.stat().st_uid == os.geteuid() and not stat.S_IMODE(work.stat().st_mode) & 0o077
+            and not report.exists(), "use a new empty owner-only scratch directory and new receipt path")
+    os.umask(0o077)
+    receipt = execute(work)
+    with report.open("x", encoding="utf-8") as output:
+        json.dump(receipt, output, sort_keys=True, indent=2)
+        output.write("\n")
+
+
+if __name__ == "__main__":
+    main()
