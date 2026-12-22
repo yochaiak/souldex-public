@@ -1,5 +1,7 @@
 # SOULDEX
 
+[Product website](https://yochaiak.github.io/souldex-public/) · [Interactive examples](https://yochaiak.github.io/souldex-public/#demo) · [Downloads](https://yochaiak.github.io/souldex-public/#editions)
+
 SOULDEX is a local workspace for conversations, documents and data. Desktop runs the workspace on a Mac. Enterprise provides a self-hosted gateway with permission checks, audit records and recovery workflows.
 
 | Edition | Source | Release |
