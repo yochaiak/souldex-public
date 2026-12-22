@@ -1,4 +1,4 @@
-"""Connect an approved restored Enterprise 0.26.0 service to a loopback listener."""
+"""Connect an approved restored Enterprise 0.27.0 service to a loopback listener."""
 import argparse
 from contextlib import contextmanager
 import fcntl

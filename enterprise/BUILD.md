@@ -1,6 +1,6 @@
 # Exact inputs and deployment boundary
 
-The Rust gateway includes the administrator, API and browser workspace. It embeds a fixed source ZIP built by [tools/source_offer.py](tools/source_offer.py) from [171 reviewed paths](releases/enterprise-files.txt). The local pilot checks the unauthenticated source endpoint against that list and those exact bytes. The outer package adds onboarding material, tests and the evaluation driver. The core source offer does not distribute private state or the separately supplied Desktop runtime.
+The Rust gateway includes the administrator, API and browser workspace. It embeds a fixed source ZIP built by [tools/source_offer.py](tools/source_offer.py) from [172 reviewed paths](releases/enterprise-files.txt). The local pilot checks the unauthenticated source endpoint against that list and those exact bytes. The outer package adds onboarding material, tests and the evaluation driver. The core source offer does not distribute private state or the separately supplied Desktop runtime.
 
 ## Rebuild offline
 
@@ -22,7 +22,7 @@ An earlier private arm64 evaluator used a development profile and the Rust linke
 
 The source edition carries original content, project notices and dependency declarations. Bring reviewed registry crates, a linker and host tools separately. The earlier, separate private arm64 evaluation added the executable and collected third-party notice files under `notices/`. Its dependency graph records target and build dependencies conservatively. Local registry archives were checked against Cargo.lock. Declaration checks and collected texts alone cannot establish distribution clearance. Production requires a review of the exact binaries, license choices, corresponding sources, release authorization, signing and deployment environment. No third-party model weights or Desktop bundle are included.
 
-The manifest verifier checks the files listed by this kit. It does not authenticate an archive supplied with its own checklist. Obtain a separately trusted digest. Modification to any of the 171 inputs requires a new build and a matching source ZIP. Keep the complete source package and license notices alongside the executable.
+The manifest verifier checks the files listed by this kit. It does not authenticate an archive supplied with its own checklist. Obtain a separately trusted digest. Modification to any of the 172 inputs requires a new build and a matching source ZIP. Keep the complete source package and license notices alongside the executable.
 
 Compile this revision from source. Earlier executables cannot demonstrate the new diagnostic or serve this source revision. The optional [managed runtime tests](crates/enterprise/DEPLOYMENT.md) use Python 3.14 for the test driver.
 

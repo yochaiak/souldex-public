@@ -1,10 +1,10 @@
-# SOULDEX Enterprise 0.26.0
+# SOULDEX Enterprise 0.27.0
 
 **Source edition · local evaluation with invented budget data**
 
-Enterprise 0.26.0 documents the managed saved-comparison queue evaluation on Apple silicon. The release verification records the tested default and optional pending ceiling under bounded synthetic load, tenant isolation, revocation and stopped-store recovery. Native Linux x86-64 covers the model-free integrity gateway. The managed queue requires a separately approved Apple silicon runtime.
+Reconcile synthetic staffing entitlements and payments by approved assignment version. A separate reviewer can approve exact grouped CSV and JSON reports, and the requester can recover released files while both sources remain authorized. A separately approved Apple silicon runtime is required.
 
-[Queue limits and operator scope](crates/enterprise/DEPLOYMENT.md#limit-the-waiting-queue) · [Current-policy recovery](crates/enterprise/RESTORE-RECONNECT.md)
+[Personnel and payments walkthrough](evaluation/enterprise/README.md#reconcile-personnel-and-payments) · [Current-policy recovery](crates/enterprise/RESTORE-RECONNECT.md) · [Queue limits](crates/enterprise/DEPLOYMENT.md#limit-the-waiting-queue)
 
 Use the native gateway for integrity and JSON Lines inspection on the documented Linux x86-64 receiver. Review the verification attached to this release for the operating system, toolchain and exercised scope. Managed finance and PDF use a separate approved Apple silicon macOS runtime.
 
@@ -70,7 +70,7 @@ python3 -IBS verify-kit.py
 python3 -IBS evaluation/enterprise/pilot.py --help
 ~~~
 
-This archive includes source and evaluation materials. The gateway embeds a separate [171-file source offer](releases/enterprise-files.txt) at `GET /source`. That endpoint remains available without authentication or sponsorship. The repository’s support information and the evaluation guide travel with the outer archive. There is no prebuilt executable, model or Desktop bundle here.
+This archive includes source and evaluation materials. The gateway embeds a separate [172-file source offer](releases/enterprise-files.txt) at `GET /source`. That endpoint remains available without authentication or sponsorship. The repository’s support information and the evaluation guide travel with the outer archive. There is no prebuilt executable, model or Desktop bundle here.
 
 ## Run locally
 

@@ -1,6 +1,6 @@
 # SOULDEX Enterprise · local evaluation
 
-**Can one person propose a calculation, a second approve it and a third inspect the audit without seeing the ledger?** Exercise the 0.26.0 gateway on a fictional eight-row public budget. The operator and four disposable accounts share one local receiver. No identity provider, account signup, customer data, model or payment is needed.
+**Can one person propose a calculation, a second approve it and a third inspect the audit without seeing the ledger?** Exercise the 0.27.0 gateway on a fictional eight-row public budget. The operator and four disposable accounts share one local receiver. No identity provider, account signup, customer data, model or payment is needed.
 
 [What you can verify](#what-you-can-verify) · [Operation and recovery](OPERATIONS.md) · [API](API.md) · [Synthetic ledger](allocations.csv) · [Operator reference](../../docs/ENTERPRISE-PILOT.md)
 
@@ -51,6 +51,25 @@ The client subtracts the two verified totals to obtain **+2,000.00 ILS**. The US
 
 Use the same approved gateway and worker for the [synthetic ministry workflow](../../crates/enterprise/DEPLOYMENT.md#reproduce-the-synthetic-ministry-workflow). It checks the independent review of an exact payment CSV and JSON artifact pair, recovers the released bytes after a service restart and requires a fresh authorized calculation on the cold copied source.
 
+## Reconcile personnel and payments
+
+Use fictional staffing entitlements and payment transfers. Staff have stable identifiers. Each effective-date change has its own assignment key, and payment rows refer to the exact assignment version. An operator sets these versions and both input schemas explicitly. The service groups the approved records for the requested payroll date and currency. The requested date and currency select rows from those reviewed versions.
+
+The example uses May and June selections and separates a stale assignment reference from an unknown reference. The expected delta is zero in May and −39.44 ILS in June. The June result has two equal groups, one amount mismatch, one entitlement without a matching payment and two payments without a matching entitlement. A duplicate transfer key makes the reconciliation ambiguous, even when its duplicate row is outside the selected date and currency.
+
+Run the fixture with the [independently approved standalone worker](../../crates/enterprise/DEPLOYMENT.md#standalone-managed-runtime). The requester and reviewer use separate disposable identities. The reviewer checks the exact file hashes and the requester releases the CSV and JSON files. The fixture verifies the original consumption during recovery and checks that revocation of the personnel grant prevents another delivery. Its independent row accounting uses the input digests and row positions. The grouped export contains aggregate evidence and source pins.
+
+Run this from the unpacked source kit. Supply the archive and offer checksums from a separately trusted release record, the reviewed built gateway digest and the operator-approved worker digest. Keep the evidence directory private and choose a path that does not already exist.
+
+~~~sh
+python3.11 -IBS crates/enterprise/tests/personnel_workflow_http.py run \
+  --archive "$source_zip" --archive-sha256 "$trusted_source_sha256" \
+  --offer-sha256 "$trusted_offer_sha256" \
+  --binary "$binary" --approved-binary-sha256 "$trusted_binary_sha256" \
+  --runtime "$standalone_runtime" --approved-worker-sha256 "$trusted_manifest_sha256" \
+  --output "$private_evidence"
+~~~
+
 ## Recover a financial report in the workspace
 
 Copy the approval ID before releasing a report. If the release reply is lost, sign in with the requesting account, select the original authorized source and open **Financial reports**. Enter the approval ID and choose **Check financial approval status**. If the original release succeeded, choose **Recover released financial files** and download the approved CSV and JSON files. The service checks the current source, permissions and original approval each time.
@@ -70,7 +89,7 @@ The fixture uses disposable loopback identities and a synthetic four-row ledger.
 | Capability | Scope |
 | --- | --- |
 | Source | The Rust workspace, CLI administration, bundled browser assets, source ZIP builder and tests are included. Registry sources and platform tools are supplied by the operator. |
-| Gateway | The 0.26.0 release verification records the native integrity and JSON Lines checks for Linux x86-64 and Apple silicon. The pilot uses local HTTP on a kernel-selected loopback port and a new disposable test issuer. No static passwords or owner signing material. |
+| Gateway | The 0.27.0 release verification records the native integrity and JSON Lines checks for Linux x86-64 and Apple silicon. The pilot uses local HTTP on a kernel-selected loopback port and a new disposable test issuer. No static passwords or owner signing material. |
 | Finance | See the separate Apple silicon macOS qualification for gateway 0.23.0. The optional standalone or sealed Desktop worker remains Apple silicon macOS only. The Linux qualification covers the native gateway. |
 | Recovery | Cold backup on one machine, byte-for-byte copy, audit-chain comparison and fresh run. Historical result availability can change when files move. No cross-host or live database restore qualification. |
 | Browser | The generated report is offline. The managed web workspace is included in source and requires its own identity integration. This walkthrough uses the API. |
@@ -78,6 +97,6 @@ The fixture uses disposable loopback identities and a synthetic four-row ledger.
 
 ### Version and contribution
 
-Enterprise 0.26.0 and Desktop 0.73.0 have separate versions. The evaluation adds a package-local pilot, fixture and reader without changing runtime APIs. For a reproduction, provide the gateway version, OS family, mode, one failing step and expected status. Use fictional inputs only. Omit identifiers, accounts, paths, receipts, logs and tokens. Send private security reports through the project’s authorized security channel. Keep the service offline if that channel is unavailable. Never file a public report containing sensitive details.
+Enterprise 0.27.0 and Desktop 0.73.0 have separate versions. The evaluation adds a package-local pilot, fixture and reader without changing runtime APIs. For a reproduction, provide the gateway version, OS family, mode, one failing step and expected status. Use fictional inputs only. Omit identifiers, accounts, paths, receipts, logs and tokens. Send private security reports through the project’s authorized security channel. Keep the service offline if that channel is unavailable. Never file a public report containing sensitive details.
 
 Yochai Akoka · first-party software AGPL-3.0-only. Original non-code material CC BY 4.0 with names, logos and trademarks excluded. [Software license](../../LICENSE) · [Third-party notices](../../THIRD_PARTY_NOTICES.md). Runtime dependencies retain their terms. [Voluntary support](../../SUPPORT.md) has no effect on access, source availability or findings. You can [sponsor monthly](https://github.com/sponsors/yochaiak?frequency=recurring), [give once](https://github.com/sponsors/yochaiak?frequency=one-time) or [sponsor as an organization](https://yochaiak.github.io/soul-research/support.html#organization). Review the recipient on [GitHub Sponsors](https://github.com/sponsors/yochaiak).

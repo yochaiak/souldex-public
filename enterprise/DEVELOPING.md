@@ -6,7 +6,7 @@ Start at the repository root with Python 3.11. This first check reads the origin
 python3.11 -IBS tools/review_source.py
 ~~~
 
-The check compares the 192 original source files with the fixed inventory, verifies that the 171 gateway paths are included and reads the [eight fictional allocations](evaluation/enterprise/allocations.csv). The two lists overlap. The other 21 files include the pilot, review forms and source edition guides. Repository-only additions are outside both inventories.
+The check compares the 193 source files with the fixed inventory, verifies that the 172 gateway paths are included and reads the [eight fictional allocations](evaluation/enterprise/allocations.csv). The two lists overlap. The other 21 files include the pilot, review forms and source edition guides. Repository-only additions are outside both inventories.
 
 | Lines including the header as line 1 | Decision | Result |
 | --- | --- | ---: |

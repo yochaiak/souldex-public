@@ -1,5 +1,11 @@
 # Version history
 
+## Enterprise 0.27.0 · governed personnel and payments evaluation
+
+- Add a reproducible synthetic staffing and payments scenario to the ministry evaluation. Use explicitly versioned assignments and a separate decimal calculation to verify period totals, mismatches and exceptions.
+- Exercise distinct requester and reviewer identities, exact CSV and JSON delivery, current source grants and one consumption across recovery. Keep individual source rows out of the grouped export.
+- Document the supported stopped-copy upgrade and rollback procedure for the separately approved Apple silicon worker. Retain the native model-free Linux x86-64 and Apple silicon integrity paths.
+
 ## Enterprise 0.26.0 · managed saved-queue operations
 
 - Document the shared managed saved-comparison queue and the optional pending ceiling per tenant. The release verification records observed outcomes for bounded synthetic workloads on Apple silicon.
