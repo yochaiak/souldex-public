@@ -53,6 +53,8 @@ Append the resolved sealed DataRuntime path and the desired timeout to enable ma
 
 The automated example covers steps 1–3 for local managed objects with no external references. It verifies four scope-specific audit chains with the native administrator, cold-copies every file twice, checks the digests and verifies access in a fresh process. It runs no live backup and performs no database migration between versions. The original job status on the copied file returned HTTP 409 in this environment. New authorized work succeeded. A full cross-host restore, real identity rollover, off-machine backups and historical receipt availability need independent validation.
 
+The 0.27.0 [stopped-copy finance exercise](../../crates/enterprise/RESTORE-RECONNECT.md#prepare-a-stopped-0260-finance-copy) stages 0.26.0 and 0.27.0 separately with the same approved Apple silicon worker, static local identity and synthetic inputs. Keep the rollback copy and its exact matched approvals independently protected.
+
 ## Boundaries for production
 
 Before handling real information, require named administrators and recovery owners, an approved identity provider, protected transport, organizational retention policy, tested restore and key lifecycle, least-privilege storage, isolation and capacity tests, monitoring, and incident procedures. Review model and connector egress separately. The local evaluation carries no service commitment or certification.

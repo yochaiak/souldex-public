@@ -131,6 +131,7 @@ crates/enterprise/tests/model_planning_browser.mjs
 crates/enterprise/tests/model_planning_http.py
 crates/enterprise/tests/pdf_fixture.py
 crates/enterprise/tests/pdf_search_http.py
+crates/enterprise/tests/personnel_workflow_http.py
 crates/enterprise/tests/quality_http.py
 crates/enterprise/tests/reconciliation_http.py
 crates/enterprise/tests/record_reconciliation_http.py
