@@ -1,0 +1,42 @@
+name: Desktop source clean Mac qualification
+on:
+  push:
+    branches: [codex/souldex-clean-mac-qualification]
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: Check the fresh Apple silicon host
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers
+          xcrun --sdk macosx --show-sdk-version
+          df -h "$HOME" "$RUNNER_TEMP"
+          df -kP "$HOME" "$RUNNER_TEMP"
+          stat -f 'console user: %Su' /dev/console
+          printf 'runner user: %s\n' "$(id -un)"
+          for tool in brew cargo rustc node npm uv python3.11 python3.14; do
+            command -v "$tool" || true
+          done
+          if test -d '/Applications/Google Chrome.app'; then
+            echo 'Chrome installed'
+          fi
+          sysctl hw.memsize
+          diskutil info "$HOME" | sed -n '/File System Personality/p;/Volume Free Space/p'
+      - name: Verify the immutable published source kit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          asset=SOULDEX-Desktop-0.73.0-macos-source.zip
+          curl --disable --fail --silent --show-error --location \
+            "https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0/$asset" -o "$asset"
+          printf '%s  %s\n' 3da935e6fe2afc6d9c58b150f6a11f065902702fa8bda63ad0c32b399e40d79a "$asset" | shasum -a 256 -c -
+          unzip -q "$asset"
+          cd SOULDEX-Desktop-0.73.0-macos-source
+          shasum -a 256 -c SHA256SUMS
