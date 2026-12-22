@@ -63,12 +63,19 @@ final class Fixture: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         picker.allowsMultipleSelection = true
         record("entered the real NSOpenPanel")
         var diagnosticsRemaining = 12
+        var announced = false
+        let ready = receipt.deletingLastPathComponent().appendingPathComponent("picker-ready")
         let timer = Timer(timeInterval: 1, repeats: true) { [weak picker] timer in
             guard let picker, diagnosticsRemaining > 0 else {
                 timer.invalidate()
                 return
             }
             diagnosticsRemaining -= 1
+            if picker.isVisible && !announced {
+                try? Data("picker-visible\n".utf8).write(to: ready, options: .withoutOverwriting)
+                announced = true
+                self.record("modal window is visible")
+            }
             let fixtureDirectory = picker.directoryURL?.standardizedFileURL == self.selected.deletingLastPathComponent()
             self.record("picker is in synthetic fixture directory: \(fixtureDirectory); selected item count: \(picker.urls.count)")
         }

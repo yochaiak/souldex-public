@@ -16,6 +16,7 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="webkit-a
     area = Path(scratch).resolve()
     source = area / "fixture.csv"
     proof = area / "selection.txt"
+    ready = area / "picker-ready"
     binary = area / "WebKitAXFixture"
     source.write_text("key,minor\nA102,25\n")
     subprocess.run(["/usr/bin/xcrun", "swiftc", "-swift-version", "5", folder / "WebKitFixture.swift",
@@ -25,8 +26,9 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="webkit-a
         command = ["/usr/bin/osascript", selector, str(child.pid), verb]
         if verb == "choose-path":
             target = Path(name)
-            subprocess.run(["/usr/bin/pbcopy"], input=str(target.parent), text=True, check=True, timeout=5)
-            command.append(target.name)
+            if not (str(target.parent).isascii() and target.name.isascii()):
+                raise RuntimeError("Expected the known synthetic ASCII fixture path.")
+            command.extend((str(target.parent), target.name))
         elif name is not None:
             command.append(name)
         end = time.monotonic() + seconds
@@ -43,6 +45,14 @@ with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"], prefix="webkit-a
         for verb, label in [("window", None), ("inventory", None), ("press", "Analyze data"),
                             ("press", "Choose files or folders"), ("choose-path", str(source))]:
             print("Fixture phase " + verb + (" " + label if label and "/" not in label else ""), flush=True)
+            if verb == "choose-path":
+                for _ in range(60):
+                    if ready.is_file():
+                        break
+                    time.sleep(.25)
+                if not ready.is_file() or ready.read_text() != "picker-visible\n":
+                    raise RuntimeError("The real modal did not announce ready before keyboard navigation.")
+                print("Real native picker is visible and has entered its modal loop.", flush=True)
             action(verb, label)
         for _ in range(40):
             if proof.is_file():

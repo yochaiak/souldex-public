@@ -99,6 +99,8 @@ on run argv
     set verb to item 2 of argv
     set needle to ""
     if (count of argv) > 2 then set needle to item 3 of argv
+    set filename to ""
+    if (count of argv) > 3 then set filename to item 4 of argv
     with timeout of 10 seconds
         tell application "System Events"
             if not UI elements enabled then error "Accessibility unavailable on the clean runner."
@@ -108,13 +110,14 @@ on run argv
                 -- Do not make a synchronous AX tree query into the modal owner.
                 if not frontmost of appProcess then error "The synthetic picker owner is no longer frontmost."
                 keystroke "g" using {command down, shift down}
-                delay 0.45
-                keystroke "v" using command down
-                delay 0.6
+                delay 0.65
+                keystroke "a" using command down
+                keystroke needle
+                delay 0.8
                 key code 36
                 delay 1.0
-                keystroke needle
-                delay 0.55
+                keystroke filename
+                delay 0.6
                 key code 36
                 return "acted-on-native-panel"
             end if
