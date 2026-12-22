@@ -70,7 +70,7 @@ table{{width:100%;border-collapse:collapse;font-size:16px}}th,td{{text-align:lef
 .s200{{color:#005e4a}}.s403,.s401{{color:#9c351e}}footer{{font-size:15px;color:#3c5450;padding-top:18px}}
 @media(max-width:600px){{.years{{grid-template-columns:100%}}header,section{{padding:24px 0}}th,td{{padding:10px 3px;font-size:14px;overflow-wrap:anywhere}}td:last-child{{width:30%}}}}
 </style></head><body><main>
-<header><b>SOULDEX Enterprise</b><span>0.25.0 · Synthetic evaluation</span></header>
+<header><b>SOULDEX Enterprise</b><span>0.26.0 · Synthetic evaluation</span></header>
 <section><small>01 · {h(data["mode"])}</small><h1>Public allocations review</h1>
 <p>Recorded result from one local gateway run. The accounts, department and ledger are fictional.</p>{result}</section>
 <section><small>02 · Roles</small><h2>Who could act?</h2>

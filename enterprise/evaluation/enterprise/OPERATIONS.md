@@ -12,7 +12,11 @@ For an offline installation, stage the source and tools first. The build uses `c
 
 ## Synthetic connector path
 
-The native connector evaluation on Apple silicon covers a loopback HTTPS directory and source endpoint, exact subject and source bindings, complete observations, replay, and expiry or withdrawal of access. Keep the read-only provider credentials outside service backups. Disable connector schedules before a guarded offline restore. See the [connector scope](../../docs/ENTERPRISE-PILOT.md#read-only-scim-directory-synchronization) and the [stopped-copy upgrade](../../crates/enterprise/RESTORE-RECONNECT.md#prepare-a-stopped-0240-copy).
+The native connector evaluation on Apple silicon covers a loopback HTTPS directory and source endpoint, exact subject and source bindings, complete observations, replay, and expiry or withdrawal of access. Keep the read-only provider credentials outside service backups. Disable connector schedules before a guarded offline restore. See the [connector scope](../../docs/ENTERPRISE-PILOT.md#read-only-scim-directory-synchronization) and the [prior stopped-copy upgrade evaluation](../../crates/enterprise/RESTORE-RECONNECT.md#prior-stopped-copy-upgrade-evaluation).
+
+## Managed pending work and recovery
+
+Use the separately approved Apple silicon worker for the managed saved-comparison queue. The gateway permits one running worker and up to eight saved comparisons waiting across tenants. Its optional pending ceiling limits new waiting work per tenant. Record the current setting and keep result receipts private. Use the release verification to check the measured scope for cancellation, current grants at restart and stopped-store recovery. See [queue configuration](../../crates/enterprise/DEPLOYMENT.md#limit-the-waiting-queue) and [guarded restart](../../crates/enterprise/RESTORE-RECONNECT.md).
 
 ## Operator and accounts
 

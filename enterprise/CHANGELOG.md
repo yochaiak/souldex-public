@@ -1,5 +1,11 @@
 # Version history
 
+## Enterprise 0.26.0 · managed saved-queue operations
+
+- Document the shared managed saved-comparison queue and the optional pending ceiling per tenant. The release verification records observed outcomes for bounded synthetic workloads on Apple silicon.
+- Qualify revocation, cancellation, pending-work recovery and current-policy stopped restore against the managed receiver. The reviewed checkpoint and approved worker digest are bound to the running configuration.
+- Retain the native model-free Linux x86-64 and Apple silicon gateway paths.
+
 ## Enterprise 0.25.0 · synthetic connector and stopped-copy upgrade evaluation
 
 - Document the read-only directory and source connector evaluation on Apple silicon, with scoped authorization, complete synthetic observations, replay, expiry, revocation and restart.
