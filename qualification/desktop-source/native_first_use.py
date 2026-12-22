@@ -47,7 +47,16 @@ def wait_until(check, label, seconds=90):
 
 def action(pid, verb, value=None, strict=True):
     command = ["/usr/bin/osascript", str(TOOL), str(pid), verb]
-    if value is not None:
+    if verb == "choose-path":
+        require(isinstance(value, str), "Expected a selected synthetic path.")
+        selected = Path(value)
+        require(str(selected.parent).isascii() and selected.name.isascii(),
+                "This native fixture uses an ASCII folder and filename.")
+        command.extend((str(selected.parent), selected.name))
+    elif verb == "paste":
+        require(isinstance(value, str), "Expected a synthetic question.")
+        subprocess.run(["/usr/bin/pbcopy"], input=value, text=True, check=True, timeout=5)
+    elif value is not None:
         command.append(value)
     r = subprocess.run(command, capture_output=True, text=True, timeout=15)
     if strict:
@@ -153,6 +162,9 @@ def click(pid, title):
 def choose(pid, file):
     click(pid, "Analyze data")
     click(pid, "Choose files or folders")
+    # The web action returns before native NSOpenPanel begins its modal loop.
+    # The independent hosted picker proved why keyboard events must wait here.
+    time.sleep(4)
     wait_for_control(pid, "choose-path", str(file), "native NSOpenPanel selection", 20)
 
 
@@ -197,6 +209,12 @@ def run_case(managed, files, expected_difference):
     expected_paths = {str(path) for path in files}
     require(not grants(db), "First-use case started with preexisting grants.")
     with managed.opened() as pid:
+        # Follow the real sidebar entry point. It selects the new chat and
+        # requests focus on its editor even in a fresh workspace.
+        progress("open New chat and focus its composer through the visible sidebar")
+        click(pid, "New chat")
+        if action(pid, "press", "Hide sidebar", strict=False):
+            progress("hide the sidebar with its native accessible control")
         for i, file in enumerate(files, 1):
             progress(f"select synthetic invoice source {i} through NSOpenPanel")
             choose(pid, file)
