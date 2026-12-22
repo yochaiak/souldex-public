@@ -1,0 +1,86 @@
+{
+  "ambiguous_source_sha256": "466c4872d141967c70506489a3e80f983d0c9a98b6d4b090a0ec8e02463a3f43",
+  "approved_file_sha256": {
+    "grouped-reconciliation-evidence.json": "e01c50202a1fb029c22e79526f08bb436b9cdc4de2e1e9f98ca990c61fec5a25",
+    "grouped-reconciliation.csv": "2998e53430275c68c71078008b85b3d6be6111725125eaf7595df319cac03f77"
+  },
+  "consumption_events": 1,
+  "consumption_sha256": "88e4a49c0597a25f5485b93d780e9ee2568f0e4490c1b34a3bd7efc38a93a3f6",
+  "gateway_sha256": "c977b8a8d3ac665b8a0cc0317929bfd8fe8453b7251fabde6bb2c2be441ab39c",
+  "ordered_source_versions": [
+    "fa711dcd22cf72cc3e03a6829bc5099559ddcd6a571b72ebcfa1d0ec7c7d8d13",
+    "29ebc5dd980235b0e89d9241e77e2042b5faaa97c61419cd99c2d8872931187e"
+  ],
+  "original_artifact_sha256": "4d5f806483b221014526fcbee053f87e3868d3ca0a452027b619d6b386a56c74",
+  "periods": {
+    "2025-05-30": {
+      "difference": "0.000000000000",
+      "groups": {
+        "baseline_only_keys": 0,
+        "comparison_only_keys": 0,
+        "equal_amount_keys": 1,
+        "intersection_equal_amount_keys": 1,
+        "intersection_keys": 1,
+        "joined_baseline_keys": 1,
+        "joined_comparison_keys": 1,
+        "matched_keys": 1,
+        "mismatched_amount_keys": 0,
+        "union_keys": 1
+      },
+      "payment_groups": {
+        "distinct_selected_groups": 1,
+        "independent_matched_child_rows": 1,
+        "joined_child_rows": 1,
+        "matched_child_rows": 1,
+        "unmatched_child_rows": 0
+      },
+      "selected": [
+        1,
+        1
+      ],
+      "totals": [
+        "100.100000000001",
+        "100.100000000001"
+      ]
+    },
+    "2025-06-30": {
+      "difference": "-39.440000000000",
+      "groups": {
+        "baseline_only_keys": 1,
+        "comparison_only_keys": 2,
+        "equal_amount_keys": 2,
+        "intersection_equal_amount_keys": 2,
+        "intersection_keys": 3,
+        "joined_baseline_keys": 4,
+        "joined_comparison_keys": 5,
+        "matched_keys": 3,
+        "mismatched_amount_keys": 1,
+        "union_keys": 6
+      },
+      "payment_groups": {
+        "distinct_selected_groups": 5,
+        "independent_matched_child_rows": 4,
+        "joined_child_rows": 6,
+        "matched_child_rows": 4,
+        "unmatched_child_rows": 2
+      },
+      "selected": [
+        4,
+        6
+      ],
+      "totals": [
+        "9007199254741242.823456789013",
+        "9007199254741203.383456789013"
+      ]
+    }
+  },
+  "raw_identifier_values_absent": 20,
+  "record_receipt_bytes_checked": true,
+  "record_receipts_sha256": [
+    "bbfa3d7dbae0a6b288c0b5112c702066db45fd3480bc136ead970984c7e8f634",
+    "1de93ee128ea24d4484d47dc694729c5398068d7b2d09521bee8f482d42828c9"
+  ],
+  "record_runtime_sha256": "7a212442df6522efce997ceabc91beda74ccba6dab415da8e55d54d24edc1263",
+  "separate_review_or_recovery_copies_compared": 3,
+  "status": "independently_reconciled_synthetic_rows_and_export"
+}

@@ -1,0 +1,85 @@
+{
+  "bounded_scratch_bytes": 255512576,
+  "exact_026_gateway_sha256": "5b869d52b491de123698b894e09d1efee573821489b3ed98c3fd07f7afc8bb65",
+  "exact_027_gateway_sha256": "c977b8a8d3ac665b8a0cc0317929bfd8fe8453b7251fabde6bb2c2be441ab39c",
+  "independently_approved_worker_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904",
+  "managed_ministry": {
+    "cold_copy_fresh_receipt_verified": true,
+    "consumed_release_recovery_verified": true,
+    "contradictory_passages": 2,
+    "denied_before_claim": true,
+    "ledger_rows": 13,
+    "live_cross_source_revocation_verified": true,
+    "observed": {
+      "max_simultaneous_children": 1,
+      "observed_samples": 35,
+      "pressure_samples": {
+        "1": 165
+      },
+      "sampled_children": 8,
+      "sampled_physical_bytes": 51102224,
+      "sampled_rss_bytes": 83558400,
+      "unavailable_samples": 0
+    },
+    "reconciliations": {
+      "budget-original-to-budget-revision": {
+        "difference": "+20.000000000000",
+        "first_only": "0",
+        "matched": "2",
+        "second_only": "0",
+        "unequal": "2"
+      },
+      "invoices-to-payments": {
+        "difference": "-6.000000000002",
+        "first_only": "1",
+        "matched": "2",
+        "second_only": "1",
+        "unequal": "1"
+      },
+      "procurement-to-invoices": {
+        "difference": "-27.999999999999",
+        "first_only": "1",
+        "matched": "2",
+        "second_only": "1",
+        "unequal": "1"
+      }
+    },
+    "registered_sources": 8,
+    "release_verified": true,
+    "restart_receipts_verified": true,
+    "revocation_document_lines": 1572864,
+    "source_bytes": 48759827,
+    "sums": {
+      "budget-original": "300.000000000001",
+      "budget-revision": "320.000000000001",
+      "invoices": "112.000000000001",
+      "payments": "105.999999999999",
+      "procurement": "140.000000000000"
+    },
+    "synthetic": true
+  },
+  "managed_upgrade": {
+    "approved_026_artifact_sha256": "3dbd475b4769948e12d8be6310828e9bea1ceddb850ea189f49914ad898ba9c4",
+    "consumption_receipt_sha256": "b20d58d87f8b6b6135d197efdcfdb25e4efff0ab9f7dc782f86eaa8e65cc31ac",
+    "exact_historical_recoveries": 2,
+    "old_report_files": {
+      "finance-evidence.json": {
+        "bytes": 2357,
+        "sha256": "cb62d2d407c3ddf6642dd7c149ad6d342eace14922179d97686b0cf752bcd3cb"
+      },
+      "finance-report.csv": {
+        "bytes": 879,
+        "sha256": "aaaac21fc8f3c697a0143431cabfb95889e9c56b328fe1c9f2db254ef21370b5"
+      }
+    },
+    "original_approved_report_on_cold_restore": "HTTP 409 source_unverified",
+    "preserved_original_unchanged": true,
+    "prior_edition_and_unapproved_policy_refused_before_listener": true,
+    "rollback_026_recovered_fresh_artifact": true,
+    "rollback_old_artifact": "HTTP 409 source_unverified",
+    "rollback_used_preserved_026_copy": true
+  },
+  "original_response_body_abandoned": true,
+  "packaged_ministry_fixture_sha256": "5f945f8559e1c161c1971a1a34f14d341c4b9326a0cf49fd75e0021b5f23d434",
+  "transient_data_removed": true
+}
