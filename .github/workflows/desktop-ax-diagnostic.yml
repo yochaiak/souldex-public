@@ -1,0 +1,22 @@
+name: macOS WebKit Accessibility diagnostic
+on:
+  push:
+    branches: [codex/souldex-native-ax-diagnostic]
+permissions:
+  contents: read
+jobs:
+  webkit-ax:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated test sources
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Verify the native Accessibility and file picker path
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          test "$(stat -f '%Su' /dev/console)" = "$(id -un)"
+          /usr/bin/python3 -I -B qualification/desktop-source/ax-probe/check_fixture.py
