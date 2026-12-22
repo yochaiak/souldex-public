@@ -1,0 +1,26 @@
+{
+  "assets": {
+    "checksums": {
+      "bytes": 214,
+      "name": "SOULDEX-Enterprise-0.24.0-SHA256SUMS.txt",
+      "sha256": "a3f9c838f64f4c42d1d1bb0866a6dfcd8fb9f21de13b86314aef010c4b818c23"
+    },
+    "offer": {
+      "bytes": 945890,
+      "name": "SOULDEX-Enterprise-0.24.0-gateway-source.zip",
+      "sha256": "d3c5f520b5a37d0ace5be1b531ca1d06b4432509fd44010aacd9dc107167ed91"
+    },
+    "source": {
+      "bytes": 1013660,
+      "name": "SOULDEX-Enterprise-0.24.0-source.zip",
+      "sha256": "c31c841441d351db01d919ef2b5e877ed79bb24e534221689bce877a9d8f0292"
+    }
+  },
+  "edition": "0.24.0",
+  "release_source_commit": "19a4aaa2529d147acd73a021733aa5fb7a405156",
+  "source_inventory": {
+    "declared_files": 192,
+    "gateway_offer_files": 171,
+    "outer_files": 199
+  }
+}
