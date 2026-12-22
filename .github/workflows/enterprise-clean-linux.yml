@@ -41,7 +41,24 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          /usr/bin/python3 -IBS qualification/enterprise-source/qualify.py \
+          candidate_args=()
+          candidate=qualification/enterprise-source/pinned-linux-candidate.json
+          if test -f "$candidate"; then
+            source_commit="$(/usr/bin/python3 -IBS -c 'import json,sys; print(json.load(open(sys.argv[1]))["source_commit"])' "$candidate")"
+            [[ "$source_commit" =~ ^[a-f0-9]{40}$ ]]
+            candidate_checkout="$(mktemp -d "$RUNNER_TEMP/souldex-public-release-candidate.XXXXXXXX")"
+            git -C "$candidate_checkout" init --quiet
+            git -C "$candidate_checkout" fetch --quiet --depth 1 https://github.com/yochaiak/souldex-public.git "$source_commit"
+            git -C "$candidate_checkout" checkout --quiet --detach FETCH_HEAD
+            test "$(git -C "$candidate_checkout" rev-parse HEAD)" = "$source_commit"
+            asset_dir="$RUNNER_TEMP/enterprise-release-assets"
+            (
+              cd "$candidate_checkout"
+              /usr/bin/python3 -IBS qualification/enterprise-release/build.py --ref "$source_commit" --output "$asset_dir"
+            )
+            candidate_args=(--candidate-manifest "$candidate" --asset-dir "$asset_dir")
+          fi
+          /usr/bin/python3 -IBS qualification/enterprise-source/qualify.py "${candidate_args[@]}" \
             --scratch "$(mktemp -d "$RUNNER_TEMP/souldex-enterprise-source.XXXXXXXX")" \
             --report "$RUNNER_TEMP/enterprise-linux-source-qualification.json"
 
@@ -51,5 +68,18 @@ jobs:
         with:
           name: souldex-enterprise-linux-source-qualification
           path: ${{ runner.temp }}/enterprise-linux-source-qualification.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Preserve the exact verified public release candidate
+        if: success() && hashFiles('qualification/enterprise-source/pinned-linux-candidate.json') != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: souldex-enterprise-verified-release-candidate
+          path: |
+            ${{ runner.temp }}/enterprise-release-assets/SOULDEX-Enterprise-*-source.zip
+            ${{ runner.temp }}/enterprise-release-assets/SOULDEX-Enterprise-*-SHA256SUMS.txt
+            ${{ runner.temp }}/enterprise-release-assets/release-inputs.json
+            ${{ runner.temp }}/enterprise-linux-source-qualification.json
           if-no-files-found: error
           retention-days: 14
