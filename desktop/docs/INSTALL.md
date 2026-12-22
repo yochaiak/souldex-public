@@ -86,6 +86,8 @@ Use the development shell for this source edition. Packaging requires a separate
 
 ## Optional Hebrew image OCR
 
+When a picture’s Hebrew text recognition is unverified, paste the text into chat or attach a document with selectable text. The source reader still shows the image and any available observations.
+
 The default build uses macOS Vision. To test bilingual image recognition with
 the optional Hebrew model, use a fresh local build copy after the source checks
 above pass. Obtain `heb.traineddata` from the exact upstream revision in the

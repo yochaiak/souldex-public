@@ -1,5 +1,10 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.73.1
+
+- Desktop now flags unverified Hebrew text recognition and explains how to supply the text offline. The bilingual guidance appears in the composer and source reader.
+- Standalone one-word requests go directly to chat in English and Hebrew. Exact echoes of a supplied word stay in the requested form. Factual answers still use the existing review.
+
 ## Desktop source preview 1 · 21 December 2026
 
 Desktop and Workbench 0.73.0 are a matched pair. Source preview numbers identify packaging and documentation changes. They never change runtime compatibility. Check the [version manifest](releases/compatibility.json) and [Engine pin](releases/engine.lock) for a specific build.

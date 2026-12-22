@@ -14,10 +14,10 @@ SITE = "https://yochaiak.github.io/souldex-public/"
 API = f"https://api.github.com/repos/{REPO}/"
 DOWNLOAD = f"https://github.com/{REPO}/releases/download/"
 MAX_BYTES = 64 * 1024 * 1024
-DESKTOP = "desktop-v0.73.0"
+DESKTOP = "desktop-v0.73.1"
 ENTERPRISE = "enterprise-v0.23.0"
-GUIDED = "SOULDEX-Desktop-0.73.0-macos-source-setup.1"
-DESKTOP_SET = "SOULDEX-Desktop-0.73.0"
+GUIDED = "SOULDEX-Desktop-0.73.1-macos-source-setup"
+DESKTOP_SET = "SOULDEX-Desktop-0.73.1"
 ENTERPRISE_SET = "SOULDEX-Enterprise-0.23.0"
 
 
@@ -104,7 +104,7 @@ def check_host_requirements(mac_zip, enterprise_zip):
 
 
 def check():
-    desktop_files = release_files(DESKTOP, (DESKTOP_SET + "-SHA256SUMS.txt", GUIDED + "-SHA256SUMS.txt"))
+    desktop_files = release_files(DESKTOP, (DESKTOP_SET + "-SHA256SUMS.txt",))
     enterprise_files = release_files(ENTERPRISE, (ENTERPRISE_SET + "-SHA256SUMS.txt",))
     check_host_requirements(desktop_files[GUIDED + ".zip"], enterprise_files[ENTERPRISE_SET + "-source.zip"])
 
@@ -119,7 +119,7 @@ def check():
         for tag in expected:
             stem = GUIDED if tag == DESKTOP else ENTERPRISE_SET
             artifact = stem + (".zip" if tag == DESKTOP else "-source.zip")
-            checks = stem + "-SHA256SUMS.txt"
+            checks = (DESKTOP_SET if tag == DESKTOP else ENTERPRISE_SET) + "-SHA256SUMS.txt"
             require({DOWNLOAD + tag + "/" + item for item in (artifact, checks)} <= page.links,
                     f"Missing qualified download or checksums on {route or '/'} for {tag}")
         require(not any(url.lower().endswith((".dmg", ".pkg")) for url in page.links),
@@ -128,7 +128,8 @@ def check():
     require(signing["state"] == "open" and "blocked" in {label["name"] for label in signing["labels"]},
             "Update the release audit when the signed-installer gate changes")
 
-    print("Verified 8 public GitHub assets against checksums and four download pages.")
+    total_assets = len(desktop_files) + len(enterprise_files) + 2
+    print(f"Verified {total_assets} public GitHub assets against checksums and four download pages.")
     print("Confirmed guided Mac requirements, Enterprise operator scope and the signed-installer gate.")
 
 

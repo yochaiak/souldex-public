@@ -6,7 +6,7 @@
 
 [Check an invoice](examples/reconcile/README.md) · [Follow four references](examples/foreign-key/README.md) · [Match many payments to one invoice](examples/grouped/README.md) · [Export the result](examples/grouped/EXPORT.md) · [Build from source](docs/INSTALL.md) · [Explore the API](docs/API.md) · [Check an exact quotation](docs/QUOTES.md) · [Save quotations in Word](docs/QUOTE-WORD.md) · [Check slides and email](docs/MESSAGE-QUOTES.md) · [Save quotations in Excel](docs/QUOTE-EXCEL.md) · [Check a rational rule](docs/PROJECTIVE.md) · [Follow a rule through a conversation](docs/COMPOSER.md) · [Try a fraction as input](docs/RATIONAL.md) · [Compose two source relationships](docs/CROSS-SOURCE-LAWS.md) · [Compare current text keys](docs/PROGRAM.md) · [Recover earlier reports](docs/COMPATIBILITY.md) · [Check interrupted exports](docs/LIFECYCLE.md) · [Check an uncertain answer](docs/ABSENCE.md) · [Contribute](CONTRIBUTING.md) · [Support independent work](SUPPORT.md)
 
-**Desktop and Workbench 0.73.0 · Source edition.** Run the sample locally with Python 3.11 or newer. The native developer build targets Apple silicon. [What runs locally](docs/DISTRIBUTION.md) · [Changes](CHANGELOG.md)
+**Desktop and Workbench 0.73.1 · Source edition.** Run the sample locally with Python 3.11 or newer. The native developer build targets Apple silicon. [What runs locally](docs/DISTRIBUTION.md) · [Changes](CHANGELOG.md)
 
 ## Find the missing 25 cents
 
@@ -73,7 +73,7 @@ On four selected requests over already extracted text, the 0.71.0 model-backed w
 
 ## Release status
 
-The [source preview](releases/compatibility.json) pairs Desktop and Workbench 0.73.0. This edition adds a local projective law extension to its [pinned SOUL Engine 0.1.0 source](releases/engine.lock). The published Engine API is unchanged. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
+The [source edition](releases/compatibility.json) pairs Desktop and Workbench 0.73.1. It includes a local projective law extension to its [pinned SOUL Engine 0.1.0 source](releases/engine.lock). The published Engine API is unchanged. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
 
 This source edition ships without prebuilt binaries, an installer or model weights. The [source guide](docs/INSTALL.md) distinguishes the saved example from a complete local build.
 

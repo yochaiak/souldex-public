@@ -8,6 +8,8 @@ Follow the [Mac installation guide](../../docs/INSTALL.md). The development shel
 
 ## Use
 
+When a picture’s Hebrew text recognition is unverified, paste the text into chat or attach a document with selectable text. The source reader still shows the image and any available observations.
+
 In a named project, **Find a previous fix → Compare earlier changes** lets you [select two different verified originals](../../docs/WORKBENCH.md#choose-which-earlier-changes-to-compare). The bridge binds a selection to an ordered set of live source proofs. If the visible comparison expires, [refresh the matches](../../docs/WORKBENCH.md#refresh-matches-during-a-comparison) in the dialog.
 
 Choose **New task**, then **Choose local files** for a source file and a direct Node assertion test or **Use the invoice example**. Enter the desired behavior and press Enter. Shift + Enter adds a line. Creation saves a draft only. Select **Review permissions** to inspect the scope and input digest before starting. While the engine works, the desktop polls for status. Use the header controls to pause or cancel. A paused task requires a new approval to resume.

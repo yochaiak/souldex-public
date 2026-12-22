@@ -2,7 +2,7 @@ import {memo,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,FileText,Globe2,ImageIcon,Search,X} from 'lucide-react'
 import type {Locale,Message} from './kinds'
 import {CopyButton,Markdown} from './Markdown'
-import {resolveSource,sourceLabel,sourceNumbers,type Reading} from './documentContext'
+import {imageHebrewOcrNote,resolveSource,sourceLabel,sourceNumbers,type Reading} from './documentContext'
 import type {WebReading} from './webEvidence'
 import {WebHeading} from './WebAnswer'
 import {previewImage} from './files'
@@ -199,6 +199,7 @@ export function SourceReader({reading,locale,close,attachTable}:{reading:Reading
       <div className="sdReaderPaper">
         {page?<WebHeading page={page} locale={locale} key={page.url}/>:image?<>
           {thumbnail&&<img className="sdReaderImage" src={thumbnail} alt={name}/>}
+          {file.hebrewOcr!==true&&<p className="sdReaderImageNote">{imageHebrewOcrNote(locale)}</p>}
           <p className="sdReaderImageNote">{he?'הזיהוי האוטומטי עלול לכלול טעויות. נשמרים הניתוח ותצוגה מקדימה בלבד.':
             'Recognition can make mistakes. The chat saves only the analysis and a preview.'}</p>
         </>:<div className="sdReaderMeta">

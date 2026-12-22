@@ -65,7 +65,7 @@ function extractionError(error:unknown,t:Voice){
   }
 }
 
-type Observations={width:number,height:number,bytes:number,labels:string[],text:string,thumbnail:string}
+type Observations={width:number,height:number,bytes:number,labels:string[],text:string,thumbnail:string,hebrewOcr?:boolean}
 
 // Only locally re-encoded previews are eligible. Never interpret an
 // attachment name, OCR string or model response as a URL or as markup.
@@ -78,6 +78,7 @@ async function inspectImage(raw:ArrayBuffer,t:Voice){
   if(item?.bytes!==raw.byteLength||![item.width,item.height].every(n=>Number.isSafeInteger(n)&&n>0&&n<=16384)||
     item.width*item.height>50_000_000||!Array.isArray(item.labels)||item.labels.length>6||
     item.labels.some(s=>typeof s!=='string'||s.length>100||invalid.test(s))||
+    item.hebrewOcr!==undefined&&typeof item.hebrewOcr!=='boolean'||
     typeof item.text!=='string'||invalid.test(item.text)||size(item.text)>MiB)throw Error('studio_image_invalid')
   const lines=[t.image+' · '+item.width+' × '+item.height+' px']
   if(item.labels.length)lines.push(t.imageLabels+' · '+item.labels.join(', '))
@@ -86,7 +87,7 @@ async function inspectImage(raw:ArrayBuffer,t:Voice){
   const text=lines.join('\n\n')
   const thumbnail=item.thumbnail
   if(thumbnail&&!previewImage({format:'image',name:'',text,thumbnail}))throw Error('studio_image_invalid')
-  return {text,thumbnail:thumbnail||undefined,width:item.width,height:item.height}
+  return {text,thumbnail:thumbnail||undefined,width:item.width,height:item.height,hebrewOcr:item.hebrewOcr}
 }
 
 // The native reader receives bytes only. The draft retains the extracted
@@ -175,6 +176,7 @@ export async function readFiles(files:File[],current:Attachment[],t:Voice,{signa
       total+=bytes
       if(!format)plain+=bytes
       const item:Attachment=format?{name,text,format,bytes:file.size,...(image?.thumbnail?{thumbnail:image.thumbnail}:{}),
+        ...(image?.hebrewOcr!==undefined?{hebrewOcr:image.hebrewOcr}:{}),
         ...(pdfRead?{pdfRead}:{}),...(pptxBodyEnds?{pptxBodyEnds}:{}),...(ocrTableRead?{ocrTableRead}:{})}:{name,text}
       if(image)retainOriginal(item,raw,image.width,image.height)
       if(format==='xlsx'||format==='pptx'||format==='docx')retainOffice(item,raw)

@@ -5,5 +5,5 @@ type: software
 authors:
   - family-names: "Akoka"
     given-names: "Yochai"
-version: "0.73.0"
+version: "0.73.1"
 license: AGPL-3.0-only

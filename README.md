@@ -6,7 +6,7 @@ SOULDEX is a local AI workspace for conversations, software projects and data. D
 
 | Edition | Source | Release |
 | --- | --- | --- |
-| SOULDEX Desktop 0.73.0 | [desktop/](desktop/) | [Apple silicon Mac source kit](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.0) |
+| SOULDEX Desktop 0.73.1 | [desktop/](desktop/) | [Apple silicon Mac source kit](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1) |
 | SOULDEX Enterprise 0.23.0 | [enterprise/](enterprise/) | [Self-hosted source kit](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.23.0) |
 
 Download the named source kit and its SHA-256 file from the release page. The Desktop kit includes setup instructions for a local Apple silicon build. The Enterprise kit includes the gateway, the operator guide and synthetic fixtures. Verify the downloads before unpacking and use disposable data for first-run and recovery exercises.

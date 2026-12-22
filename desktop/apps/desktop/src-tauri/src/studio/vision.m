@@ -86,7 +86,8 @@ static int inspect(CGImageSourceRef source, uint8_t *output,size_t capacity,cons
         [labels addObject:item.identifier];
         if(labels.count>=6)break;
     }
-    NSDictionary *report=@{@"width":@(width),@"height":@(height),@"labels":labels,
+    // A completed recognition pass with no accepted lines provides no Hebrew evidence.
+    NSDictionary *report=@{@"width":@(width),@"height":@(height),@"labels":labels,@"hebrewOcr":hebrew.count?@YES:@NO,
       @"text":transcript(ocr.results,hebrew),@"thumbnail":preview(source)?:@""};
     NSData *json=[NSJSONSerialization dataWithJSONObject:report options:0 error:nil];
     if(!json.length||json.length>capacity)return -1;

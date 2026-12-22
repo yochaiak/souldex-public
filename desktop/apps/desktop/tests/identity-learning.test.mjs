@@ -5,7 +5,7 @@ import {rolldown} from 'rolldown'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 const source=fileURLToPath(new URL('../src/chat/',import.meta.url))
-const engine=await rolldown({input:'entry',platform:'node',plugins:[{name:'identity-test',resolveId(id){if(id==='entry')return '\0entry';if(id==='@tauri-apps/api/core')return '\0ipc'},load(id){if(id==='\0entry')return ['identityLearning','factualReliability','agent'].map(f=>'export * from '+JSON.stringify(join(source,f+'.ts'))).join('\n');if(id==='\0ipc')return 'export class Channel{};export const invoke=(cmd,args)=>globalThis.identityIPC(cmd,args)'}}]})
+const engine=await rolldown({input:'entry',platform:'node',plugins:[{name:'identity-test',resolveId(id){if(id==='entry')return '\0entry';if(id==='@tauri-apps/api/core')return '\0ipc'},load(id){if(id==='\0entry')return ['identityLearning','factualReliability','agent','files'].map(f=>'export * from '+JSON.stringify(join(source,f+'.ts'))).join('\n');if(id==='\0ipc')return 'export class Channel{};export const invoke=(cmd,args)=>globalThis.identityIPC(cmd,args)'}}]})
 const {output}=await engine.generate({format:'es'});await engine.close()
 const api=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
 const signal=()=>new AbortController().signal
@@ -85,6 +85,55 @@ test('model-proposed universal polynomial assertions produce independent exact f
   const result=api.reviewFactualAnswer(draft,{risk:'complex',locale:'en',identities:evidence,question:'Explain the mathematics'})
   assert.equal(result.audit.counts.computed,2);assert.match(result.content,/exact counterexample/);assert.doesNotMatch(result.content,/\(x\+y\)\^2=x\^2\+y\^2/)
   assert.deepEqual(api.checkDraftIdentities('Given x=1, x=1\nIdentity: sin(x)=x','en'),[])
+})
+
+test('native image OCR scope survives attachment decoding and is bounded in ordinary chat',async t=>{
+  t.after(()=>delete globalThis.identityIPC)
+  const en='Hebrew text recognition was not verified for this image.'
+  const he='זיהוי טקסט בעברית לא אומת בתמונה הזאת.'
+  const cases=[
+    {locale:'en',question:'What text does this image show?',hebrewOcr:false,note:en},
+    {locale:'he',question:'איזה טקסט מופיע בתמונה?',hebrewOcr:undefined,note:he},
+    {locale:'en',question:'What text does this image show?',hebrewOcr:true},
+    {locale:'he',question:'מה כתוב במסמך?',pdf:true},
+    {locale:'en',question:'Compare both attachments. Quote the wording from the PDF.',hebrewOcr:false,includePdf:true}
+  ]
+  for(const {locale,question,hebrewOcr,note,pdf,includePdf} of cases){
+    const recognized=hebrewOcr===true?'Local image reader\nבדיקה בעברית':"Local image reader\n77'72 دلادد'n"
+    const generations=[],visible=[]
+    globalThis.identityIPC=async(cmd,{message})=>{
+      if(cmd==='studio'&&message.op==='read_image'){
+        return {width:4,height:2,labels:[],text:recognized,bytes:1,thumbnail:'',hebrewOcr}
+      }
+      if(cmd==='studio'&&message.op==='permissions')return {mode:'ask',isolated:true}
+      if(cmd==='studio'&&message.op==='capabilities')return {version:'0.70.0',tools:{}}
+      assert.equal(cmd,'infer');assert.equal(message.op,'generate');assert.equal(message.purpose,'chat')
+      generations.push(message.messages)
+      const id=includePdf?message.messages.at(-1).content.match(/(\[S\d+\]) "notes\.pdf"/u)?.[1]:'[S1]'
+      assert.ok(id)
+      return {type:'done',text:'Local image reader. '+id,inputTokens:12,outputTokens:20}
+    }
+    const pdfAttachment={name:'notes.pdf',text:'Local image reader.',format:'pdf'}
+    let attachment=pdfAttachment
+    if(!pdf){
+      const {items,warning}=await api.readFiles([new File([Uint8Array.of(1)],'fixture.png')],[],
+        {image:'Image',imageText:'Recognized text',imageInvalid:'Invalid image'})
+      assert.equal(warning,'')
+      attachment=items[0]
+      assert.ok(attachment.text.endsWith(recognized))
+      assert.equal(attachment.hebrewOcr,hebrewOcr)
+    }
+    const c=chat('off')
+    c.messages.push({...user(question),attachments:includePdf?[attachment,pdfAttachment]:[attachment]})
+    const result=await api.execute(c,locale,{...hooks(),installed:['controlled'],delta:text=>visible.push(text)})
+    assert.equal(generations.length,1)
+    assert.equal(generations[0].at(-1).content.includes('Hebrew OCR unverified'),!!note||!!includePdf)
+    assert.ok(result.content.includes('Local image reader'))
+    assert.equal(result.content.startsWith(note??en),!!note)
+    if(note)assert.match(result.content, locale==='he'?/אפשר לסמן את הטקסט/u:/document with selectable text/u)
+    else assert.ok(!result.content.includes(he)&&!result.content.includes(en))
+    assert.equal(visible.join('').includes(note??en),!!note)
+  }
 })
 
 test('the real chat path sends a current exact counterexample back to the model before publishing a mathematical draft',async t=>{

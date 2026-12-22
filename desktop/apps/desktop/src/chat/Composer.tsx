@@ -15,6 +15,7 @@ import { CornerDownLeft, Globe, Activity, ArrowUp, FileAudio, FileVideo, FolderO
 import type { Attachment, Controller, Locale, NativeDataProgress } from './kinds'
 import type { Voice } from './voice'
 import { readFiles } from './files'
+import {imageHebrewOcrNote} from './documentContext'
 import {canExport} from './writingRun'
 import {requestKind,outbound} from './runtime'
 import {photoQuery,explicitImageGeneration} from './visualIntent'
@@ -110,6 +111,7 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
   const interrupt=useRef<Draft|null>(null)
   const pending = useRef<AbortController|null>(null)
   const {text,files,warning} = draft
+  const unverifiedHebrewImages=files.filter(file=>file.format==='image'&&file.hebrewOcr!==true).length
   const p=workspaceLabels[locale]
   const tooLong = text.length > 24000
   const last=c.active?.messages.at(-1)
@@ -403,9 +405,12 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
       <DataChips c={c} locale={locale} disabled={reading||changing||!!files.length||!!review} pending={selectionPending}/>
       <Files items={files} t={t} open={open} disabled={reading}
         remove={i=>{if(!pending.current)change({files:files.filter((_,j)=>i!==j)})}}/>
-      {files.some(f=>f.format)&&<p className="sdAttachmentReview">{files.some(f=>f.format==='xlsx'||f.format==='pptx')?
+      {unverifiedHebrewImages>0&&<p className="sdAttachmentReview" role="status">
+        {imageHebrewOcrNote(locale,unverifiedHebrewImages>1)}
+      </p>}
+      {files.some(f=>f.format&&(!unverifiedHebrewImages||f.format!=='image'))&&<p className="sdAttachmentReview">{files.some(f=>f.format==='xlsx'||f.format==='pptx')?
         (locale==='he'?'העריכה יוצרת עותק. עריכה מדויקת בקובץ חדש עשויה לשמר את העיצוב המקורי.':'Edits create a copy. Supported edits on recent uploads can preserve the original layout.'):
-        files.some(f=>f.format==='image')?
+        !unverifiedHebrewImages&&files.some(f=>f.format==='image')?
         (locale==='he'?'כדאי לבדוק את הטקסט ואת הזיהוי בתמונה לפני השליחה.':'Review the image text and possible labels before sending.'):t.reviewText}</p>}
       <textarea ref={editor} rows={1} dir={text?'auto':undefined} value={text} aria-label={t.prompt}
         spellCheck={analyzing?false:undefined} autoCorrect={analyzing?'off':undefined} autoCapitalize={analyzing?'off':undefined}

@@ -8,10 +8,10 @@ export type OcrTable={page:number,rows:string[][],bounds:[number,number,number,n
 export type OcrTableRead={attemptedPages:number[],tables:OcrTable[],limited:boolean}
 export type VideoRead={durationMs:number,sha256:string,audio:boolean,attempted:number,frames:{timeMs:number,thumbnail?:string}[]}
 export type TranscriptRead={cues:{startMs:number,endMs:number}[]}
-export type Attachment = {name:string,text:string,format?:'pdf'|'docx'|'image'|'xlsx'|'pptx'|'video'|'transcript',bytes?:number,thumbnail?:string,pdfRead?:PdfRead,videoRead?:VideoRead,pptxBodyEnds?:(number|null)[],transcriptRead?:TranscriptRead,ocrTableRead?:OcrTableRead}
+export type Attachment = {name:string,text:string,format?:'pdf'|'docx'|'image'|'xlsx'|'pptx'|'video'|'transcript',bytes?:number,thumbnail?:string,hebrewOcr?:boolean,pdfRead?:PdfRead,videoRead?:VideoRead,pptxBodyEnds?:(number|null)[],transcriptRead?:TranscriptRead,ocrTableRead?:OcrTableRead}
 export type WebSource={url:string,title:string,text:string,retrievedAt:number}
 export type SourceRef = {
-  message:string,attachment:number,name:string,format:'pdf'|'docx'|'image'|'xlsx'|'pptx'|'video'|'transcript',section:number,start:number,text:string,ocr?:true,videoTimeMs?:number,videoSha256?:string,transcriptStartMs?:number,transcriptEndMs?:number
+  message:string,attachment:number,name:string,format:'pdf'|'docx'|'image'|'xlsx'|'pptx'|'video'|'transcript',section:number,start:number,text:string,ocr?:true,hebrewOcr?:boolean,videoTimeMs?:number,videoSha256?:string,transcriptStartMs?:number,transcriptEndMs?:number
 }
 export type Mode = 'auto'|'build'|'chat'
 export type WritingFormat='docx'|'pdf'|'xlsx'|'pptx'

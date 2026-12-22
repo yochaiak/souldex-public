@@ -100,6 +100,19 @@ function classify(runtime:Runtime,q:Message,network:ResearchPlan|undefined){
   return true
 }
 
+// A standalone reply-format instruction does not need an action planner.
+// Match the whole instruction, with at most one optionally supplied word.
+// An instruction appended to a build, calculation or other task stays there.
+export function oneWordReply(text:string){
+  const request=text.trim()
+  const target=/\s*[:—–]\s*["'`“”״]?([\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*)["'`“”״]?[.!?]*$/u.exec(request)
+  const instruction=clean(request.slice(0,target?.index)).replace(/[.!?]+$/u,'')
+  if(/^(?:please[ ,]+)?(?:(?:answer|respond|reply)(?: to me)? (?:only )?(?:in|with|using) )?(?:(?:exactly|just|only) )?(?:one|1|(?:a )?single) word(?: only)?(?:,? please)?$/iu.test(instruction)||
+    /^(?:בבקשה[ ,]+)?(?:(?:ענה|עני|ענו|תענה|תעני|תענו|השב|השיבי|השיבו|תגיב|תגיבי|כתוב|כתבי|תכתוב|תכתבי) (?:לי )?)?(?:(?:רק|בדיוק) )?ב?מילה אחת(?: בלבד)?(?:,? בבקשה)?$/u.test(instruction)){
+    return {literal:target?.[1]}
+  }
+}
+
 // Constrain outgoing arguments to a single, user-authored public topic. No
 // model, webpage or earlier chat may construct an arbitrary network request.
 function narrow(messages:Message[],query:string,network:ResearchPlan|undefined){
@@ -223,6 +236,8 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
   const officeRevision=last.mode==='chat'||last.mode==='build'?undefined:savedOfficeRevision(c,last.content,last.attachments??[])
   if(localGeneration||officeRevision)runtime.stayOffline()
   let network=data||original||runtime.kind==='inspect'||last.localOnly||localGeneration||officeRevision?undefined:planResearch(messages)
+  const replyOnly=runtime.kind==='auto'&&!data&&!network&&!original&&!last.attachments?.length&&
+    !h.nativeResume&&last.mode!=='build'&&oneWordReply(last.content)
   let plan=localPlan(runtime),semantic=false,photoTopic:string|undefined
   const events:ToolOutcome[]=[]
   let deliveryWeb:WebSource[]|undefined
@@ -443,7 +458,7 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
     state.calculation=original.calculation
     plan={steps:original.task.steps.filter(s=>tools.has(s)).map(s=>step(s,s==='math'?original.mathRequest:undefined)),
       scope:'structure',format:original.task.format}
-  }else if(!h.nativeResume&&classify(runtime,last,network)){
+  }else if(!replyOnly&&!h.nativeResume&&classify(runtime,last,network)){
     phase(ui('Choosing tools','בחירת כלים'))
     try{
       const raw=await h.call('orchestrate',[{role:'system',content:planner},{role:'user',content:last.content.slice(0,2400)}])
@@ -651,7 +666,7 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
       }
     }
     const selection=semantic?output??ids.find(s=>!['read','recall','chat'].includes(s)&&!(photoTopic&&s==='photo'))??'chat':undefined
-    const result=await h.perform(selection,plan.scope,materials,policy,requestedPhoto)
+    const result=await h.perform(replyOnly?'chat':selection,plan.scope,materials,policy,requestedPhoto)
     if(verified)result.content=[result.content,verified].filter(Boolean).join('\n\n')
     if(runtime.kind==='research'&&!result.web?.length&&network?.kind==='search')record('research','failed')
     return finish(requestedPhoto?{...result,photo:requestedPhoto}:result)

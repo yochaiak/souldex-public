@@ -1,0 +1,116 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {rolldown} from 'rolldown'
+
+const compiler=await rolldown({platform:'node',input:'reply-test',plugins:[{
+  name:'reply-test',
+  resolveId(id){if(id==='reply-test'||id==='@tauri-apps/api/core')return '\0'+id},
+  load(id){
+    if(id==='\0reply-test')return ['agent','orchestration','runtime'].map(name=>
+      'export * from '+JSON.stringify(new URL('../src/chat/'+name+'.ts',import.meta.url).pathname)).join('\n')
+    if(id==='\0@tauri-apps/api/core')return 'export class Channel{}; export const invoke=(...args)=>globalThis.replyTestInvoke(...args)'
+  }
+}]})
+const {output}=await compiler.generate({format:'es'})
+await compiler.close()
+const {execute,orchestrate,Runtime}=await import('data:text/javascript;base64,'+
+  Buffer.from(output[0].code+'\n//# sourceURL=one-word-reply.bundle.mjs').toString('base64'))
+
+const inventory={platform:'fixture',version:'1',tools:{localChat:true,project:true,preview:true}}
+const abort=()=>new AbortController().signal
+const message=(content,extra={})=>({id:'request',role:'user',mode:'auto',localOnly:true,content,...extra})
+const conversation=(messages)=>({id:'owner',model:'fixture',policy:'off',versions:[],messages})
+
+function installModel(t,reply,tool='project'){
+  const calls=[]
+  globalThis.isTauri=true
+  globalThis.replyTestInvoke=async (name,{message:m})=>{
+    if(name==='studio'&&m.op==='capabilities')return inventory
+    if(name==='studio'&&m.op==='permissions')return {mode:'auto',isolated:true}
+    if(name==='infer'&&m.op==='models')return {models:['fixture']}
+    assert.equal(name,'infer','Unexpected '+name+' '+m.op+' after '+calls.map(call=>call.purpose).join(', '))
+    assert.equal(m.op,'generate')
+    calls.push(m)
+    const text=m.purpose==='orchestrate'?JSON.stringify({steps:[{tool,argument:''}],format:'none',scope:'structure'}):reply()
+    return {type:'done',text,inputTokens:13,outputTokens:1}
+  }
+  t.after(()=>{delete globalThis.replyTestInvoke;delete globalThis.isTauri})
+  return calls
+}
+
+test('standalone one-word instructions use the model chat path without asking the action planner',async t=>{
+  let output
+  const calls=installModel(t,()=>output)
+  for(const [text,locale,project,word] of [
+    ['Reply with exactly one word: READY.','en',false,'READY'],
+    ['Please answer using a single word — green.','en',false,'green'],
+    ['One word only.','en',false,'Okay'],
+    ['השיבי במילה אחת בלבד: מוכנה.','he',false,'מוכנה'],
+    ['Respond with 1 word only: Continue.','en',true,'Continue']
+  ]){
+    output=word
+    const c=conversation([message(text)])
+    if(project){
+      c.project=true
+      c.selected='earlier-project'
+      c.versions=[{id:c.selected,owner:c.id,project:true,files:{'index.html':'<title>Existing project</title>'},checks:[]}]
+      c.messages[0].inputVersion=c.selected
+      c.messages.unshift({id:'build',role:'user',content:'Build the library.'},
+        {id:'paused',role:'assistant',state:'stopped',model:c.model,content:'',filePlan:{files:[{path:'index.html'}]}})
+    }
+    calls.length=0
+    const result=await execute(c,locale,{signal:abort(),phase(){},delta(){}})
+    assert.deepEqual(calls.map(call=>call.purpose),['chat'],text)
+    assert.ok(calls[0].messages.at(-1).content.includes(text),text)
+    assert.equal(result.content,word,text)
+  }
+})
+
+test('an exact literal echo has no factual caveat, while a nonmatch or genuine question retains review',async t=>{
+  let output
+  installModel(t,()=>output,'chat')
+  const ask=async(content,modelReply,locale='he')=>{
+    output=modelReply
+    const streamed=[]
+    const result=await execute(conversation([message(content)]),locale,{
+      signal:abort(),phase(){},delta:text=>streamed.push(text)
+    })
+    return {result,streamed}
+  }
+
+  const hebrew='השיבי במילה אחת בלבד: שלום.'
+  for(const [question,word,locale] of [[hebrew,'שלום','he'],["Reply in exactly one word: 'READY'.",'READY','en']]){
+    const {result,streamed}=await ask(question,word,locale)
+    assert.equal(result.content,word)
+    assert.equal(result.factualAudit,undefined)
+    assert.deepEqual(streamed,[word])
+  }
+
+  const extra=await ask(hebrew,'שלום. מוזיאון צליל־קשת נוסד בשנת 1851.')
+  assert.ok(extra.result.factualAudit?.counts.provisional>0)
+  assert.match(extra.result.content,/לא הצלחתי לאמת/)
+
+  const factual=await ask('מתי הוקם מוזיאון צליל־קשת? השיבי במילה אחת בלבד.','1851')
+  assert.ok(factual.result.factualAudit?.counts.provisional>0)
+  assert.match(factual.result.content,/לא הצלחתי לאמת/)
+})
+
+test('a one-word reporting preference keeps the actual project and build requests',async()=>{
+  for(const [content,tool] of [
+    ['Create a local CLI for tracking library books. Reply with exactly one word: READY.','project'],
+    ['Build an interactive website for a reading list. Answer in one word.','build']
+  ]){
+    const c=conversation([message(content)])
+    const calls=[],selected=[]
+    await orchestrate(new Runtime(c,{models:[c.model],native:inventory}),'en',{
+      signal:abort(),nativeResume:false,counts:()=>({inputTokens:0,outputTokens:0}),phase(){},ui:en=>en,
+      call:async purpose=>{
+        calls.push(purpose)
+        return JSON.stringify({steps:[{tool,argument:''}],scope:'structure',format:'none'})
+      },
+      perform:async choice=>{selected.push(choice);return {content:'Fixture outcome',inputTokens:0,outputTokens:0}}
+    })
+    assert.deepEqual(calls,['orchestrate'],content)
+    assert.deepEqual(selected,[tool],content)
+  }
+})
