@@ -250,11 +250,12 @@ def run_case(managed, files, expected_difference):
 
 
 def imported_fixture(path):
-    with sqlite3.connect(path) as db:
+    with contextlib.closing(sqlite3.connect(path)) as db:
         db.execute("CREATE TABLE conversations(id TEXT, data TEXT)")
         record = {"id": FIXTURE_ID, "title": "Synthetic named profile",
                   "messages": [{"role": "user", "content": "Named profile marker for release QA."}]}
         db.execute("INSERT INTO conversations VALUES (?,?)", (FIXTURE_ID, json.dumps(record)))
+        db.commit()
     path.chmod(0o600)
 
 
@@ -286,7 +287,7 @@ def main():
         progress("ordinary workspace")
         baseline=run_case(managed, tuple(sample/"baseline"/name for name in names), 25)
         ordinary_rows, ordinary_grants=conversations(ordinary_db), grants(ordinary_db)
-        fixture=work/"archive.sqlite"
+        fixture=work/"conversations.sqlite"
         imported_fixture(fixture)
         held_digest=sha(fixture)
         progress("import a closed synthetic named workspace")
