@@ -1,0 +1,190 @@
+name: Desktop native first-use and file-grant qualification
+on:
+  push:
+    branches: [codex/souldex-native-first-use-qualification]
+
+permissions:
+  contents: read
+
+jobs:
+  desktop-source:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Check fresh Apple silicon host
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          sw_vers
+          xcrun --sdk macosx --show-sdk-version
+          df -h "$HOME" "$RUNNER_TEMP"
+          volume="$(df -kP "$RUNNER_TEMP" | awk 'NR == 2 { print $1 }')"
+          diskutil info "$volume" | sed -n '/File System Personality/p;/Volume Free Space/p;/Container Free Space/p'
+          console_user="$(stat -f '%Su' /dev/console)"
+          printf 'Console user: %s\nRunner user: %s\n' "$console_user" "$(id -un)"
+          test "$console_user" = "$(id -un)"
+          launchctl print "gui/$(id -u)" >/dev/null
+          sysctl hw.memsize
+
+      - name: Check out reviewed UI qualification
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Select supported Node
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+        with:
+          node-version: '22.19.0'
+          package-manager-cache: false
+
+      - name: Select pinned uv without caches
+        uses: astral-sh/setup-uv@61cb8a9741eeb8a550a1b8544337180c0fc8476b # v7.2.0
+        with:
+          version: '0.11.26'
+          enable-cache: false
+
+      - name: Prepare required Homebrew Python and Rust
+        shell: bash
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          npm_config_registry: https://registry.npmjs.org/
+        run: |
+          set -euo pipefail
+          test "$(brew --prefix)" = /opt/homebrew
+          for version in 3.11 3.14; do
+            if ! test -x "/opt/homebrew/bin/python$version"; then
+              brew install --formula "python@$version"
+            fi
+            "/opt/homebrew/bin/python$version" --version
+          done
+          test -x /opt/homebrew/bin/python3
+          rustup_home="$(rustup show home)"
+          rustup toolchain install 1.97.1 --profile minimal
+          export RUSTUP_TOOLCHAIN=1.97.1
+          rustc --version
+          cargo --version
+          test "$(rustc --version | awk '{ print $2 }')" = 1.97.1
+          test "$(node --version)" = v22.19.0
+          node --version
+          if [ "$(npm --version)" != 11.6.0 ]; then
+            npm_tools="$(mktemp -d "$RUNNER_TEMP/souldex-npm-tools.XXXXXXXX")"
+            npm install --global --prefix "$npm_tools" --ignore-scripts --no-audit --no-fund npm@11.6.0
+            export PATH="$npm_tools/bin:$PATH"
+            printf '%s\n' "$npm_tools/bin" >> "$GITHUB_PATH"
+          fi
+          npm --version
+          test "$(npm --version)" = 11.6.0
+          uv --version
+          test "$(uv --version | awk '{ print $2 }')" = 0.11.26
+          printf 'RUSTUP_TOOLCHAIN=%s\nRUSTUP_HOME=%s\n' "$RUSTUP_TOOLCHAIN" "$rustup_home" >> "$GITHUB_ENV"
+
+      - name: Verify the already-published exact setup kit
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          temporary="$(cd "$RUNNER_TEMP" && pwd -P)"
+          sandbox="$(mktemp -d "$temporary/souldex-qualification.XXXXXXXX")"
+          output="$sandbox/candidate"
+          mkdir "$output"
+          cd "$output"
+          asset=SOULDEX-Desktop-0.73.0-macos-source-setup.1.zip
+          manifest=SOULDEX-Desktop-0.73.0-macos-source-setup.1-SHA256SUMS.txt
+          release=https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.0
+          curl --disable --fail --silent --show-error --location "$release/$asset" -o "$asset"
+          curl --disable --fail --silent --show-error --location "$release/$manifest" -o "$manifest"
+          printf '%s  %s\n' '761fa7cd41aaa77ccea4729241a6eab1a0234315055e0fed6d7e49d925b8191c' "$asset" \
+            '6ca9fd673e839975f556231d51c08350c30f021008c865e70e116e8cbee12417' "$manifest" | shasum -a 256 -c
+          shopt -s nullglob
+          manifests=(*SHA256SUMS.txt)
+          test "${#manifests[@]}" = 1
+          shasum -a 256 -c -- "${manifests[0]}"
+          mkdir "$sandbox/unpacked"
+          unzip -q "$output/$asset" -d "$sandbox/unpacked"
+          launchers=("$sandbox"/unpacked/*/SOULDEX.command)
+          test "${#launchers[@]}" = 1
+          kit="$(dirname "${launchers[0]}")"
+          (cd "$kit" && shasum -a 256 -c SHA256SUMS)
+          {
+            printf 'sandbox=%s\nkit=%s\n' "$sandbox" "$kit"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Detect existing macOS Accessibility approval
+        shell: bash
+        env:
+          SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
+        run: |
+          set -euo pipefail
+          scripts="$GITHUB_WORKSPACE/qualification/desktop-source"
+          /usr/bin/osacompile -o "$SOULDEX_SANDBOX/desktop-ui.scpt" "$scripts/desktop_ui.applescript"
+          /opt/homebrew/bin/python3.11 -IBS - <<'PYTHON'
+          import subprocess
+          import sys
+          command = ["/usr/bin/osascript", "-e",
+                     'tell application "System Events" to return UI elements enabled']
+          try:
+              probe = subprocess.run(command, capture_output=True, text=True, timeout=20)
+          except subprocess.TimeoutExpired:
+              sys.exit("macOS Accessibility probe timed out; no permission changes attempted.")
+          if probe.returncode != 0 or probe.stdout.strip() != "true":
+              sys.exit("macOS Accessibility is unavailable on this runner: " + probe.stderr.strip())
+          print("Existing Accessibility approval checked on the isolated host.")
+          PYTHON
+
+      - name: Install the exact source kit in a fresh home
+        id: installation
+        shell: bash
+        env:
+          SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
+          SOULDEX_KIT: ${{ steps.candidate.outputs.kit }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export HOME="$SOULDEX_SANDBOX/home"
+          export CFFIXED_USER_HOME="$HOME"
+          export CARGO_HOME="$HOME/cargo"
+          export npm_config_cache="$HOME/npm-cache"
+          export UV_CACHE_DIR="$HOME/uv-cache"
+          export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+          export UV_PYTHON_DOWNLOADS=never
+          SOULDEX_NODE="$(command -v node)"
+          NVM_BIN="$(dirname "$SOULDEX_NODE")"
+          export SOULDEX_NODE NVM_BIN
+          mkdir "$HOME"
+          cd "$SOULDEX_KIT"
+          ./SOULDEX.command check
+          ./SOULDEX.command sample
+          ./SOULDEX.command setup
+          printf 'home=%s\nnode=%s\n' "$HOME" "$SOULDEX_NODE" >> "$GITHUB_OUTPUT"
+
+      - name: Use the real Mac window and verify ordinary and named grants
+        id: lifecycle
+        timeout-minutes: 12
+        shell: bash
+        env:
+          SOULDEX_SANDBOX: ${{ steps.candidate.outputs.sandbox }}
+          SOULDEX_KIT: ${{ steps.candidate.outputs.kit }}
+          SOULDEX_HOME: ${{ steps.installation.outputs.home }}
+          SOULDEX_NODE: ${{ steps.installation.outputs.node }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export HOME="$SOULDEX_HOME"
+          export CFFIXED_USER_HOME="$HOME"
+          scripts="$GITHUB_WORKSPACE/qualification/desktop-source"
+          receipt="$SOULDEX_SANDBOX/native-first-use-receipt.json"
+          /opt/homebrew/bin/python3.11 -IBS "$scripts/native_first_use.py" "$SOULDEX_KIT" | tee "$receipt"
+          /opt/homebrew/bin/python3.11 -IBS -m json.tool "$receipt" >/dev/null
+          printf 'receipt=%s\n' "$receipt" >> "$GITHUB_OUTPUT"
+
+      - name: Preserve the qualified synthetic-run receipt
+        if: success()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: souldex-desktop-0.73.0-native-first-use
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ steps.lifecycle.outputs.receipt }}
