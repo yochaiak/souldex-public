@@ -1,0 +1,65 @@
+{
+  "architecture": "arm64",
+  "archive_sha256": "644374ad4efeac972696ce89f0966d5db2c9a3c5905568093619824a1a125d2f",
+  "build": {
+    "offline_locked": true,
+    "process_network_denial_control": true,
+    "target_had_prior_artifacts": false
+  },
+  "checksums_file_sha256": "c118a5efad07d69fda1257599084d35465fb4ee3706fc3ccd39d664bd160e723",
+  "edition": "0.26.0",
+  "gateway_sha256": "cb36ceaa6ada15de66f74ccb9160af4df2c7d69377e67a0939ab842ada8f6723",
+  "guarded_restore": {
+    "current_restart": 200,
+    "old_policy_refused_before_listener": true,
+    "revoked_actor_after_restart": 403,
+    "stopped_inventory_preserved": true
+  },
+  "integrity": {
+    "audit_continuity_checked": true,
+    "cold_copy_files": 3,
+    "permissions": {
+      "anonymous_audit": 401,
+      "auditor_audit": 200,
+      "auditor_verify_source": 403,
+      "planner_audit": 403,
+      "planner_verify_source": 200
+    },
+    "rows": 8,
+    "source_members_served_unauthenticated": 171
+  },
+  "jsonl": {
+    "authorization_controls": 9,
+    "fixture_refusals": 24,
+    "no_new_analytical_jobs_or_receipts": true,
+    "no_worker_runtime": true,
+    "oracle_paths": 4,
+    "restart_checked": true,
+    "revocation_checked": true,
+    "source_rows": [
+      3,
+      4
+    ]
+  },
+  "macos": "26.2",
+  "managed_worker_exercised": false,
+  "offer_sha256": "a890a22812c11d0fdb60505b8a8678a0752c843bcd318d7027ec05bc5dfdc641",
+  "platform": "Darwin",
+  "python": "3.11.13",
+  "registry_cache": {
+    "archives": 229,
+    "inventory_sha256": "e460a8cdf45d5ab175e931210d84cbf4ca9cbc5cc42f925b2616b1c10c0c20ab"
+  },
+  "release_source_commit": "cc43568f00cbeda90e02a6abcea2e2cd91806c4b",
+  "source": {
+    "cargo_lock_sha256": "a418a08cb9422489eb98d651328c642e78939425b4b1db9bf9153dc657891208",
+    "kit_verified_files": 192,
+    "outer_files": 199,
+    "source_offer_members": 171
+  },
+  "toolchain": {
+    "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
+  },
+  "whole_host_offline": false
+}

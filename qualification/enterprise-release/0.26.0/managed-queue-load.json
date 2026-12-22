@@ -1,0 +1,440 @@
+{
+  "approved_worker_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904",
+  "checks": {
+    "all_completed_receipts_independently_verified": true,
+    "cancelled_tasks_never_published": true,
+    "cross_tenant_status_withheld": true,
+    "each_completed_task_audited_once": true,
+    "exact_pending_replay": true,
+    "refused_tasks_have_no_durable_row": true,
+    "rejected_tasks_never_visible": true
+  },
+  "edition": "0.26.0",
+  "gateway_sha256": "cb36ceaa6ada15de66f74ccb9160af4df2c7d69377e67a0939ab842ada8f6723",
+  "measured_wall_ms": 11338.955,
+  "measurement": {
+    "limit": "local synthetic operating envelope",
+    "phase_wall_includes": "submission, overlap and scope checks, deliberate cancellations, complete drain and audit",
+    "roundtrip": "client monotonic wall-clock HTTP submit duration",
+    "sampling": "worker RSS every 30ms; gateway RSS and disposable allocated bytes every 40ms; observed peaks can miss transients",
+    "wait": "durable queued creation to child claim using wall-clock audit milliseconds",
+    "wide_control": "one actual separate running financial comparison per phase, observed and then deliberately cancelled; excluded from cohort counts"
+  },
+  "phases": [
+    {
+      "admitted_http_ms": {
+        "count": 4,
+        "max": 9.199,
+        "median": 6.5765,
+        "min": 3.583
+      },
+      "claim_to_completed_ms": {
+        "count": 3,
+        "max": 262,
+        "median": 259,
+        "min": 257
+      },
+      "concurrency": 4,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 3,
+          "cancelled": 1,
+          "completed": 2,
+          "offered": 3,
+          "queued": 3,
+          "refused": 0
+        },
+        "synthetic-load-beta": {
+          "accepted": 1,
+          "cancelled": 0,
+          "completed": 1,
+          "offered": 1,
+          "queued": 1,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": null,
+      "phase_wall_ms": 1139.76,
+      "queued_to_child_claim_ms": {
+        "count": 3,
+        "max": 821,
+        "median": 536,
+        "min": 253
+      },
+      "refused_http_ms": {
+        "count": 0
+      },
+      "repeat": 1
+    },
+    {
+      "admitted_http_ms": {
+        "count": 3,
+        "max": 9.311,
+        "median": 5.672,
+        "min": 3.779
+      },
+      "claim_to_completed_ms": {
+        "count": 2,
+        "max": 257,
+        "median": 256.0,
+        "min": 255
+      },
+      "concurrency": 4,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 2,
+          "cancelled": 1,
+          "completed": 1,
+          "offered": 3,
+          "queued": 2,
+          "refused": 1
+        },
+        "synthetic-load-beta": {
+          "accepted": 1,
+          "cancelled": 0,
+          "completed": 1,
+          "offered": 1,
+          "queued": 1,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": 2,
+      "phase_wall_ms": 862.809,
+      "queued_to_child_claim_ms": {
+        "count": 2,
+        "max": 545,
+        "median": 405.0,
+        "min": 265
+      },
+      "refused_http_ms": {
+        "count": 1,
+        "max": 7.185,
+        "median": 7.185,
+        "min": 7.185
+      },
+      "repeat": 1
+    },
+    {
+      "admitted_http_ms": {
+        "count": 8,
+        "max": 17.027,
+        "median": 10.4,
+        "min": 3.78
+      },
+      "claim_to_completed_ms": {
+        "count": 7,
+        "max": 281,
+        "median": 269,
+        "min": 253
+      },
+      "concurrency": 9,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 6,
+          "cancelled": 1,
+          "completed": 5,
+          "offered": 7,
+          "queued": 6,
+          "refused": 1
+        },
+        "synthetic-load-beta": {
+          "accepted": 2,
+          "cancelled": 0,
+          "completed": 2,
+          "offered": 2,
+          "queued": 2,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": null,
+      "phase_wall_ms": 2370.301,
+      "queued_to_child_claim_ms": {
+        "count": 7,
+        "max": 1997,
+        "median": 1106,
+        "min": 250
+      },
+      "refused_http_ms": {
+        "count": 1,
+        "max": 18.447,
+        "median": 18.447,
+        "min": 18.447
+      },
+      "repeat": 1
+    },
+    {
+      "admitted_http_ms": {
+        "count": 4,
+        "max": 16.929,
+        "median": 8.836,
+        "min": 4.74
+      },
+      "claim_to_completed_ms": {
+        "count": 3,
+        "max": 279,
+        "median": 266,
+        "min": 258
+      },
+      "concurrency": 9,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 2,
+          "cancelled": 1,
+          "completed": 1,
+          "offered": 7,
+          "queued": 2,
+          "refused": 5
+        },
+        "synthetic-load-beta": {
+          "accepted": 2,
+          "cancelled": 0,
+          "completed": 2,
+          "offered": 2,
+          "queued": 2,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": 2,
+      "phase_wall_ms": 1192.843,
+      "queued_to_child_claim_ms": {
+        "count": 3,
+        "max": 837,
+        "median": 551,
+        "min": 253
+      },
+      "refused_http_ms": {
+        "count": 5,
+        "max": 18.376,
+        "median": 13.585,
+        "min": 8.518
+      },
+      "repeat": 1
+    },
+    {
+      "admitted_http_ms": {
+        "count": 4,
+        "max": 13.908,
+        "median": 7.5120000000000005,
+        "min": 4.159
+      },
+      "claim_to_completed_ms": {
+        "count": 3,
+        "max": 273,
+        "median": 272,
+        "min": 261
+      },
+      "concurrency": 9,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 2,
+          "cancelled": 1,
+          "completed": 1,
+          "offered": 7,
+          "queued": 2,
+          "refused": 5
+        },
+        "synthetic-load-beta": {
+          "accepted": 2,
+          "cancelled": 0,
+          "completed": 2,
+          "offered": 2,
+          "queued": 2,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": 2,
+      "phase_wall_ms": 1207.686,
+      "queued_to_child_claim_ms": {
+        "count": 3,
+        "max": 847,
+        "median": 550,
+        "min": 255
+      },
+      "refused_http_ms": {
+        "count": 5,
+        "max": 19.125,
+        "median": 15.809,
+        "min": 10.148
+      },
+      "repeat": 2
+    },
+    {
+      "admitted_http_ms": {
+        "count": 8,
+        "max": 17.163,
+        "median": 10.685500000000001,
+        "min": 4.723
+      },
+      "claim_to_completed_ms": {
+        "count": 7,
+        "max": 259,
+        "median": 253,
+        "min": 245
+      },
+      "concurrency": 9,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 6,
+          "cancelled": 1,
+          "completed": 5,
+          "offered": 7,
+          "queued": 6,
+          "refused": 1
+        },
+        "synthetic-load-beta": {
+          "accepted": 2,
+          "cancelled": 0,
+          "completed": 2,
+          "offered": 2,
+          "queued": 2,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": null,
+      "phase_wall_ms": 2283.98,
+      "queued_to_child_claim_ms": {
+        "count": 7,
+        "max": 1915,
+        "median": 1091,
+        "min": 253
+      },
+      "refused_http_ms": {
+        "count": 1,
+        "max": 18.347,
+        "median": 18.347,
+        "min": 18.347
+      },
+      "repeat": 2
+    },
+    {
+      "admitted_http_ms": {
+        "count": 3,
+        "max": 7.466,
+        "median": 5.687,
+        "min": 3.732
+      },
+      "claim_to_completed_ms": {
+        "count": 2,
+        "max": 275,
+        "median": 263.0,
+        "min": 251
+      },
+      "concurrency": 4,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 2,
+          "cancelled": 1,
+          "completed": 1,
+          "offered": 3,
+          "queued": 2,
+          "refused": 1
+        },
+        "synthetic-load-beta": {
+          "accepted": 1,
+          "cancelled": 0,
+          "completed": 1,
+          "offered": 1,
+          "queued": 1,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": 2,
+      "phase_wall_ms": 910.532,
+      "queued_to_child_claim_ms": {
+        "count": 2,
+        "max": 526,
+        "median": 388.5,
+        "min": 251
+      },
+      "refused_http_ms": {
+        "count": 1,
+        "max": 8.777,
+        "median": 8.777,
+        "min": 8.777
+      },
+      "repeat": 2
+    },
+    {
+      "admitted_http_ms": {
+        "count": 4,
+        "max": 9.67,
+        "median": 6.974,
+        "min": 3.952
+      },
+      "claim_to_completed_ms": {
+        "count": 3,
+        "max": 254,
+        "median": 252,
+        "min": 247
+      },
+      "concurrency": 4,
+      "counts": {
+        "synthetic-load-alpha": {
+          "accepted": 3,
+          "cancelled": 1,
+          "completed": 2,
+          "offered": 3,
+          "queued": 3,
+          "refused": 0
+        },
+        "synthetic-load-beta": {
+          "accepted": 1,
+          "cancelled": 0,
+          "completed": 1,
+          "offered": 1,
+          "queued": 1,
+          "refused": 0
+        }
+      },
+      "pending_per_tenant": null,
+      "phase_wall_ms": 1173.271,
+      "queued_to_child_claim_ms": {
+        "count": 3,
+        "max": 804,
+        "median": 526,
+        "min": 252
+      },
+      "refused_http_ms": {
+        "count": 0
+      },
+      "repeat": 2
+    }
+  ],
+  "resources": {
+    "gateway_peak_sampled_rss_bytes": 31031296,
+    "gateway_samples": 338,
+    "minimum_host_free_bytes": 197760053248,
+    "peak_sampled_service_fixture_disk_bytes": 209833984,
+    "worker": {
+      "max_simultaneous_children": 1,
+      "observed_samples": 138,
+      "pressure_samples": {
+        "1": 441
+      },
+      "sampled_children": 30,
+      "sampled_physical_bytes": 53936632,
+      "sampled_rss_bytes": 85098496,
+      "unavailable_samples": 0
+    }
+  },
+  "scope": "Single Apple silicon host loopback, independently approved standalone managed worker, synthetic finance comparisons",
+  "workload": {
+    "actors": 4,
+    "concurrency": [
+      4,
+      9
+    ],
+    "physical_rows": 102400,
+    "repetitions": 2,
+    "source_allocations": {
+      "synthetic-load-alpha-narrow": 82719,
+      "synthetic-load-beta-narrow": 81519,
+      "wide-blocker": 202688962
+    },
+    "tenants": 2,
+    "waiting_caps": [
+      "global default 8",
+      "per-tenant 2"
+    ]
+  }
+}
