@@ -1,0 +1,30 @@
+{
+  "archive_sha256": "5c3be355cae4154100940e6369610f2a0117e6e73e4c29c188d897b3e8e32a0f",
+  "browser": "Chromium headless with synthetic loopback",
+  "finance": {
+    "artifact_sha256": "6c51165107fc853c7b2d0f09d9ec9633fd64cea2033c655341dee417605dd7f0",
+    "consumption": "827abdc832581eb1f10ff6d6396f2859a9cbfaf91669a87fa261bb6b46c50b76"
+  },
+  "fixture_sha256": "71497249e105a3a59f0346b5908e50df4853ed6dce69d54510bb57fa5630f9ae",
+  "gateway_sha256": "c977b8a8d3ac665b8a0cc0317929bfd8fe8453b7251fabde6bb2c2be441ab39c",
+  "grouped": {
+    "artifact_sha256": "9b2cec6cb1f4e2337a80c4486c83cc20bd9268841b6e5630381621f47b308f2f",
+    "consumption": "9057bef26c0f9aa04507ea5a453e483f4b43a6e8d98cce90cf806b3a0837ea05",
+    "files": [
+      {
+        "bytes": 3151,
+        "filename": "grouped-reconciliation.csv",
+        "media_type": "text/csv; charset=utf-8",
+        "sha256": "8c7afb23d0efe66776b412659559b2aedbbc4aaf69fb0732db9a35e8518e6d1d"
+      },
+      {
+        "bytes": 5158,
+        "filename": "grouped-reconciliation-evidence.json",
+        "media_type": "application/json",
+        "sha256": "bd3d26e0b462fa3bb6227a62ac96bc5223137e56158833dda748ade7bc025317"
+      }
+    ]
+  },
+  "hebrew_mobile_review_and_release": true,
+  "release_source_commit": "c496c743786bb08de4b239d8c4b1e45880459eae"
+}

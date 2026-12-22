@@ -1,0 +1,33 @@
+{
+  "checkpoint_reviews": {
+    "cold-027": {
+      "approved_checkpoint_sha256": "3b25e820058fa9847f2b17063e44cd240789e48634b1ba4fc670e1761b14d960",
+      "identity_generation": 3
+    },
+    "current-026": {
+      "approved_checkpoint_sha256": "2ba9742041656447f833a56892509af69b97e07f727208bcc328528635b7db6c",
+      "identity_generation": 1
+    },
+    "current-027": {
+      "approved_checkpoint_sha256": "234ac65c6cf20f731e8f0a545befba15944ae990f30f7867b85fd555d8ec6a4d",
+      "identity_generation": 1
+    },
+    "restart-027": {
+      "approved_checkpoint_sha256": "b6ec8a3b0d97f2c32c044d0269cef473678b45894df2411c54ad49c4191059a3",
+      "identity_generation": 2
+    }
+  },
+  "cold_source_status": "HTTP 409 source_unverified",
+  "cross_version_same_object_exact_recoveries": 2,
+  "fresh_authorized_release_by_copy": [
+    "0.27.0",
+    "0.26.0 rollback"
+  ],
+  "minimum_internal_free_bytes": 21474836480,
+  "observed_allocated_receiver_scratch_bytes": 255512576,
+  "observed_peak_upgrade_worker_rss_bytes": 83558400,
+  "personnel_review_sha256": "314d034f7b8ae81d102ddbc943e3ebaaa148d2581ebe803369e8aace619faa9b",
+  "rollback_source_status": "HTTP 409 source_unverified",
+  "status": "independent_exact_binary_receipts_and_operational_scope_matched",
+  "upgrade_receipt_sha256": "826bb24cbab9a53c68711ed1005e790b35f2aa2aa56becbab3275aaea987691a"
+}
