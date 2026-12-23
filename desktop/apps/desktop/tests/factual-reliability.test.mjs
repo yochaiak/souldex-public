@@ -237,6 +237,61 @@ test('contractions and emphatic negation do not turn missing evidence into a ver
   }
 })
 
+test('a bullet in front of an equality is not a minus sign',()=>{
+  // A local model wrote this list. It was shown as -2, -36 and -24.
+  const list='- 5 + 3 = 8\n- 12 × 3 = 36\n- 20 − 4 = 16'
+  for(const text of [list,list.replace(/^- /gmu,'* '),list.replace(/^- /gmu,'+ '),'- 5 + 3 = 8\n  - 12 × 3 = 36','- **5 + 3 = 8**','- (2 + 3) × 4 = 20','- -5 + 3 = -2','-5 + 3 = -2']){
+    const result=review(text,{question:'Work these out as a list.'})
+    assert.equal(result.content,text)
+    assert.equal(result.audit.counts.computed,text.split('\n').length,text)
+    assert.equal(result.audit.counts.provisional,0,text)
+  }
+  const wrong=review('- 5 + 3 = 9\n  * 12 × 3 = 35\n- 20 − 4 = 16',{question:'Work these out as a list.'})
+  assert.equal(wrong.content,'- 5 + 3 = 8\n  * 12 × 3 = 36\n- 20 − 4 = 16')
+  // Only minus five makes this true. Without the space it reads as a number.
+  assert.equal(review('- 5 + 3 = -2').content,'-5 + 3 = -2')
+  assert.equal(review('-5 + 3 = 8').content,'-5 + 3 = -2')
+  assert.match(review('- 2 3 + 1 = 25').content,/space between digits/u)
+  const evidence=[{id:1,text:'28 + 12 = 40\n28 + 12 = 4 0'}],question='What does the note say about the total?'
+  assert.equal(review('- 28 + 12 = 40 [S1]',{question,evidence}).content,'- 28 + 12 = 40 [S1]')
+  const spaced=review('- 28 + 12 = 4 0 [S1]',{question,evidence}).content
+  assert.match(spaced,/^> 28 \+ 12 = 4 0 \[S1\]\n\n[^\n]*space between digits/u)
+})
+
+test('an absence that an attached source states is reported and not denied in either language',()=>{
+  const cases=[
+    ['en','Is there a record of renewal in the attached register?',"There isn't any record of renewal in the selected register.",[
+      'The file "register.pdf" states: "There isn\'t any record of renewal in the selected register." [S1]',
+      'The attached register states that there isn\'t any record of renewal, as shown on page 1 [S1].',
+      'Based on the attached register, there is no record of renewal.',
+      'There is no record of renewal in the attached register [S1].']],
+    ['he','האם יש במרשם המצורף רישום של חידוש?','אין אף רישום של חידוש במרשם שנבחר.',[
+      'במרשם המצורף נכתב: "אין אף רישום של חידוש במרשם שנבחר." [S1]',
+      'המרשם כולל את המשפט: "אין אף רישום של חידוש במרשם שנבחר."',
+      'אין רישום של חידוש במרשם שנבחר. [S1]',
+      'אין שום רישום של חידוש במרשם המצורף.']]]
+  const denial=/I do not have independent evidence here|אין לי כאן ראיה עצמאית/u
+  for(const [locale,question,source,replies] of cases)for(const reply of replies){
+    const said=reply.replace(/\s*\[S1\]/u,''),options={locale,question}
+    const supported=review(reply,{...options,evidence:[{id:1,text:'Renewal register\n'+source}]})
+    assert.ok(supported.content.includes(said),reply)
+    assert.ok(supported.content.includes('> '+source+' [S1]'),reply)
+    assert.equal(supported.audit.counts.omitted,0,reply)
+    // The same words are still withheld when no attached sentence states them.
+    const unrelated=locale==='he'?'המרשם נפתח בשנת 2024.':'The register was opened in 2024.'
+    const conditional=locale==='he'?'אם אין רישום של חידוש במרשם שנבחר, יש לפנות למשרד.':'If there is no record of renewal in the selected register, ask the office.'
+    const disputed=locale==='he'?'אין רישום של חידוש במרשם שנבחר, אבל נמצאה קבלה.':'There is no record of renewal in the selected register, but a receipt was found.'
+    for(const text of [undefined,unrelated,conditional,disputed]){
+      const result=review(reply,{...options,evidence:text?[{id:1,text}]:[]})
+      assert.match(result.content,denial,reply+' / '+text)
+      assert.ok(!result.content.includes(said),reply+' / '+text)
+    }
+  }
+  const evidence=[{id:1,text:"There isn't any record of renewal in the selected register."}]
+  for(const wider of ['There is no record of renewal in any archive.','There is no record of payment.','There is no record.'])
+    assert.match(review(wider,{question:'Is there a record?',evidence}).content,denial,wider)
+})
+
 test('exact authorized record absence remains a literal source claim and a mismatched source does not prove a global absence',()=>{
   const text='There are no records of a renewal in the selected 2025 register.'
   const en=review(text+' [S1]',{question:'What does the selected register say?',evidence:[{id:1,text}]})

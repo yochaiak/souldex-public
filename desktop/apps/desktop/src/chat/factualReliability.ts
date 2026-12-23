@@ -91,13 +91,35 @@ const boundedEvidence=new RegExp([
 ].join('|'),'iu')
 const separateAbsence=/(?:\b(?:but|however|yet|and)\s+(?=(?:there|no such|the|this|that|it|they|I|we)\b)|(?:אבל|אך|אולם)\s*|\s+ו(?=(?:אין|המכון|המוסד)\s)|[;؛])/iu
 const hypotheticalAbsence=/^(?:if|assuming|suppose|provided that|perhaps|possibly|maybe|it is (?:possible|uncertain|unclear) (?:that|whether)|I (?:wonder|am unsure) (?:if|whether))\b|^(?:אם|בהנחה ש|ייתכן|יתכן|אולי|לא ברור אם)(?!\p{L})/iu
-function recordAbsence(s:string){
+// A source can itself state that a record is missing. Reduce such a statement
+// to its words: emphasis ("isn't any", "אין אף") and the phrase that points to
+// the attached file do not change what is said.
+function absenceWords(text:string){
+  return normalized(text).toLowerCase().replace(/’/gu,"'")
+    .replace(/\bthere (is|are|was|were)n't(?: (?:any|an?))?\b/gu,'there $1 no')
+    .replace(/(?<!\p{L})אין(?:\s+(?:כל|שום|גם|אף))+(?!\p{L})/gu,'אין')
+    .replace(/ in the (?:attached|selected|provided|supplied) \p{L}+/gu,'')
+    .replace(/ ב\p{L}+ (?:ה?מצורף|ה?מצורפת|שצורף|שצורפה|שנבחרה?|הנבחרת?)(?!\p{L})/gu,'')
+}
+// The attached sentence must begin with the claim, word for word. Questions,
+// conditions and sentences that go on to say "but …" do not support it.
+function sourcedAbsence(index:Map<string,number[]>){
+  let stated:string[]|undefined
+  return (clause:string)=>{
+    const match=absenceEn.exec(clause)??absenceHe.exec(clause);if(!match)return false
+    const said=absenceWords(clause.slice(match.index).split(/[,.;:!?"“”״\n]/u)[0])
+    if(said.length<absenceWords(match[0]).length+3)return false
+    stated??=[...index.keys()].filter(line=>recordAbsence(line)&&!contrast.test(line)).map(absenceWords)
+    return stated.some(line=>line.startsWith(said)&&!/^[\p{L}\p{N}]/u.test(line.slice(said.length)))
+  }
+}
+function recordAbsence(s:string,sourced?:(clause:string)=>boolean){
   if(/[?؟]$/u.test(s))return false
   const conditional=/^(?:if|assuming(?: that)?|suppose(?: that)?|provided that)\b[^,;.!?]{1,220}?(?:,\s*|\bthen\b\s+)(.+)$/iu.exec(s)??
     /^(?:אם|בהנחה ש)\s+[^,;.!?]{1,220}?(?:,\s*|\s+אז\s+)(.+)$/u.exec(s)
   return (conditional?.[1]??s).split(separateAbsence).some(part=>{
     const clause=part.trim()
-    return !boundedEvidence.test(clause)&&!hypotheticalAbsence.test(clause)&&(absenceEn.test(clause)||absenceHe.test(clause))
+    return !boundedEvidence.test(clause)&&!hypotheticalAbsence.test(clause)&&(absenceEn.test(clause)||absenceHe.test(clause))&&!sourced?.(clause)
   })
 }
 function boundedAbsence(text:string){
@@ -150,19 +172,26 @@ function integerExpression(input:string):bigint|undefined{
   try{const value=sum();return at===tokens.length?value:undefined}catch{return undefined}
 }
 function arithmetic(line:string){
-  const match=plain(line).replace(/^\$+|\$+$/gu,'').match(/^([-+−×·*()\d\s]+)=\s*([-+−]?\d+(?:\s+\d+)*)\s*\.?$/u)
+  // Markdown shows "- 5 + 3 = 8" as a bullet, so its dash is not a minus sign.
+  const bullet=/^\s*[-*+]\s+/u.exec(line)?.[0]??''
+  const body=line.slice(bullet.length)
+  const match=plain(body).replace(/^\$+|\$+$/gu,'').match(/^([-+−×·*()\d\s]+)=\s*([-+−]?\d+(?:\s+\d+)*)\s*\.?$/u)
   if(!match||!/[+*×·−-]/u.test(match[1].trim().slice(1)))return
   // Spaces around operators are harmless. Between digits they may conceal a
   // missing operator or indicate a grouped number, so do not join the digits.
-  if(/\d\s+\d/u.test(match[1])||/\d\s+\d/u.test(match[2]))return {kind:'ambiguous'} as const
-  const actual=integerExpression(match[1]);if(actual===undefined)return
-  return {kind:'checked',equal:actual===BigInt(match[2].replace('−','-')),correct:match[1].trim()+' = '+actual} as const
+  if(/\d\s+\d/u.test(match[1])||/\d\s+\d/u.test(match[2]))return {kind:'ambiguous',bullet,body} as const
+  const left=match[1].trim(),stated=BigInt(match[2].replace('−','-'))
+  const actual=integerExpression(left);if(actual===undefined)return
+  // "- 5 + 3 = -2" is only true for minus five. Close the space, otherwise the
+  // reader sees a bullet followed by a false equality.
+  if(bullet.trim()==='-'&&actual!==stated&&integerExpression('-'+left)===stated)return {kind:'checked',bullet,body,equal:false,negative:true,correct:'-'+left+' = '+stated} as const
+  return {kind:'checked',bullet,body,equal:actual===stated,negative:false,correct:left+' = '+actual} as const
 }
 function sourceRefs(s:string){return [...s.matchAll(refs)].flatMap(m=>(m[0].match(/\d+/gu)??[]).map(Number))}
 
 export function reviewFactualAnswer(text:string,options:Options){
   const {risk,locale,evidence=[],revised=false,question='',showNote=true,identities=[]}=options
-  const he=locale==='he', index=evidenceIndex(evidence)
+  const he=locale==='he', index=evidenceIndex(evidence), sourced=sourcedAbsence(index)
   const audit:FactualAudit={version:1,risk,revised,claims:[],counts:{source:0,computed:0,provisional:0,omitted:0}}
   const mark=(kind:ClaimKind,status:ClaimStatus)=>{audit.claims.push({kind,status});audit.counts[status]++}
   // Only ordinary exchanges and explicitly requested labels are exempt.
@@ -196,19 +225,19 @@ export function reviewFactualAnswer(text:string,options:Options){
     const equation=arithmetic(line)
     if(equation){
       mark('mathematics',equation.kind==='ambiguous'?'omitted':'computed')
-      const witnesses=index.get(normalized(line))??[]
+      const witnesses=index.get(normalized(equation.body))??[]
       let original:string|undefined
       if(witnesses.length){
-        mark('mathematics','source');quoted.add(witnesses[0]);quotedText.add(normalized(line))
-        original=plain(line)+' [S'+witnesses[0]+']'
+        mark('mathematics','source');quoted.add(witnesses[0]);quotedText.add(normalized(equation.body))
+        original=plain(equation.body)+' [S'+witnesses[0]+']'
       }
       if(equation.kind==='ambiguous'){
         const clarification=he?'לא ניתן לאמת את השוויון כי יש רווח בין ספרות. יש לכתוב כל מספר שלם בלי רווחים או להוסיף את סימן הפעולה החסר.':
           'I couldn’t verify this equality because there is a space between digits. Write each integer without spaces or add the intended operator.'
         return original?'> '+original+'\n\n'+clarification:clarification
       }
-      if(original)return equation.equal?original:'> '+original+'\n\n'+(he?'החישוב המדויק נותן':'The exact calculation gives')+' `'+equation.correct+'`.'
-      return equation.equal?line.replace(refs,''):equation.correct
+      if(original)return equation.equal?equation.bullet+original:'> '+original+'\n\n'+(he?'החישוב המדויק נותן':'The exact calculation gives')+' `'+equation.correct+'`.'
+      return equation.equal?line.replace(refs,''):(equation.negative?'':equation.bullet)+equation.correct
     }
     // Keep citation suffixes bound to the preceding sentence even if ICU
     // treats the bracket as a new sentence after punctuation.
@@ -228,7 +257,7 @@ export function reviewFactualAnswer(text:string,options:Options){
       for(const id of refIds)if(evidence.some(s=>s.id===id))unmatched.add(id)
       const substantive=plain(part)
       if(!substantive||noClaim.test(substantive))return ''
-      const absence=recordAbsence(substantive)
+      const absence=recordAbsence(substantive,sourced)
       if(risk==='ordinary'&&kind==='explanation'&&!refIds.length&&!absence)return part
       if(kind!=='explanation'||selfVerification.test(substantive))needsReview=true
       // A purported citation is not evidence. Drop unbound URLs and reference
