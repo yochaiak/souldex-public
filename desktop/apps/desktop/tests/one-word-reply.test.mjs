@@ -21,7 +21,7 @@ const abort=()=>new AbortController().signal
 const message=(content,extra={})=>({id:'request',role:'user',mode:'auto',localOnly:true,content,...extra})
 const conversation=(messages)=>({id:'owner',model:'fixture',policy:'off',versions:[],messages})
 
-function installModel(t,reply,tool='project'){
+function installModel(t,reply,tool='project',format='none'){
   const calls=[]
   globalThis.isTauri=true
   globalThis.replyTestInvoke=async (name,{message:m})=>{
@@ -31,7 +31,7 @@ function installModel(t,reply,tool='project'){
     assert.equal(name,'infer','Unexpected '+name+' '+m.op+' after '+calls.map(call=>call.purpose).join(', '))
     assert.equal(m.op,'generate')
     calls.push(m)
-    const text=m.purpose==='orchestrate'?JSON.stringify({steps:[{tool,argument:''}],format:'none',scope:'structure'}):reply()
+    const text=m.purpose==='orchestrate'?JSON.stringify({steps:[tool].flat().map(tool=>({tool,argument:''})),format,scope:'structure'}):reply()
     return {type:'done',text,inputTokens:13,outputTokens:1}
   }
   t.after(()=>{delete globalThis.replyTestInvoke;delete globalThis.isTauri})
@@ -141,4 +141,27 @@ test('a document proposed without a file format is answered in the chat unless t
     assert.ok(calls.some(call=>call.purpose==='writing'),messages.at(-1).content)
     assert.ok(!calls.some(call=>call.purpose==='chat'),messages.at(-1).content)
   }
+})
+
+test('a program proposed next to a plain document is left out, and a request for software keeps it',async t=>{
+  const body='# Broken heater\n\nThe heater stopped working on Monday.'
+  const draft={id:'draft',role:'assistant',state:'done',content:'Here is the letter.',writing:{id:'draft',title:'Letter',body,format:'docx'}}
+  const calls=installModel(t,()=>body,['project','writing'],'docx')
+  const purposes=async(messages,extra={})=>{
+    calls.length=0
+    await execute({...conversation(messages),...extra},'en',{signal:abort(),phase(){},delta(){}}).catch(()=>{})
+    return calls.map(call=>call.purpose)
+  }
+  // With a real local model each of these ended as "The project exceeded the local context".
+  for(const messages of [
+    [message('Write a short letter to my landlord about a broken heater.')],
+    [message('צור מסמך Word עם רשימת ציוד לטיול בגשם.')],
+    [{id:'first',role:'user',content:'Write a letter to my landlord.'},draft,message('Make it a little shorter and warmer.')]
+  ])assert.deepEqual(await purposes(messages),['orchestrate','writing'],messages.at(-1).content)
+  for(const [text,extra] of [
+    ['Build a habit tracker and write a report about it.'],
+    ['Create a website for my bakery and write a letter that announces it.'],
+    ['בנה מעקב הרגלים וכתוב עליו דוח.'],
+    ['Write a letter to my landlord.',{project:true}]
+  ])assert.ok(!(await purposes([message(text)],extra)).includes('writing'),text)
 })
