@@ -83,7 +83,7 @@ export type CheckResult={
   errors:string[],baseline?:CheckResult,staticOK?:boolean,workflow?:import('./workflowCheck').WorkflowEvidence,workflows?:import('./workflowCheck').WorkflowEvidence[]
 }
 export type ProjectDecision={choice:Selection,received:string[],attempts:number,inputs:number,outputs:number,elapsedMs:number}
-export type Version = {patchExport?:import('./projectPatch').PatchExport,executionPlan?:import('./execution').ExecutionPlan,executionSuite?:import('./execution').ExecutionPlan[],pendingMilestones?:number,id:string, title:string, created:number, files:Files, path:string, checks:string[],parent?:string,
+export type Version = {pendingPatch?:import('./projectPatch').PendingPatch,patchExport?:import('./projectPatch').PatchExport,executionPlan?:import('./execution').ExecutionPlan,executionSuite?:import('./execution').ExecutionPlan[],pendingMilestones?:number,id:string, title:string, created:number, files:Files, path:string, checks:string[],parent?:string,
   recheckUsage?:import('./workflowCheck').RecheckUsage,
   rejected?:Experience[], project?:boolean, report?:CheckResult, activity?:string[], route?:ProjectDecision, lesson?:Experience, ignored?:boolean,
   browser?:BrowserReceipt, layer?:string, blocked?:Partial<Record<Scope,'failed'|'user'>>,
@@ -100,7 +100,9 @@ export type Controller = {
   showWriting:(id:string)=>void, revealWriting:(doc:Writing,format?:WritingFormat)=>Promise<boolean>,
   openProject:(title:string,files:Files)=>Promise<boolean>,
   runChecks:()=>Promise<void>, reviewPatch:(parent:string)=>Promise<import('./projectPatch').PatchReview|undefined>,
-  savePatch:(review:import('./projectPatch').PatchReview)=>Promise<import('./projectPatch').PatchExport|undefined>,
+  savePatch:(review?:import('./projectPatch').PatchReview)=>Promise<import('./projectPatch').PatchExport|undefined>,
+  dismissPatch:()=>Promise<boolean|undefined>,
+  restored?:string // The saved conversation reopened at launch.
   active:Conversation|undefined, chats:Conversation[], models:string[], model:string, busy:boolean,
   phase:string, dataProgress?:NativeDataProgress, error:string, preview:boolean, togglePreview:()=>void,
   select:(id:string)=>void, create:()=>void, rename:(id:string,title:string)=>void,remove:(id:string)=>void,

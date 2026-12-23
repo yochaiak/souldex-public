@@ -1,6 +1,6 @@
 {
-  "desktop": "0.73.1",
-  "workbench": "0.73.1",
+  "desktop": "0.74.0",
+  "workbench": "0.74.0",
   "soul-runtime": "0.1.0",
   "build": "Desktop source preview",
   "host": "macOS arm64",

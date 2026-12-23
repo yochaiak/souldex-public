@@ -11,8 +11,6 @@ import sqlite3
 import struct
 import zipfile
 
-from lxml import etree as et
-
 from data_readers import check, Text, MIB
 
 
@@ -48,6 +46,8 @@ def archive(path):
 
 
 def events(source):
+    from lxml import etree as et
+
     # libxml2 enforces node/depth limits. Disable XML DTDs and entities even
     # inside Office files, including alternate encodings and nested packages.
     first = True

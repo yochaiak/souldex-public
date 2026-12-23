@@ -163,16 +163,25 @@ test('code and project requests keep the ordinary planning route even after an i
 })
 
 test('capability questions, explanations and figurative language stay conversational',async()=>{
-  const ability=await run('Can you draw images?')
-  assert.deepEqual(ability.purposes,[])
-  assert.match(ability.result.content,/Current status of related capabilities/)
-  assert.equal(ability.result.illustration,undefined)
+  for(const [content,locale] of [['Can you draw images?','en'],['האם אתה יכול לצייר תמונות?','he']]){
+    const {purposes,result}=await run(content,{locale})
+    assert.deepEqual(purposes,[],content)
+    assert.match(result.content,/Current status of related capabilities|מצב היכולות/u)
+    assert.equal(result.illustration,undefined)
+  }
   for(const content of ['How do I draw a landscape?','Draw conclusions from the report.',
     'Illustrate this with a Python example.','Illustrate the difference between averages and medians.',
-    'מה ההבדל בין צילום לאיור?']){
+    'מה ההבדל בין צילום לאיור?','איך מציירים נוף?']){
     const {purposes,result}=await run(content)
     assert.deepEqual(purposes,['chat'],content)
-    assert.equal(result.content,'Conversation')
+    assert.equal(result.illustration,undefined,content)
+    const paragraphs=result.content.split('\n\n')
+    assert.equal(paragraphs.pop(),'Conversation',content)
+    if(paragraphs.length){
+      assert.equal(paragraphs.length,1,content)
+      assert.match(paragraphs[0],/could not independently verify the details|לא הצלחתי לאמת את הפרטים/u)
+      assert.equal(result.factualAudit.counts.provisional,1,content)
+    }
   }
 })
 

@@ -118,7 +118,7 @@ export function completedComparison(c:Conversation,q:Message,m:Message,original=
 
 function verifiedData(c:Conversation,q:Message,m:Message,schemaOnly=false){
   const scope=dataScope(c,q),d=m.data
-  if(!scope)return false
+  if(!scope||d?.pdfFrequency)return false
   const investigation=d?.investigation
   const seen=new Set<string>()
   const measured=d?.plan?.kind==='investigate'&&!!investigation&&!investigation.stop&&

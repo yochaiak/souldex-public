@@ -496,7 +496,7 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
   const has=(tool:SoulTool)=>ids.includes(tool)
   const adapt=async(list:SoulTool[])=>{
     const next=await adaptTools(c,list,events)
-    if(runtime.info.native?.hardware?.memoryPressure==='critical'){
+    if((runtime.info.memoryPressure??runtime.info.native?.hardware?.memoryPressure)==='critical'){
       next.parallelism=1
       next.contextBytes=Math.min(next.contextBytes,9600)
       next.sourceLimit=Math.min(next.sourceLimit,3)

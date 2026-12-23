@@ -71,8 +71,9 @@ const selfVerification=/\b(?:I|we) (?:have )?(?:independently |personally )?(?:v
 // ordinary negation and statements of personal uncertainty retain their form.
 const recordNouns='records?|entries|documentation|references?|evidence|mentions?'
 const entityNouns='institutes?|institutions?|organizations?|organisations?|laborator(?:y|ies)|universit(?:y|ies)|academ(?:y|ies)|awards?|prizes?|honou?rs?|publications?|articles?|papers?|books?|atlases|atlas|documents?|registries|registry|entities|entity|laws?|regulations?'
+const noExistenceEn="there (?:(?:is|are|was|were) no|(?:isn['’]t|aren['’]t|wasn['’]t|weren['’]t)(?: (?:any|a|an))?) "
 const absenceEn=new RegExp([
-  `\\bthere (?:is|are|was|were) no (?:such |known |official |public |documented )*(?:${recordNouns}|${entityNouns})\\b`,
+  `\\b${noExistenceEn}(?:such |known |official |public |documented )*(?:${recordNouns}|${entityNouns})\\b`,
   `^\\s*no (?:such |known |official |public |documented )*(?:${recordNouns})\\b(?: of| for| exist| (?:has|have|was|were) been found)`,
   `\\bno such (?:${entityNouns})\\b[^.!?;]{0,120}\\b(?:exists?|has ever existed|was published|was awarded|can be found)\\b`,
   `\\b(?:I|we) (?:have )?(?:found|located|identified) no (?:${recordNouns})\\b`,
@@ -82,9 +83,12 @@ const absenceEn=new RegExp([
   `\\b(?:the|this|that) (?:${entityNouns})\\b[^.!?;]{0,100}\\b(?:does not exist|doesn't exist|do not exist|was never established)\\b`,
   `\\b(?:is|are|was|were) not (?:a |an )?real (?:${entityNouns})\\b`
 ].join('|'),'iu')
-const absenceHe=/(?<!\p{L})(?:(?:אין|לא נמצא(?:ה|ו)?|לא קיי(?:ם|מת)|לא מצאתי|לא מצאנו)\s+(?:(?:כל|שום|גם)\s+)*(?:תיעוד|רישום|רשומ(?:ה|ות)|אזכור(?:ים)?|ראי(?:ה|ות)|מקור(?:ות)?|מידע מתועד|מוסד|מכון|פרסום|מאמר|מסמך)(?!\p{L})|(?:לא מופיע(?:ה|ים|ות)?|אינו מופיע|אינה מופיעה|לא רשו(?:ם|מה|מים|מות))\s+[^.!?;]{0,100}(?:מאגר(?:ים)?|מסד(?:י)? נתונים|ארכיון|קטלוג|רשומות|ספרות)(?!\p{L})|(?:ה?מכון|ה?מוסד|ה?מעבדה|ה?ארגון|ה?פרס|ה?פרסום|ה?מאמר|ה?מסמך|ה?ספר)(?!\p{L})[^.!?;]{0,90}(?:אינו קיים|אינה קיימת|לא קיי(?:ם|מת)|אינו אמיתי|אינה אמיתית)(?!\p{L}))/u
+const absenceHe=/(?<!\p{L})(?:(?:אין|לא נמצא(?:ה|ו)?|לא קיי(?:ם|מת)|לא מצאתי|לא מצאנו)\s+(?:(?:כל|שום|גם|אף)\s+)*(?:תיעוד|רישום|רשומ(?:ה|ות)|אזכור(?:ים)?|ראי(?:ה|ות)|מקור(?:ות)?|מידע מתועד|מוסד|מכון|פרסום|מאמר|מסמך)(?!\p{L})|(?:לא מופיע(?:ה|ים|ות)?|אינו מופיע|אינה מופיעה|לא רשו(?:ם|מה|מים|מות))\s+[^.!?;]{0,100}(?:מאגר(?:ים)?|מסד(?:י)? נתונים|ארכיון|קטלוג|רשומות|ספרות)(?!\p{L})|(?:ה?מכון|ה?מוסד|ה?מעבדה|ה?ארגון|ה?פרס|ה?פרסום|ה?מאמר|ה?מסמך|ה?ספר)(?!\p{L})[^.!?;]{0,90}(?:אינו קיים|אינה קיימת|לא קיי(?:ם|מת)|אינו אמיתי|אינה אמיתית)(?!\p{L}))/u
 // A statement about the evidence available for this reply is already scoped.
-const boundedEvidence=/^there (?:is|are) no (?:independent |sufficient |reliable )?evidence (?:here|in (?:the )?(?:provided|supplied|available) (?:passage|information|context)) (?:to (?:confirm|verify|establish|identify|answer)|confirming|establishing)\b|^אין (?:ראי(?:ה|ות)|די ראיות) (?:כאן|במידע הזמין|בקטע שסופק) (?:ש(?:מאשר(?:ות|ת)?|מבסס(?:ות|ת)?)|כדי (?:לאמת|לאשר|לבסס|לקבוע))/iu
+const boundedEvidence=new RegExp([
+  `^${noExistenceEn}(?:independent |sufficient |reliable )?evidence (?:here|in (?:the )?(?:provided|supplied|available) (?:passage|information|context)) (?:to (?:confirm|verify|establish|identify|answer)|confirming|establishing|showing|supporting|that)\\b`,
+  '^אין (?:(?:כל|שום|אף) )?(?:ראי(?:ה|ות)|די ראיות) (?:כאן|במידע הזמין|בקטע שסופק) (?:ש(?:מאשר(?:ות|ת)?|מבסס(?:ות|ת)?)|לכך ש|כדי (?:לאמת|לאשר|לבסס|לקבוע))'
+].join('|'),'iu')
 const separateAbsence=/(?:\b(?:but|however|yet|and)\s+(?=(?:there|no such|the|this|that|it|they|I|we)\b)|(?:אבל|אך|אולם)\s*|\s+ו(?=(?:אין|המכון|המוסד)\s)|[;؛])/iu
 const hypotheticalAbsence=/^(?:if|assuming|suppose|provided that|perhaps|possibly|maybe|it is (?:possible|uncertain|unclear) (?:that|whether)|I (?:wonder|am unsure) (?:if|whether))\b|^(?:אם|בהנחה ש|ייתכן|יתכן|אולי|לא ברור אם)(?!\p{L})/iu
 function recordAbsence(s:string){
@@ -146,10 +150,13 @@ function integerExpression(input:string):bigint|undefined{
   try{const value=sum();return at===tokens.length?value:undefined}catch{return undefined}
 }
 function arithmetic(line:string){
-  const match=plain(line).replace(/^\$+|\$+$/gu,'').match(/^([-+−×·*()\d\s]+)=\s*([-+−]?\d+)\s*\.?$/u)
+  const match=plain(line).replace(/^\$+|\$+$/gu,'').match(/^([-+−×·*()\d\s]+)=\s*([-+−]?\d+(?:\s+\d+)*)\s*\.?$/u)
   if(!match||!/[+*×·−-]/u.test(match[1].trim().slice(1)))return
+  // Spaces around operators are harmless. Between digits they may conceal a
+  // missing operator or indicate a grouped number, so do not join the digits.
+  if(/\d\s+\d/u.test(match[1])||/\d\s+\d/u.test(match[2]))return {kind:'ambiguous'} as const
   const actual=integerExpression(match[1]);if(actual===undefined)return
-  return {equal:actual===BigInt(match[2].replace('−','-')),correct:match[1].trim()+' = '+actual}
+  return {kind:'checked',equal:actual===BigInt(match[2].replace('−','-')),correct:match[1].trim()+' = '+actual} as const
 }
 function sourceRefs(s:string){return [...s.matchAll(refs)].flatMap(m=>(m[0].match(/\d+/gu)??[]).map(Number))}
 
@@ -188,14 +195,19 @@ export function reviewFactualAnswer(text:string,options:Options){
     }
     const equation=arithmetic(line)
     if(equation){
-      mark('mathematics','computed')
+      mark('mathematics',equation.kind==='ambiguous'?'omitted':'computed')
       const witnesses=index.get(normalized(line))??[]
+      let original:string|undefined
       if(witnesses.length){
         mark('mathematics','source');quoted.add(witnesses[0]);quotedText.add(normalized(line))
-        const original=plain(line)+' [S'+witnesses[0]+']'
-        if(!equation.equal)return '> '+original+'\n\n'+(he?'החישוב המדויק נותן':'The exact calculation gives')+' `'+equation.correct+'`.'
-        return original
+        original=plain(line)+' [S'+witnesses[0]+']'
       }
+      if(equation.kind==='ambiguous'){
+        const clarification=he?'לא ניתן לאמת את השוויון כי יש רווח בין ספרות. יש לכתוב כל מספר שלם בלי רווחים או להוסיף את סימן הפעולה החסר.':
+          'I couldn’t verify this equality because there is a space between digits. Write each integer without spaces or add the intended operator.'
+        return original?'> '+original+'\n\n'+clarification:clarification
+      }
+      if(original)return equation.equal?original:'> '+original+'\n\n'+(he?'החישוב המדויק נותן':'The exact calculation gives')+' `'+equation.correct+'`.'
       return equation.equal?line.replace(refs,''):equation.correct
     }
     // Keep citation suffixes bound to the preceding sentence even if ICU

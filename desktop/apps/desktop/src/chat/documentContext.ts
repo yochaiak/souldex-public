@@ -406,7 +406,7 @@ export function programLabel(s:Pick<DataStep,'programMode'|'batches'>,locale:Loc
     default:return ''
   }
 }
-function stepEvidence(s:DataStep,i:number,steps:DataStep[],he:boolean,offset:number){
+function stepEvidence(s:DataStep,i:number,steps:DataStep[],he:boolean,offset:number,includeFinal=false){
   const total=s.columns.length?(he?'שורות בתוצאה':'Result rows'):(he?'קטעים באינדקס':'Passages indexed')
   const status=[total+' · '+s.total,s.approximate&&(he?'אומדן או ערך מעוגל':'Estimate or rounded value'),
     s.limited&&(he?'חלק מהתוצאות':'Selected results')].filter(Boolean)
@@ -415,7 +415,7 @@ function stepEvidence(s:DataStep,i:number,steps:DataStep[],he:boolean,offset:num
   return [heading,inputs.length?(he?'שורות במקורות':'Source rows')+' · '+inputs.join(' · '):s.sources.map(dataText).join(' · '),
     programLabel(s,he?'he':'en'),s.inputRows!==undefined&&(he?'שורות קלט':'Input rows')+' · '+s.inputRows,
     s.passageIds?.map(n=>'[S'+n+']').join(' '),
-    ...s.warnings.map(w=>dataText(dataNotice(w,he?'he':'en'))),i<steps.length-1?dataTable(s):''].filter(Boolean).join('\n\n')
+    ...s.warnings.map(w=>dataText(dataNotice(w,he?'he':'en'))),includeFinal||i<steps.length-1?dataTable(s):''].filter(Boolean).join('\n\n')
 }
 
 // References survive copying and rendering to other formats even without the
@@ -459,7 +459,7 @@ export function readableAnswer(messages:Message[],m:Message,locale:Locale,owner?
     }
     const law=verifiedProjective(d,owner),fractional=verifiedFractionalLaw(d,owner)
     const evaluations=law?projectiveTable(law,locale):fractional?fractionalLawTable(fractional,locale):undefined
-    const steps=d.investigation?.steps.map((s,i,all)=>stepEvidence(s,i,all,he,stepOffset(d)))??[]
+    const steps=d.investigation?.steps.map((s,i,all)=>stepEvidence(s,i,all,he,stepOffset(d),!!d.pdfFrequency))??[]
     const sources=d.citations.map((x,i)=>'[S'+(i+1)+'] '+[x.name,citationLocation(x,locale),x.text].map(dataText).join(' · '))
     return [law?projectiveText(law,locale):fractional?fractionalLawText(fractional,locale):m.content,evaluations?dataTable({...evaluations,rows:evaluations.rows.map(row=>row.map(v=>v??projectivePole(locale)))}):dataTable(d),d.limited?(he?'חלק מהתוצאות':'Selected results'):'',
       ...d.warnings.map(w=>dataText(dataNotice(w,locale))),d.comparison&&comparisonEvidence(d.comparison,locale),d.sources.map(dataText).join(' · '),...steps,

@@ -46,6 +46,34 @@ test('standalone arithmetic equalities are independently checked even without so
   assert.doesNotMatch(checked.content,/independently verify/u)
 })
 
+test('spaced digits cannot be joined into an exact arithmetic answer',()=>{
+  const en=review('2 3 + 1 = 25',{question:'Can you check my arithmetic?'})
+  assert.match(en.content,/space between digits/u)
+  assert.doesNotMatch(en.content,/2 3|= 24/u)
+  assert.deepEqual(en.audit.counts,{source:0,computed:0,provisional:0,omitted:1})
+  assert.equal(en.needsReview,false)
+
+  const he=review('9 − 1\u202f2 = -3',{locale:'he',question:'האם החישוב נכון?'})
+  assert.match(he.content,/רווח בין ספרות/u)
+  assert.doesNotMatch(he.content,/= -3/u)
+  assert.deepEqual(he.audit.counts,en.audit.counts)
+  assert.equal(he.needsReview,false)
+
+  const text='8 + 2 = 1 0'
+  const source=review(text+' [S1]',{question:'What does the attached note say?',evidence:[{id:1,text}]})
+  assert.match(source.content,/> 8 \+ 2 = 1 0 \[S1\]/u)
+  assert.match(source.content,/space between digits/u)
+  assert.deepEqual(source.audit.counts,{source:1,computed:0,provisional:0,omitted:1})
+  assert.equal(source.needsReview,false)
+
+  for(const correct of ['23 + 1 = 24','9 − 12 = -3','8 + 2 = 10']){
+    const answer=review(correct)
+    assert.equal(answer.content,correct)
+    assert.equal(answer.audit.counts.computed,1)
+    assert.equal(answer.needsReview,false)
+  }
+})
+
 test('a second model draft cannot become independent evidence by self-assertion',()=>{
   const draft=review('An institute confirmed this claim in 1996.')
   const revised=review('I verified this independently. The phenomenon may be explained by a common mechanism.',{revised:true})
@@ -169,6 +197,44 @@ test('unbound entity and record absence is distinguished from local epistemic un
   const coordinated=review('There is no evidence here to confirm the date, but no such institute exists.')
   assert.match(coordinated.content,/There is no evidence here to confirm the date\./u)
   assert.doesNotMatch(coordinated.content,/no such institute exists/u)
+})
+
+test('contractions and emphatic negation do not turn missing evidence into a verified absence',()=>{
+  for(const sentence of ["There isn't any record of the publication.", 'There aren’t any records of the publication.',
+    "There wasn't a record of the publication.", 'There weren’t any records of the publication.']){
+    const result=review(sentence)
+    assert.ok(!result.content.includes(sentence),sentence)
+    assert.equal(result.audit.counts.omitted,1,sentence)
+    assert.equal(result.needsReview,false,sentence)
+  }
+  const en=review("I cannot confirm the date because there isn't any record of the publication.")
+  assert.match(en.content,/I cannot confirm the date\./u)
+  assert.doesNotMatch(en.content,/isn't any record/u)
+  const he=review('איני יכול לקבוע מתי הוענק הפרס כי אין אף רישום שלו במרשם.',{locale:'he'})
+  assert.match(he.content,/איני יכול לקבוע מתי הוענק הפרס\./u)
+  assert.doesNotMatch(he.content,/אין אף רישום/u)
+
+  for(const [locale,text] of [
+    ['en','There isn’t any evidence here to confirm the publication date.'],
+    ['en','There isn’t any evidence here that the document was published.'],
+    ['en',"If there isn't a record of renewal, ask for the full register."],
+    ['he','אין אף ראיה כאן שמאשרת את מועד הפרסום.'],
+    ['he','אין אף ראיה כאן לכך שהמסמך פורסם.'],
+    ['he','אם אין אף רישום של חידוש, אפשר לבקש את המרשם המלא.']
+  ]){
+    const result=review(text,{locale,question:locale==='he'?'מתי המסמך פורסם?':'When was the record published?'})
+    assert.ok(result.content.includes(text),text)
+    assert.equal(result.audit.counts.omitted,0,text)
+  }
+  for(const [locale,text] of [
+    ['en',"There isn't any record of renewal in the selected register."],
+    ['he','אין אף רישום של חידוש במרשם שנבחר.']
+  ]){
+    const result=review(text+' [S1]',{locale,evidence:[{id:1,text}]})
+    assert.ok(result.content.includes(text+' [S1]'),text)
+    assert.equal(result.audit.counts.source,1)
+    assert.equal(result.audit.counts.omitted,0)
+  }
 })
 
 test('exact authorized record absence remains a literal source claim and a mismatched source does not prove a global absence',()=>{

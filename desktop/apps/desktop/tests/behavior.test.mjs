@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {test} from 'node:test'
 import {build} from 'vite'
-import {compact,expand} from '../src/chat/journal.ts'
+import {compact,expand} from './fixtures/journal.mjs'
 
 // Exercise the real orchestration, replacing only the desktop boundary and
 // model. Native tests cover the production filesystem and isolated runner.

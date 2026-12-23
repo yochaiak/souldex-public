@@ -10,7 +10,6 @@ import json
 import re
 import sqlite3
 
-from data_corpus import STRIDE, cite
 from data_passages import MAX_PASSAGES, TOKEN, normalize, match_token
 from data_readers import check
 
@@ -65,6 +64,8 @@ def postings(db, path, groups, readers):
 
 
 def distribution(db, path, files, plan, out, threads):
+    from data_corpus import STRIDE, cite
+
     groups = parse(plan)
     expr = ' OR '.join(groups)
     doc_count, errors, passages, sections, first_id, last_id = db.execute(

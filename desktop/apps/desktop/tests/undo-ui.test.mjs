@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {build} from 'vite'
-import {compact} from '../src/chat/journal.ts'
+import {compact} from './fixtures/journal.mjs'
 
 let assets,browser
 before(async()=>{

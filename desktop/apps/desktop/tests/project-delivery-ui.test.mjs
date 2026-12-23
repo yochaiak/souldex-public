@@ -94,6 +94,7 @@ for(const research of [false,true])for(const he of [false,true])test((research?'
     })
     await page.exposeFunction('deliveryRequest',async(op,m)=>{
       calls.push({command:op,...m})
+      if(m.op==='release_ready')return null
       if(m.op==='models')return {models:['local'],localOnly:lockedOffline}
       if(m.op==='capabilities')return {version:'1',platform:'fixture',tools:{python:true,node:true,office:true,math:true,publicWeb:research&&!lockedOffline}}
       if(m.op==='watch')return {enabled:false,paused:false,tasks:0,changes:0,state:'disabled',jobs:[]}
@@ -124,6 +125,7 @@ for(const research of [false,true])for(const he of [false,true])test((research?'
       return result
     })
     await page.addInitScript(({owner,he})=>{
+      window.__souldexProbe=true
       localStorage.setItem('conversation',owner)
       localStorage.setItem('ui_language',he?'he':'en')
       window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(command,{message})=>{
@@ -176,6 +178,9 @@ for(const research of [false,true])for(const he of [false,true])test((research?'
     }
     const grant=page.locator('.sdAccessCard')
     const notice=page.locator('.sdResearchNotice')
+    // Send stays off until the saved conversation opens. The client reports
+    // when the restore is done.
+    await waitUntil(()=>calls.some(m=>m.op==='release_ready'),'The saved conversation was not restored')
     if(research){
       await input.fill(goal)
       await notice.waitFor()

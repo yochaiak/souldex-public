@@ -157,12 +157,15 @@ def build():
             result=run(binary,'--exact',test,'--include-ignored',capture=True,**env)
             require('1 passed' in result,test+' unavailable')
         bridge=run(binary,'soul::tests::','--skip','offline_replay',capture=True,**env)
-        require('9 passed' in bridge,'missing product bridge contracts')
-        print('Five native profile and grant checks and nine Engine bridge tests passed.')
-        env.update(SOULDEX_DATA_TEST_BINARY=binary,SOULDEX_RECALL_TEST_BINARY=binary)
+        require('12 passed' in bridge,'missing product bridge contracts')
+        print('Seven native profile, grant and layout checks and twelve Engine bridge tests passed.')
+        env['SOULDEX_RECALL_TEST_BINARY']=binary
         names=['document-fields','identity-learning','cycle11-review','factual-reliability','source-scope','writing','recall-memory','soul-knowledge','runtime-discovery']
-        for args in [['tests/'+n+'.test.mjs' for n in names],
-                     ['--test-name-pattern=public reconciliation|reconciliation verifies|second moments do not|unavailable squared|squared profiling|live verified role recipes|discovers unfamiliar exact|verified full-row role','tests/data-key-discovery.test.mjs']]:
+        # The fixture app has no data runtime and never falls back to the checkout.
+        # Reader checks use the loose binary with this checkout's prepared packages.
+        for data,args in [(binary,['tests/'+n+'.test.mjs' for n in names]),
+                     (binaries[0],['--test-name-pattern=public reconciliation|reconciliation verifies|second moments do not|unavailable squared|squared profiling|live verified role recipes|discovers unfamiliar exact|verified full-row role','tests/data-key-discovery.test.mjs'])]:
+            env['SOULDEX_DATA_TEST_BINARY']=data
             out=run('node','--test','--test-reporter=tap',*args,cwd=APP,capture=True,**env)
             print('\n'.join(out.splitlines()[-8:]))
             require('# skipped 0' in out and re.search(r'# pass [1-9]',out),'missing integration fixtures')

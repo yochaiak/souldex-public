@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {chromium} from 'playwright'
 import {build} from 'vite'
 import {rolldown} from 'rolldown'
-import {compact} from '../src/chat/journal.ts'
+import {compact} from './fixtures/journal.mjs'
 
 // Obtain pins from the real parser. The simulated planner supplies only
 // the grouping. Approval, runtime and model operations remain unavailable.
@@ -134,6 +134,8 @@ async function open(t,he=false,edit=()=>{},images,data){
   },{id:chat.id,he,data:!!data})
   await page.goto('http://localhost/')
   if(chat.messages.length)await page.locator(chat.messages.some(m=>m.buildProgress)?'.sdBuildCard':'.sdResponse').first().waitFor()
+  // Send stays off until the saved conversation opens.
+  else await page.locator('.sdTitle[aria-current=true]').waitFor()
   return page
 }
 

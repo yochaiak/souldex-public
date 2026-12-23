@@ -21,15 +21,21 @@ MARKS = re.compile(r'[\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4\u05c5\u05c7\u064b-\
 PAGE = re.compile(r'^(page|slide) [0-9]+')
 OFFSET = re.compile(r' · \+([0-9]+)$')
 SOURCE_TOKEN = re.compile(r'(?:[^\W_]|[\u0300-\u036f\u0591-\u05bd\u05bf\u05c1-\u05c2\u05c4\u05c5\u05c7\u064b-\u065f\u0670])+')
+COMBINING_DIACRITICS = re.compile(r'[\u0300-\u036f]')
 
 
 def normalize(text):
+    # ASCII is unchanged by Unicode normalization and mark removal.
+    if text.isascii():
+        return text.lower()
     return MARKS.sub('', unicodedata.normalize('NFKC', text).casefold())
 
 
 def match_token(text):
     # Match the unicode61 tokenizer's accent handling for Latin letters.
-    return re.sub('[\u0300-\u036f]', '', unicodedata.normalize('NFD', normalize(text)))
+    if text.isascii():
+        return text.lower()
+    return COMBINING_DIACRITICS.sub('', unicodedata.normalize('NFD', normalize(text)))
 
 
 def identity(tab):

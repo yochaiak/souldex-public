@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url'
 import {execFileSync} from 'node:child_process'
 import {officeRevision,exactOfficeEdit,editableTable,importDraft,validPptxBodyEnds,visiblePptxText} from '../src/chat/officeImport.ts'
 import {sameTableValues,writingBlocks} from '../src/chat/writingFormat.ts'
-import {expand} from '../src/chat/journal.ts'
+import {expand} from './fixtures/journal.mjs'
 
 const sheet=text=>({name:'Budget.xlsx',format:'xlsx',text:'Budget\n'+text})
 const edit=(q,file)=>writingBlocks(exactOfficeEdit(q,file).body)

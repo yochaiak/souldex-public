@@ -640,6 +640,11 @@ pub(super) fn tick_if_due(
                 unsafe {
                     libc::kill(libc::getpid(), libc::SIGKILL);
                 }
+                // The signal can reach another thread first. Stop here so
+                // this one cannot record the report before the process dies.
+                loop {
+                    std::thread::park();
+                }
             }
             match recovered(home, &job, &binding) {
                 Ok(Some((verified, _))) if verified == receipt => finish(&tx, &job.job, &receipt)?,

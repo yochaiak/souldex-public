@@ -3,6 +3,7 @@ import {digest} from './tools'
 
 export type PatchPair={id:string,parent:string,version:string,parentHash:string,versionHash:string}
 type PatchReceipt=PatchPair&{bytes:number,sha256:string}
+export type PendingPatch=PatchReceipt&{request:string}
 export type PatchReview=PatchReceipt&{preview:string,shownBytes:number}
 export type PatchExport=PatchReceipt&{path:string}
 
@@ -52,10 +53,20 @@ function exportPath(raw:PatchReceipt):raw is PatchExport{
     new RegExp('^'+raw.parent+'-'+raw.version+'-[a-f0-9]{32}\\.patch$','iu').test(path.split('/').at(-1)??'')
 }
 
-export function readPatchExport(raw:unknown,review:PatchReview):PatchExport|undefined{
+export function readPatchExport(raw:unknown,review:PendingPatch):PatchExport|undefined{
   const pair:PatchPair={id:review.id,parent:review.parent,version:review.version,parentHash:review.parentHash,versionHash:review.versionHash}
-  if(receipt(raw,pair)&&raw.bytes===review.bytes&&raw.sha256===review.sha256&&exportPath(raw))
+  if(receipt(raw,pair)&&raw.bytes===review.bytes&&raw.sha256===review.sha256&&exportPath(raw)&&
+    raw.path.split('/').at(-1)===pair.parent+'-'+pair.version+'-'+review.request+'.patch')
     return {...pair,bytes:raw.bytes,sha256:raw.sha256,path:raw.path}
+}
+
+export function pendingPatch(c:Conversation,version:Version):PendingPatch|undefined{
+  const pending=version.pendingPatch
+  if(!pending||pending.id!==c.id||pending.version!==version.id||c.selected!==version.id||!key.test(pending.request))return
+  const pair=patchVersions(c,pending.parent)
+  if(!pair||pair.before.hash&&pair.before.hash!==pending.parentHash||pair.after.hash&&pair.after.hash!==pending.versionHash)return
+  const expected:PatchPair={id:c.id,parent:pair.before.id,version:pair.after.id,parentHash:pending.parentHash,versionHash:pending.versionHash}
+  if(receipt(pending,expected))return pending
 }
 
 export function savedPatch(c:Conversation,version:Version):PatchExport|undefined{

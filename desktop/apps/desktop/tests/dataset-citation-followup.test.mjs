@@ -897,4 +897,3 @@ test('actual Excel stage preserves OCR provenance and recovers the same workbook
     assert.ok(!resumed.calls.some(c=>c.op==='citation_quotes'||c.op==='write_staged_report'))
     const read=await readExactQuoteWorkbook(s,resumed.answer.writing,quote,'he')
   })
-

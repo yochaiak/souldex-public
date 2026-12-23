@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {fileURLToPath} from 'node:url'
 import {chromium} from 'playwright'
 import {build} from 'vite'
-import {compact,expand} from '../src/chat/journal.ts'
+import {compact,expand} from './fixtures/journal.mjs'
 
 // Render the real receipt twice to catch references accidentally resolving
 // against another turn. No desktop bridge, network or system clipboard.

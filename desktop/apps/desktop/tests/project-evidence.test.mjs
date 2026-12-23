@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 import {build} from 'vite'
-import {compact,expand} from '../src/chat/journal.ts'
+import {compact,expand} from './fixtures/journal.mjs'
 
 // Exercise the production turn, evidence and journal with disposable
 // in-memory responses in place of the native transport and model.

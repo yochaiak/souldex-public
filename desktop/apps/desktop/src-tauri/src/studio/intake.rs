@@ -910,6 +910,8 @@ zlib.decompressobj = Checked
         assert_eq!(result["sections"][0], "Typed page 42");
         let text = result["sections"][1].as_str().unwrap();
         assert!(text.contains("Local image reader"), "{result}");
+        // Hebrew recognition needs the optional model compiled into the build.
+        #[cfg(feature = "hebrew-ocr")]
         assert!(text.contains("בדיקה בעברית"), "{result}");
         assert_eq!(result["sections"][2], "");
         assert_eq!(

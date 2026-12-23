@@ -63,6 +63,36 @@ test('failed discovery cannot promote past model names or claim an unavailable e
   assert.doesNotMatch(disabled.frame('chat',[{role:'system',content:'Answer'}])[0].content,/fixed-point/)
 })
 
+test('explicit model-free local data and its verification trace skip full runtime inventory',async t=>{
+  globalThis.isTauri=true
+  const calls=[]
+  globalThis.runtimeInvoke=async(_cmd,message)=>{
+    calls.push(message.op)
+    if(message.op==='data_pressure')return {memoryPressure:'critical'}
+    if(message.op==='permissions')return info.access
+    if(message.op==='capabilities')return info.native
+    if(message.op==='models')return {models:info.models}
+    assert.fail('unexpected '+message.op)
+  }
+  t.after(()=>{delete globalThis.isTauri;delete globalThis.runtimeInvoke})
+  const source={id:'local',version:'current',files:1}
+  const local={...thread('Average Bytes'),model:'',datasets:[source]}
+  Object.assign(local.messages[0],{localOnly:true,datasets:[source]})
+  const trace={...local,messages:[{...local.messages[0],content:'How did you verify that?'}]}
+  for(const request of [local,trace]){
+    calls.length=0
+    assert.deepEqual(await discover(request),{models:[],access:info.access,memoryPressure:'critical'})
+    assert.deepEqual([...calls].sort(),['data_pressure','permissions'])
+  }
+  for(const control of [{...local,model:info.models[0]},{
+    ...local,messages:[{...local.messages[0],content:'Which models are installed?'}]
+  }]){
+    calls.length=0
+    assert.deepEqual((await discover(control)).native,info.native)
+    assert.deepEqual([...calls].sort(),['capabilities','models','permissions'])
+  }
+})
+
 test('refreshes models and permissions and executes an available calculator before any chat call',async t=>{
   globalThis.isTauri=true
   const called=[]

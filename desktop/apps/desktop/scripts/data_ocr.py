@@ -6,7 +6,6 @@ Consume the generator inside the article savepoint. An unreadable page or
 expired recognition budget invalidates the document, including prior pages.
 """
 from contextlib import ExitStack, closing
-import ctypes as ct
 from functools import lru_cache
 import hashlib
 import importlib.util
@@ -16,8 +15,6 @@ from pathlib import Path
 import re
 import stat
 import time
-
-from data_formats_docs import chunks
 
 _LIBRARY = Path('/opt/homebrew/opt/tesseract/lib/libtesseract.5.dylib')
 _ENGLISH = Path('/opt/homebrew/share/tessdata/eng.traineddata')
@@ -63,6 +60,8 @@ def available():
 
 @lru_cache(maxsize=1)
 def _library():
+    import ctypes as ct
+
     for name in ('OMP_THREAD_LIMIT', 'OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS',
                  'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
         os.environ[name] = '1'
@@ -119,6 +118,8 @@ def _engine(lib, stack, hebrew=False):
 
 
 def _recognize(lib, handle, bitmap, dpi, deadline, level=_LINE):
+    import ctypes as ct
+
     with ExitStack() as stack:
         monitor = lib.TessMonitorCreate()
         _require(monitor)
@@ -183,6 +184,9 @@ def _combine(english, hebrew):
 
 def extract(path):
     """Yield page-bound chunks, failing closed on partial recognition."""
+    import ctypes as ct
+    from data_formats_docs import chunks
+
     try:
         lib = _library()
         import pypdfium2 as pdfium

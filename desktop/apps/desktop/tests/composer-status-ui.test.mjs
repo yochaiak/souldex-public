@@ -17,7 +17,7 @@ import {voice} from './src/chat/voice'
 import {withApproval} from './src/chat/permissions'
 
 const locale=navigator.language==='he-IL'?'he':'en'
-const drafts=new Map()
+const drafts=window.drafts=new Map()
 const record=(...args)=>window.actions.push(args)
 window.actions=[]
 window.__TAURI_INTERNALS__={invoke:(op,{message})=>record(op,message.op)}
@@ -36,7 +36,7 @@ function Frame(){
     filePlan:state.files?{files:[{path:'index.html'},{path:'styles.css'}]}:undefined,
     draftFiles:state.files?{'styles.css':'body{}'}:undefined})
   const messages=Object.freeze([{id:'q',role:'user',content:'Build a reading list.'},message])
-  const c={active:Object.freeze({id:'chat',model:'local',messages,project,versions:Object.freeze([])}),models:state.offline?[]:['local'],
+  const c={active:state.loading?undefined:Object.freeze({id:'chat',model:'local',messages,project,versions:Object.freeze([])}),models:state.offline?[]:['local'],
     model:state.offline?'':'local',modelInventory:'checked',busy,phase:'Preparing',
     send(text,files){record('send',text,files);return true},stop(){record('stop')}}
   const stopControl=useStopControl(c)
@@ -238,4 +238,25 @@ test('editing a queued correction keeps the new draft ready for manual sending',
   assert.equal(await editor.inputValue(),'עדכון: שמור את הכותרת והצבע')
   await editor.press('Enter')
   assert.deepEqual(await actions(),[['stop'],['send','עדכון: שמור את הכותרת והצבע',[]],['pin']])
+})
+
+test('text typed before a conversation opens joins its saved draft, along with a file still being read',async t=>{
+  const {page,editor,actions,advance}=await open(t)
+  await advance({busy:false,passed:null,loading:true})
+  await page.evaluate(()=>{
+    window.drafts.set('chat',{text:'Saved draft',files:[{name:'saved.txt',text:'saved'}],localOnly:true})
+    window.__TAURI_INTERNALS__.invoke=()=>new Promise(resolve=>{window.finishRead=()=>resolve({sections:['new'],bytes:4})})
+  })
+  await editor.fill('Typed at launch')
+  await page.locator('input[type=file]').setInputFiles({name:'new.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF')})
+  await page.waitForFunction(()=>window.finishRead)
+  await advance({loading:false})
+  assert.equal(await editor.inputValue(),'Saved draft\n\nTyped at launch')
+  assert.match(await page.locator('.sdFiles').innerText(),/saved\.txt/)
+  await page.evaluate(()=>window.finishRead())
+  await page.locator('.sdFiles').getByText('new.pdf').waitFor()
+  assert.deepEqual(await page.evaluate(()=>[...window.drafts].map(([id,draft])=>[id,draft.localOnly])),[['chat',true]])
+  await editor.press('Enter')
+  const [[action,text,files]]=await actions()
+  assert.deepEqual([action,text,files.map(file=>file.name)],['send','Saved draft\n\nTyped at launch',['saved.txt','new.pdf']])
 })

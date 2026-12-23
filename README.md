@@ -10,7 +10,7 @@ SOULDEX Desktop is a free, local-first AI workspace for software development, co
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The public **0.73.1** release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The public **0.74.0** release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 
@@ -24,7 +24,7 @@ Download the guided source setup and verify the ZIP with the published SHA-256 f
 
 Setup prepares the pinned toolchain inputs and builds locally. Use the [source build guide](desktop/docs/INSTALL.md) for operating system, toolchain and storage requirements. [Prepare a local model](desktop/docs/LOCAL-MODELS.md) separately for model-backed work.
 
-[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1)
+[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.74.0)
 
 ## Start with a checked code change
 

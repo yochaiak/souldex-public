@@ -12,7 +12,7 @@ import {fixedSuite} from './projectEvidence'
 import {retainedMessage} from './retained'
 import {workspaceLabels} from './workspaceLabels'
 import {voice} from './voice'
-import {patchVersions,savedPatch,type PatchReview} from './projectPatch'
+import {patchVersions,pendingPatch,savedPatch,type PatchReview} from './projectPatch'
 import {ProjectJobs} from './ProjectJobs'
 import './projectPane.css'
 
@@ -363,7 +363,7 @@ export function ProjectPane({controller:c,locale,version,openPreview,Changes}:Pr
     }
   },[focus])
   const lastFile=useRef('')
-  const [working,wait]=useState<'checks'|'review'|'patch'|'reveal'>()
+  const [working,wait]=useState<'checks'|'review'|'patch'|'resume'|'dismiss'|'reveal'>()
   const [review,setReview]=useState<PatchReview>()
   const [hiddenPatch,hidePatch]=useState('')
   const [error,warn]=useState('')
@@ -372,13 +372,14 @@ export function ProjectPane({controller:c,locale,version,openPreview,Changes}:Pr
     [index,list,compare,version.files])
   const changed=useMemo(()=>index>0?changedPaths(list[compare].files,version.files):[],[index,list,compare,version.files])
   const count=stats?stats.added+stats.modified+stats.removed:0
-  const patchable=index>compare&&count>0&&!!patchVersions(chat,list[compare].id)
+  const interrupted=pendingPatch(chat,version)
+  const patchable=!interrupted&&index>compare&&count>0&&!!patchVersions(chat,list[compare].id)
   const previousPatch=savedPatch(chat,version)
   const patch=previousPatch?.path!==hiddenPatch?previousPatch:undefined
   const patchParent=patch?list.findIndex(item=>item.id===patch.parent):-1
   const he=locale==='he'
   const reveal=he?'הצגה ב־Finder':'Show in Finder'
-  async function action(type:'checks'|'review'|'patch'|'reveal'){
+  async function action(type:NonNullable<typeof working>){
     if(pending)return
     warn('');wait(type)
     try {
@@ -393,6 +394,10 @@ export function ProjectPane({controller:c,locale,version,openPreview,Changes}:Pr
         if(!review||review.parent!==list[compare].id||review.version!==version.id||!await c.savePatch(review))
           warn(t.errorPatch)
         setReview(undefined)
+      } else if(type==='resume'){
+        if(!await c.savePatch())warn(t.errorPatch)
+      } else if(type==='dismiss'){
+        if(!await c.dismissPatch())warn(t.errorPatch)
       } else if(patch){
         await studio({op:'reveal_patch',id:patch.id,version:patch.version,parent:patch.parent,
           patch:patch.path.split('/').at(-1),sha256:patch.sha256,bytes:patch.bytes})
@@ -455,6 +460,12 @@ export function ProjectPane({controller:c,locale,version,openPreview,Changes}:Pr
     {(c.busy||working)&&<div className="sdRepoStatus" role="status">
       <LoaderCircle size={15} className="sdSpin"/><span>{checking?c.phase||l.wait:working==='patch'?t.saving:l.working}</span>
       {c.busy&&(!working||checking)&&<button onClick={c.stop}><Square size={13} fill="currentColor"/>{v.stop}</button>}
+    </div>}
+    {interrupted&&<div className="sdRepoStatus" role="status">
+      <span>{he?'אפשר להמשיך בייצוא שאושר.':'The approved export can be resumed.'}</span>
+      <button disabled={pending} onClick={()=>void action('resume')}>{he?'המשך ייצוא':'Resume export'}</button>
+      <button disabled={pending} onClick={()=>void action('dismiss')}
+        title={he?'קובץ שכבר נשמר יישאר בדיסק':'Any file already written stays on disk'}>{he?'ביטול המשך':'Dismiss pending export'}</button>
     </div>}
     {patch&&<div className="sdRepoStatus" role="status">
       <details><summary>{he?'השינויים יוצאו לקובץ':'Changes exported'} · {t.version} {patchParent+1} {he?'←':'→'} {t.version} {index+1}</summary><bdi dir="ltr">{patch.path}</bdi></details>

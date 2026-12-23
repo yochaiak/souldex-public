@@ -318,6 +318,8 @@ test('the no-model composer saves a literal document lookup and reopens its orig
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(command,{message})=>window.cycle12Native(command,message)}
   },saved.id)
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens.
+  await page.getByText('I have the note.',{exact:true}).waitFor()
   const input=page.locator('.sdComposer textarea'),send=page.getByRole('button',{name:'Send message',exact:true})
   await input.fill('Extract "Valve limit" from the attached document')
   for(let i=0;i<50&&!await send.isEnabled();i++)await new Promise(r=>setTimeout(r,50))

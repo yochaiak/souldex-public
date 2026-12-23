@@ -1,5 +1,16 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.74.0
+
+- Paste two to eight counting questions about selected PDFs, one per line, in English or Hebrew. One reply gives an exact count for each and quotes an example when there is one. It does not need a local model. [See the wording](docs/DATA.md).
+- “How many PDFs mention …” also works without a local model when every selected file is a PDF.
+- After a sum and a count over the same unchanged table, SOULDEX answers the average from those two verified results. This also works after a restart and without a local model.
+- When a chat reply contains an equation with a space between digits, such as `2 3 + 1 = 25`, SOULDEX says that it cannot verify it and asks for a clear version. It no longer joins the digits and shows a computed result.
+- More replies that say something does not exist are now marked as unverified, including “there isn’t any record” and the Hebrew form “אין אף”. Statements limited to the files you supplied keep their wording.
+- Text and attachments you add while a saved conversation opens at launch stay in the composer. If that conversation already has a draft, both are shown. Send becomes available when the conversation is open.
+- If saving a reviewed patch is interrupted, choose **Resume export** or **Dismiss pending export** after reopening the project. Resuming checks the saved approval and does not write a second file.
+- Searching chat history and asking about documents again are faster. On one busy Mac, typing a whole search over 40 synthetic conversations took 9 ms of search work instead of 86 ms. Repeated questions over 12 PDFs took a median of 67 ms instead of 87 ms.
+
 ## Desktop and Workbench 0.73.1
 
 - Desktop now flags unverified Hebrew text recognition and explains how to supply the text offline. The bilingual guidance appears in the composer and source reader.

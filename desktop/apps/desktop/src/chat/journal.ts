@@ -1,4 +1,5 @@
 import type {Conversation,Files} from './kinds'
+import {restorePdfFrequency} from './dataPdfFrequency'
 
 // Keep complete versions in memory. On disk store each distinct source once
 // per conversation, including deleted files needed for rollback. No shared
@@ -22,7 +23,8 @@ export function compact(chat:Conversation){
 // invalid persisted marker so the preview will check the saved file.
 function officeOrigins(chat:Conversation){
   if(!Array.isArray(chat?.messages))return chat
-  return {...chat,messages:chat.messages.map(message=>{
+  return {...chat,messages:chat.messages.map((saved,i)=>{
+    const message=saved?.data&&Object.hasOwn(saved.data,'pdfFrequency')?restorePdfFrequency(saved,chat.messages[i-1]):saved
     const writing=message?.writing
     if(writing&&(writing.format==='docx'||writing.format==='xlsx')&&message.quoteReport)
       return {...message,writing:{...writing,officePreview:'exact' as const}}

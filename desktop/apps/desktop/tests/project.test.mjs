@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {build} from 'vite'
-import {compact,expand} from '../src/chat/journal.ts'
+import {compact,expand} from './fixtures/journal.mjs'
 import {validPath,validateProject,previewFiles} from '../src/chat/projectFiles.ts'
 
 const buildResult=await build({configFile:false,logLevel:'error',build:{

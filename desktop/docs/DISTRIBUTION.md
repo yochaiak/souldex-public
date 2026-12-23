@@ -5,7 +5,7 @@ This [source edition](../releases/compatibility.json) pairs Desktop and Workbenc
 | Goal | First result | What is available |
 | --- | --- | --- |
 | Inspect a chat and check the amounts | Run `python3.11 -IBS tools/preview-sample.py` from the project root | Four [synthetic CSV cases](../examples/reconcile/README.md). The script checks a saved session offline. |
-| Try Desktop 0.73.1 | [Build on Apple silicon](INSTALL.md), use a new namespace, select two sample files | Native sources and matched Workbench. A prepared toolchain and dependency cache are required. No public installer. |
+| Try Desktop 0.74.0 | [Build on Apple silicon](INSTALL.md), use a new namespace, select two sample files | Native sources and matched Workbench. A prepared toolchain and dependency cache are required. No public installer. |
 
 ## Where the answer comes from
 

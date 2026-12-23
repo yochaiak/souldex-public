@@ -84,6 +84,7 @@ export type DataReceipt={
   manifestOnly?:boolean
   manifestRead?:boolean
   frequency?:{counts:number[],readable:number,refs:(number|null)[],readers:number,byMatches:number[][]}
+  pdfFrequency?:{locale:import('./kinds').Locale,receipts:DataReceipt[]}
   documentStats?:{files:number,readable:number,excluded:number,ocr:number,passages:number,sections:number}
   collectionOverview?:{files:number,tableFiles:number,inspectedTableFiles:number,tables:number,
     documents:number,selectedDocuments:number,readableDocuments:number,
