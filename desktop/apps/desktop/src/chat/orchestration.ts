@@ -204,8 +204,13 @@ function researchReview(plan:ResearchAcquisition){
 
 function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,photoTopic?:string){
   const q=c.messages.at(-1)!
+  // A document needs a file format. A local model often proposes one without
+  // it, even for a short question. Answer that in the chat, unless the words
+  // ask for a document or the conversation already has one.
+  const file=plan.format!=='none'||!!network||writingIntent(q.content)||c.messages.some(m=>m.writing||m.version)
   const merged=plan.steps.filter(({tool})=>{
     if(q.mode==='chat'&&['project','build','writing','draw'].includes(tool))return false
+    if(tool==='writing'&&!file)return false
     if(tool==='data')return false
     if(tool==='research')return !!network
     if(tool==='photo')return !!photoTopic||network?.kind==='search'||!!visualIntent(q,c.messages.at(-2))
