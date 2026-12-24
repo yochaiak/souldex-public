@@ -1,5 +1,14 @@
 # Version history
 
+## Enterprise 0.28.0 · keep your place, and a wider safety check
+
+- When the reply to the release of a finance or grouped report is lost, the workspace asks the service what happened. If the files were released, it offers recovery of the same approved files. Before, it offered a second release, which the service refuses.
+- A refresh of your access keeps the selected source, also when it is on a later page of the list. If you no longer have access to that source, nothing is selected. Before, the workspace selected the only remaining source without saying so.
+- The gateway bundles SQLite 3.54.1 in place of 3.50.2. The older version can return stale process memory when a database is opened with a tampered write-ahead log ([RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459)). Keep the service folder and its backups private in every version.
+- [New tests](docs/ENTERPRISE-PILOT.md#check-tenant-separation-crash-recovery-and-queue-limits) cover three things an organization relies on. A member of another tenant is refused on every API route that works with tenant data, and each refusal is audited. An approval is used once, even when the gateway is killed during the release. The waiting queue holds its limits before and after a crash.
+- The source check `tools/review_source.py` works on its own edition again. In 0.27.0 it stopped with an error.
+- The stopped-copy upgrade and rollback now start from 0.27.0. The data worker is unchanged, so an existing worker approval stays valid.
+
 ## Enterprise 0.27.0 · governed personnel and payments evaluation
 
 - Add a reproducible synthetic staffing and payments scenario to the ministry evaluation. Use explicitly versioned assignments and a separate decimal calculation to verify period totals, mismatches and exceptions.

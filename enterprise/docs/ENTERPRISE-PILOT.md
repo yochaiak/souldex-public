@@ -153,6 +153,21 @@ The signed 0.13.0 gateway passed the complete reconciliation HTTP fixture, the 0
 
 The signed 0.12.0 gateway passed the source ACL HTTP acceptance and the authenticated bilingual browser workflow with the signed desktop 0.48.0 DataRuntime. The 0.11.0-to-0.12.0 schema and quality receipt upgrade also passed. The two desktop DataRuntime trees were byte-identical. The standalone directory-scale fixture still requires normal system memory pressure; the directory lifecycle was exercised through the browser workflow.
 
+### Check tenant separation, crash recovery and queue limits
+
+This check needs the gateway and a separately approved standalone worker. It creates two invented organizations in a temporary folder and takes a few minutes.
+
+```sh
+python3.14 -IBS crates/enterprise/tests/safety_boundaries_http.py \
+  --binary "$binary" --runtime "$worker" --standalone-digest "$approved_worker_digest"
+```
+
+- **Tenants.** One complete workflow uses every API route. Each request is first sent unchanged by a member of the other organization who holds every role there. It must be refused and appear in the audit.
+- **Release.** The gateway is killed around seven approved file releases. After the restart the owner must receive the exact approved files, and each approval must have been used once.
+- **Queue.** One comparison runs and eight wait. The ninth waiting request must be refused without a record. An operator limit must keep room for the other organization, also after the gateway was killed.
+
+The kill ends the process. The check does not cover a power loss or a damaged disk.
+
 ## Host administration
 
 Run the executable under a dedicated local service OS account with an administrator-selected private directory (mode `0700`). The CLI accepts one bounded JSON administrative operation through stdin. It creates `enterprise.sqlite`, `objects/` and `receipts/` in the private directory. Neither these contents nor token/key material belong in Git.

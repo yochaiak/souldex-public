@@ -1,10 +1,12 @@
-# SOULDEX Enterprise 0.27.0
+# SOULDEX Enterprise 0.28.0
 
 **Source edition · local evaluation with invented budget data**
 
 Reconcile synthetic staffing entitlements and payments by approved assignment version. A separate reviewer can approve exact grouped CSV and JSON reports, and the requester can recover released files while both sources remain authorized. A separately approved Apple silicon runtime is required.
 
 [Personnel and payments walkthrough](evaluation/enterprise/README.md#reconcile-personnel-and-payments) · [Current-policy recovery](crates/enterprise/RESTORE-RECONNECT.md) · [Queue limits](crates/enterprise/DEPLOYMENT.md#limit-the-waiting-queue)
+
+**New in 0.28.0.** The workspace keeps your selected source after a refresh and offers recovery when the reply to a release is lost. The gateway bundles a newer SQLite that closes a memory exposure. [All changes](CHANGELOG.md)
 
 Use the native gateway for integrity and JSON Lines inspection on the documented Linux x86-64 receiver. Review the verification attached to this release for the operating system, toolchain and exercised scope. Managed finance and PDF use a separate approved Apple silicon macOS runtime.
 
@@ -70,7 +72,7 @@ python3 -IBS verify-kit.py
 python3 -IBS evaluation/enterprise/pilot.py --help
 ~~~
 
-This archive includes source and evaluation materials. The gateway embeds a separate [172-file source offer](releases/enterprise-files.txt) at `GET /source`. That endpoint remains available without authentication or sponsorship. The repository’s support information and the evaluation guide travel with the outer archive. There is no prebuilt executable, model or Desktop bundle here.
+This archive includes source and evaluation materials. The gateway embeds a separate [176-file source offer](releases/enterprise-files.txt) at `GET /source`. That endpoint remains available without authentication or sponsorship. The repository’s support information and the evaluation guide travel with the outer archive. There is no prebuilt executable, model or Desktop bundle here.
 
 ## Run locally
 

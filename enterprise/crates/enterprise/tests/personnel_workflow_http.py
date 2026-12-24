@@ -507,7 +507,7 @@ def main():
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--archive-sha256", required=True)
     parser.add_argument("--offer-sha256", required=True)
-    parser.add_argument("--edition", default="0.27.0")
+    parser.add_argument("--edition", default="0.28.0")
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--approved-binary-sha256")
     parser.add_argument("--runtime", type=Path)

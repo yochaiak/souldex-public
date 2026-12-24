@@ -138,6 +138,7 @@ crates/enterprise/tests/record_reconciliation_http.py
 crates/enterprise/tests/reference_http.py
 crates/enterprise/tests/restore_launch_fixture.py
 crates/enterprise/tests/runtime_probe.py
+crates/enterprise/tests/safety_boundaries_http.py
 crates/enterprise/tests/saved_comparison_browser.mjs
 crates/enterprise/tests/saved_comparison_http.py
 crates/enterprise/tests/schema_http.py
@@ -149,7 +150,10 @@ crates/enterprise/tests/source_connector_http.py
 crates/enterprise/tests/source_offer.py
 crates/enterprise/tests/spill_acceptance.py
 crates/enterprise/tests/standalone_runtime.py
+crates/enterprise/tests/standalone_startup_state.py
 crates/enterprise/tests/workspace_browser.mjs
+crates/enterprise/tests/workspace_refresh_source.mjs
+crates/enterprise/tests/workspace_release_recovery.mjs
 crates/runtime_layout.rs
 docs/COMPARISON.md
 docs/ENTERPRISE-PILOT.md
