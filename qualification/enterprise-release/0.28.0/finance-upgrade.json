@@ -1,0 +1,53 @@
+{
+  "finance": {
+    "approved_reports_released_before_upgrade": 2,
+    "earlier_edition_checkpoint_refused_before_listener": true,
+    "exact_reports_collected_after_second_guarded_restart": 2,
+    "exact_reports_collected_after_upgrade": 2,
+    "fresh_calculation_on_a_physical_copy": "exact",
+    "old_receipts_on_a_physical_copy": "HTTP 409 source_unverified",
+    "preserved_copy_unchanged": true,
+    "release_replies_lost_before_upgrade": 1,
+    "report_artifact_sha256": [
+      "938c48e58281fd28d77e850f99d97e492514daad393062e3ac627f30633a09c0",
+      "e63dd91cf9abe02f78467f2e777bff454928b6d04145746796738f9b707300c7"
+    ],
+    "rollback_fresh_report_approved_released_and_recovered": true,
+    "rollback_used_preserved_copy": true,
+    "stale_identity_observation_refused_before_listener": true,
+    "uses_per_approval": 1,
+    "work_done_after_the_upgrade_is_absent_after_rollback": true
+  },
+  "gateway": {
+    "baseline_edition": "0.27.0",
+    "baseline_gateway_sha256": "c977b8a8d3ac665b8a0cc0317929bfd8fe8453b7251fabde6bb2c2be441ab39c",
+    "changed_tenant_pre_upgrade_receipts_refused": 2,
+    "checkpoint_history_event_counts": [
+      8,
+      4
+    ],
+    "checkpoint_recaptured_against_independent_current_policy": true,
+    "current_revocation_and_tenant_isolation_preserved": true,
+    "guarded_rollback_loopback_start": 200,
+    "guarded_upgraded_loopback_start": 200,
+    "integrity_audit_chain_preserved": true,
+    "new_durable_receipts": 1,
+    "new_static_observation_approved_for_guarded_restart": true,
+    "original_approval_and_refused_store_inventories_preserved": true,
+    "previous_edition_checkpoint_refused_before_listener": true,
+    "rollback_used_only_preserved_previous_store": true,
+    "stale_authorization_snapshot_refused_before_listener": true,
+    "stale_static_identity_observation_refused_before_restart": true,
+    "synthetic_tenants": 2,
+    "unchanged_tenant_pre_upgrade_receipts_reopened": 1,
+    "upgraded_checkpoint_refused_on_previous_edition": true,
+    "upgraded_edition": "0.28.0",
+    "upgraded_gateway_sha256": "de853175f04c89f886143a169fe7d3d96b20fb95dc829af2fd024aa4d5bc66e8"
+  },
+  "new_edition": "0.28.0",
+  "new_gateway_sha256": "de853175f04c89f886143a169fe7d3d96b20fb95dc829af2fd024aa4d5bc66e8",
+  "old_edition": "0.27.0",
+  "old_gateway_sha256": "c977b8a8d3ac665b8a0cc0317929bfd8fe8453b7251fabde6bb2c2be441ab39c",
+  "synthetic": true,
+  "worker_manifest_sha256": "4d5d7702ff621b6760af132e43971f5bdabfd36a4d078c814b1aaf88fe70c904"
+}

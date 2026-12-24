@@ -261,6 +261,8 @@ def compile_enterprise(frozen, env, target):
 def main():
     os.umask(0o077)
     check(platform.system() == "Darwin", "Enterprise packaging requires macOS")
+    check(not (ROOT / "crates/enterprise/edition").exists(),
+          "This is the development repository. Export the edition with tools/enterprise_release.py and package that folder")
     check(shutil.disk_usage(ROOT).free >= BUILD_RESERVE, "Free at least 22 GiB before packaging the enterprise service")
     private = ROOT / ".private"
     releases = private / "enterprise-releases"

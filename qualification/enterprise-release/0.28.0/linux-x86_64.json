@@ -1,0 +1,85 @@
+{
+  "architecture": "x86_64",
+  "archive_sha256": "7572557c76504b322edcb99ac42411e31d0582d6eb6ec99980f01078e5f12629",
+  "build": {
+    "offline_locked": true,
+    "process_network_denial_control": true,
+    "target_had_prior_artifacts": false
+  },
+  "checksums_file_sha256": "2455b3821eac19653cd65b54c6caec52ab97f839d6530ab7385647bae6438b60",
+  "edition": "0.28.0",
+  "gateway_sha256": "eefb28c1e4081373c0d2980ad7781d776821160dc786a8566c72d97f6643d9d6",
+  "guarded_restore": {
+    "current_restart": 200,
+    "old_policy_refused_before_listener": true,
+    "revoked_actor_after_restart": 403,
+    "stopped_inventory_preserved": true
+  },
+  "hosted_image_version": "20261129.29.1",
+  "integrity": {
+    "audit_continuity_checked": true,
+    "cold_copy_files": 3,
+    "permissions": {
+      "anonymous_audit": 401,
+      "auditor_audit": 200,
+      "auditor_verify_source": 403,
+      "planner_audit": 403,
+      "planner_verify_source": 200
+    },
+    "rows": 8,
+    "source_members_served_unauthenticated": 176
+  },
+  "jsonl": {
+    "authorization_controls": 9,
+    "fixture_refusals": 24,
+    "no_new_analytical_jobs_or_receipts": true,
+    "no_worker_runtime": true,
+    "oracle_paths": 4,
+    "restart_checked": true,
+    "revocation_checked": true,
+    "source_rows": [
+      3,
+      4
+    ]
+  },
+  "kernel": "7.0.0-1020-azure",
+  "linux_loopback_only_control": true,
+  "linux_managed_refusal": {
+    "app_probe_stage": "platform",
+    "app_refused_before_listener": true,
+    "standalone_probe_stage": "platform",
+    "standalone_refused_before_listener": true,
+    "stopped_inventory_preserved": true
+  },
+  "linux_offline_inet_sockets_denied": true,
+  "linux_tools": {
+    "cc": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "ld": "GNU ld (GNU Binutils for Ubuntu) 2.42",
+    "libc": "ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)"
+  },
+  "linux_unprivileged_receiver": true,
+  "managed_worker_exercised": false,
+  "offer_sha256": "e879e3f840afe676183324b87ced64207676cf0d1d6c210aa17796ba29a35d82",
+  "operating_system": "Ubuntu 24.04.5 LTS",
+  "platform": "Linux",
+  "python": "3.12.3",
+  "receiver_free_bytes": 90438238208,
+  "receiver_memory_kib": 16367500,
+  "registry_cache": {
+    "archives": 229,
+    "inventory_sha256": "fb97bb665f496faa82789e31738e54cb463ded46400e3c8fd438ad63f3f82452"
+  },
+  "release_source_commit": "8f53c961334bdbaa61a84e7dcc09ea859d612c59",
+  "source": {
+    "cargo_lock_sha256": "a1a2756fa761b85696a7fc42d21e47d42629c3e3bcbf9825c6f472ae35a34e16",
+    "kit_verified_files": 196,
+    "outer_files": 203,
+    "source_offer_members": 176
+  },
+  "toolchain": {
+    "cargo": "cargo 1.97.1 (c980f4866 2026-06-30)",
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)"
+  },
+  "whole_host_offline": false
+}

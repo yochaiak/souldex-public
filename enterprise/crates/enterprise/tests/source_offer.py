@@ -37,7 +37,9 @@ with tempfile.TemporaryDirectory() as folder:
             raise ValueError("gateway source offer bytes differ from the prepared archive")
         with zipfile.ZipFile(io.BytesIO(raw)) as z:
             names=(root/'releases/enterprise-files.txt').read_text().splitlines()
-            if z.namelist()!=names or any(z.read(n)!=(root/n).read_bytes() for n in names):
+            # The development repository keeps the edition's own copies in this folder.
+            own=root/'crates/enterprise/edition'
+            if z.namelist()!=names or any(z.read(n)!=(own/n if (own/n).exists() else root/n).read_bytes() for n in names):
                 raise ValueError('source offer differs from checkout')
             print('Unauthenticated loopback source offer matched',len(names),'source files.')
         c.close()

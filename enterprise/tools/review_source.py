@@ -1,4 +1,4 @@
-"""Read-only comparison with the Enterprise 0.27.0 source edition."""
+"""Read-only comparison with the Enterprise 0.28.0 source edition."""
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright Yochai Akoka
 import argparse
@@ -11,7 +11,7 @@ from zlib import error as CompressionError
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "FILES.sha256"
-PIN = "278b0d152dc6007882eae1c5695bdda18787253761d9fc9245bad60a6b4aafae"
+PIN = "a8afdb21422b332552eb7edc4c559f118c9978ed5bfd6f624f08a233ad4d3dcb"
 
 
 def require(condition, message):
@@ -35,8 +35,7 @@ def originals():
         expected, name = row.split("  ", 1)
         files[name] = read_original(name, expected)
     names = files["releases/enterprise-files.txt"].decode("utf-8").splitlines()
-    require(len(files) == 192 and len(names) == 171 and names == sorted(set(names))
-            and set(names) <= files.keys(), "Unexpected source inventory")
+    require(names == sorted(set(names)) and set(names) <= files.keys(), "Unexpected source inventory")
     return files, names
 
 
@@ -77,10 +76,10 @@ def main():
     args = parser.parse_args()
     try:
         files, names = originals()
-        print("193 original files verified, including 171 gateway source inputs.")
+        print(f"{len(files)} original files verified, including {len(names)} gateway source inputs.")
         if args.offer is not None:
             compare(args.offer, files, names)
-            print("All 171 supplied ZIP members match the reviewed files.")
+            print(f"All {len(names)} supplied ZIP members match the reviewed files.")
         exercise(files["evaluation/enterprise/allocations.csv"])
     except (OSError, ValueError, BadZipFile, RuntimeError, CompressionError, EOFError):
         raise SystemExit("Unable to read the reviewed source or offer.") from None

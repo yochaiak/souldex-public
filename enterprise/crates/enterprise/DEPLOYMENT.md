@@ -1,4 +1,4 @@
-# Enterprise 0.27.0 · local evaluation
+# Enterprise 0.28.0 · local evaluation
 
 The enterprise gateway is a separate process and private SQLite service root. The current source implements a loopback operational pilot. The full pilot API and fixtures are described in [`docs/ENTERPRISE-PILOT.md`](../../docs/ENTERPRISE-PILOT.md). The desktop/Enterprise binaries and their service data remain independent.
 

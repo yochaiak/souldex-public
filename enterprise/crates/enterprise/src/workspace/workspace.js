@@ -457,7 +457,9 @@ async function resumeSession() {
 async function refreshAccess() {
   if(scopeLocked())return;
   const previous=S.workspace?wsKey(S.workspace):null;
-  const previousSource=S.source?sourceKey(S.source):null;
+  const previousSource=S.source?{
+    id:S.source.source.id,key:sourceKey(S.source),after:S.sources[S.sources.indexOf(S.source)-1]?.source.id
+  }:null;
   invalidate();S.workspace=null;S.source=null;S.sources=[];S.sourceNext=null;
   S.memberships=[];S.membershipNext=null;S.notice=null;
   await task('memberships',async()=>{
@@ -467,7 +469,7 @@ async function refreshAccess() {
     const chosen=S.memberships.find(w=>wsKey(w)===previous)||(S.memberships.length===1?S.memberships[0]:null);
     if(chosen){
       S.workspace=chosen;
-      await sourcePage(false,previousSource);
+      await sourcePage(false,wsKey(chosen)===previous?previousSource:null);
     }
     if(!S.memberships.length)setNotice(t('No authorized workspaces are currently available.','אין כרגע סביבת עבודה מורשית זמינה.'),'warn');
     scheduleExpiry();
@@ -488,20 +490,37 @@ function validMembershipPage(page) {
     validId(item.workspace)&&positive(item.policy_revision)&&positive(item.valid_until)&&
     Array.isArray(item.roles)&&Array.isArray(item.workspace_actions));
 }
-async function sourcePage(append=false,prior=null) {
-  if(!S.workspace)return;
+async function authorizedSourcePage(after) {
   const p=await api('/v1/session/sources',{...wsBody(),expected_revision:S.workspace.policy_revision,
-    after:append?S.sourceNext:null,limit:pageSize});
+    after,limit:pageSize});
   if(p.tenant!==S.workspace.tenant||p.workspace!==S.workspace.workspace||
     p.policy_revision!==S.workspace.policy_revision||!Array.isArray(p.sources)||p.sources.some(item=>
       !validId(item.source?.id)||!digest(item.source?.version)||!positive(item.source.acl_revision)||
-      !positive(item.valid_until)||!Array.isArray(item.actions)))throw new ApiError(409,'policy_stale');
+      !positive(item.valid_until)||!Array.isArray(item.actions))||
+    p.next!==null&&(!validId(p.next)||after&&p.next<=after))throw new ApiError(409,'policy_stale');
+  return p;
+}
+async function sourcePage(append=false,prior=null) {
+  if(!S.workspace)return;
+  const p=await authorizedSourcePage(append?S.sourceNext:null);
   if(append){
     const known=new Set(S.sources.map(sourceKey));
     S.sources.push(...p.sources.filter(s=>!known.has(sourceKey(s))));
+    S.sources.sort((a,b)=>a.source.id<b.source.id?-1:a.source.id>b.source.id?1:0);
   }else{
     S.sources=p.sources;
-    S.source=S.sources.find(s=>sourceKey(s)===prior)||(S.sources.length===1?S.sources[0]:null);
+    S.source=prior?S.sources.find(s=>sourceKey(s)===prior.key)||null:S.sources.length===1?S.sources[0]:null;
+    if(prior&&!S.source&&p.next&&p.next<prior.id){
+      // Recheck the exact previous source near its last known position.
+      // Keep the first page's cursor so More sources still fills the gap.
+      let after=prior.after>p.next?prior.after:p.next;
+      while(!S.source&&after&&after<prior.id){
+        const page=await authorizedSourcePage(after);
+        S.source=page.sources.find(s=>sourceKey(s)===prior.key)||null;
+        if(S.source)S.sources.push(S.source);
+        after=page.next;
+      }
+    }
     restoreDraft();
   }
   S.sourceNext=p.next;
@@ -1489,7 +1508,9 @@ async function releaseFinanceExport(approval,recover=false) {
   const state=S.financeExport;
   await task(recover?'finance-export-recover':'finance-export-release',async()=>{
     const lookup={...scoped(),approval_id:approval.id};
-    const result=recover?await api('/v1/approvals/recover-finance',approvalRecoveryRequest(approval,lookup)):await api('/v1/approvals/release-finance',lookup);
+    const result=recover?await api('/v1/approvals/recover-finance',approvalRecoveryRequest(approval,lookup)):
+      await releaseReportOnce('finance',lookup,state,approval,()=>S.financeExport===state&&financeReportsAvailable());
+    if(!result)return;
     const consumption=result.consumption;
     if(consumption?.id!==approval.id||consumption.action_sha256!==approval.action_sha256||consumption.scope?.actor!==S.actor||
       !digest(consumption.receipt_sha256))throw new ApiError(503,'service_unavailable');
@@ -2419,6 +2440,38 @@ function currentGroupedExport(rec) {
 function approvalDecisionLive(approval) {
   return !!approval?.decision&&Number.isSafeInteger(approval.decision.expires_ms)&&approval.decision.expires_ms>Date.now();
 }
+function approvalConsumptionMatches(consumption,approval) {
+  return consumption?.id===approval.id&&consumption.action_sha256===approval.action_sha256&&
+    consumption.approver===approval.decision?.approver&&consumption.policy_revision===approval.policy_revision&&
+    exactDocumentValue(consumption.scope,approval.scope)&&digest(consumption.receipt_sha256);
+}
+async function releaseReportOnce(kind,lookup,state,approval,current) {
+  const epoch=S.epoch;
+  try {
+    return await api('/v1/approvals/release-'+kind,lookup);
+  } catch(error) {
+    if(epoch!==S.epoch||!current()||state.approval!==approval)throw new Superseded();
+    if(!(error instanceof TypeError)&&!(error instanceof ApiError&&error.status>=500))throw error;
+
+    // The service may already have consumed the approval. Ask for metadata
+    // within the original scope before offering another release or recovery.
+    state.approval=null;state.released=null;
+    const checked=await api('/v1/approvals/status-'+kind,lookup);
+    if(!current()||state.approval!==null||state.id!==lookup.approval_id)throw new Superseded();
+    if(checked.id!==approval.id||checked.action_sha256!==approval.action_sha256||
+      checked.operation?.artifact_sha256!==approval.operation.artifact_sha256||
+      checked.operation.destination_sha256!==approval.operation.destination_sha256||
+      checked.source_binding!==approval.source_binding||!exactDocumentValue(checked.scope,approval.scope)||checked.scope?.actor!==S.actor||
+      checked.policy_revision!==S.workspace?.policy_revision||checked.policy_revision!==approval.policy_revision||
+      checked.decision?.approver!==approval.decision.approver||!approvalDecisionLive(checked)||
+      checked.consumption&&!approvalConsumptionMatches(checked.consumption,checked))throw new ApiError(409,'job_conflict');
+    state.approval=checked;
+    if(!checked.consumption)throw error;
+    setNotice(t('The service released the approved report. Recover the files from this approval.',
+      'השירות שחרר את הדוח המאושר. שחזרו את הקבצים מהאישור הזה.'));
+    return null;
+  }
+}
 function approvalRecoveryRequest(approval,lookup) {
   return {lookup,expected_artifact_sha256:approval.operation.artifact_sha256,expected_consumption_receipt_sha256:approval.consumption.receipt_sha256};
 }
@@ -2477,7 +2530,9 @@ async function releaseGroupedExport(rec,recover=false) {
   if(!approvalDecisionLive(approval)){state.released=null;announce(t('The independent approval expired. Request a new approval.','תוקף האישור הבלתי תלוי פג. בקשו אישור חדש.'),'warn');return;}
   await task(recover?'grouped-export-recover':'grouped-export-release',async()=>{
     const lookup=groupedOwnerLookup(rec);
-    const released=recover?await api('/v1/approvals/recover-grouped',{lookup,expected_consumption_receipt_sha256:approval.consumption.receipt_sha256}):await api('/v1/approvals/release-grouped',lookup);
+    const released=recover?await api('/v1/approvals/recover-grouped',{lookup,expected_consumption_receipt_sha256:approval.consumption.receipt_sha256}):
+      await releaseReportOnce('grouped',lookup,state,approval,()=>currentGroupedExport(rec)&&rec.reportExport===state);
+    if(!released)return;
     if(!currentGroupedExport(rec)||rec.reportExport!==state||released.consumption?.id!==approval.id||released.consumption.action_sha256!==approval.action_sha256||!digest(released.consumption.receipt_sha256))throw new ApiError(409,'job_conflict');
     if(recover&&released.consumption.receipt_sha256!==approval.consumption.receipt_sha256)throw new ApiError(409,'job_conflict');
     const artifact=await verifiedGroupedArtifact(released.artifact_json,approval,lookup.sources,'export');
@@ -3005,11 +3060,6 @@ function sameDocumentApproval(prior,current) {
   return prior?.id===current?.id&&prior.action_sha256===current.action_sha256&&
     prior.operation.artifact_sha256===current.operation.artifact_sha256;
 }
-function documentConsumptionMatches(consumption,approval) {
-  return consumption?.id===approval.id&&consumption.action_sha256===approval.action_sha256&&
-    consumption.approver===approval.decision?.approver&&consumption.policy_revision===approval.policy_revision&&
-    exactDocumentValue(consumption.scope,approval.scope)&&digest(consumption.receipt_sha256);
-}
 function validDocumentExportFiles(files,manifest=false,kind=documentReportKind) {
   const expected=kind===documentComparisonKind?documentComparisonFiles:documentReportFiles;
   return Array.isArray(files)&&files.length===2&&files.every((file,index)=>file.filename===expected[index][0]&&
@@ -3138,7 +3188,7 @@ async function recheckComparisonExport(comparison,explicit=false) {
     !await documentApprovalBound(checked,lookup,'export',documentComparisonKind))throw new ApiError(409,'job_conflict');
   if(prior&&sameDocumentApproval(prior,checked)){
     state.files=files;
-    if(released&&liveDocumentApproval(checked)&&documentConsumptionMatches(checked.consumption,checked)&&
+    if(released&&liveDocumentApproval(checked)&&approvalConsumptionMatches(checked.consumption,checked)&&
       checked.consumption.receipt_sha256===released.consumption.receipt_sha256)state.released=released;
   }
   state.approval=checked;
@@ -3152,7 +3202,7 @@ async function releaseComparisonExport(comparison,recover=false) {
     state.released=null;
     const result=recover?await api('/v1/approvals/recover-document-comparison',{lookup,expected_consumption_receipt_sha256:approval.consumption.receipt_sha256}):
       await api('/v1/approvals/release-document-comparison',lookup);
-    if(!comparisonExportCurrent(comparison)||comparison.reportExport!==state||!documentConsumptionMatches(result.consumption,approval)||
+    if(!comparisonExportCurrent(comparison)||comparison.reportExport!==state||!approvalConsumptionMatches(result.consumption,approval)||
       recover&&result.consumption.receipt_sha256!==approval.consumption.receipt_sha256)throw new ApiError(409,'job_conflict');
     const artifact=await verifiedComparisonArtifact(result.artifact_json,approval,lookup,'export');
     if(!comparison.result.every((entry,i)=>exactDocumentValue(artifact.evidence.searches[i].plan,entry.plan)&&
@@ -3161,7 +3211,7 @@ async function releaseComparisonExport(comparison,recover=false) {
       throw new ApiError(503,'service_unavailable');
     const checked=await api('/v1/approvals/status-document-comparison',lookup);
     if(!comparisonExportCurrent(comparison)||comparison.reportExport!==state||!await documentApprovalBound(checked,lookup,'export',kind)||
-      !sameDocumentApproval(approval,checked)||!liveDocumentApproval(checked)||!documentConsumptionMatches(checked.consumption,checked)||
+      !sameDocumentApproval(approval,checked)||!liveDocumentApproval(checked)||!approvalConsumptionMatches(checked.consumption,checked)||
       checked.consumption.receipt_sha256!==result.consumption.receipt_sha256)throw new ApiError(409,'job_conflict');
     state.approval=checked;state.released={artifact,consumption:result.consumption};
   });
@@ -3225,7 +3275,7 @@ async function recheckDocumentExport(search,explicit=false) {
   if(!currentDocumentExport(search)||search.reportExport!==state||!await documentApprovalBound(checked,lookup,'export'))throw new ApiError(409,'job_conflict');
   if(prior&&sameDocumentApproval(prior,checked)){
     state.files=files;
-    if(released&&liveDocumentApproval(checked)&&documentConsumptionMatches(checked.consumption,checked)&&
+    if(released&&liveDocumentApproval(checked)&&approvalConsumptionMatches(checked.consumption,checked)&&
       checked.consumption.receipt_sha256===released.consumption.receipt_sha256)state.released=released;
   }
   state.approval=checked;
@@ -3239,14 +3289,14 @@ async function releaseDocumentExport(search,recover=false) {
     state.released=null;
     const result=recover?await api('/v1/approvals/recover-document',{lookup,expected_consumption_receipt_sha256:approval.consumption.receipt_sha256}):
       await api('/v1/approvals/release-document',lookup);
-    if(!currentDocumentExport(search)||search.reportExport!==state||!documentConsumptionMatches(result.consumption,approval)||
+    if(!currentDocumentExport(search)||search.reportExport!==state||!approvalConsumptionMatches(result.consumption,approval)||
       recover&&result.consumption.receipt_sha256!==approval.consumption.receipt_sha256)throw new ApiError(409,'job_conflict');
     const artifact=await verifiedDocumentArtifact(result.artifact_json,approval,lookup,'export');
     if(!exactDocumentValue(artifact.evidence.plan,search.preview)||!exactDocumentValue(artifact.evidence.result,search.response.result)||
       state.files&&state.files.some((file,index)=>file.sha256!==artifact.files[index].sha256||file.bytes!==new TextEncoder().encode(artifact.files[index].content).length))throw new ApiError(503,'service_unavailable');
     const checked=await api('/v1/approvals/status-document',lookup);
     if(!currentDocumentExport(search)||search.reportExport!==state||!await documentApprovalBound(checked,lookup,'export')||
-      !sameDocumentApproval(approval,checked)||!liveDocumentApproval(checked)||!documentConsumptionMatches(checked.consumption,checked)||
+      !sameDocumentApproval(approval,checked)||!liveDocumentApproval(checked)||!approvalConsumptionMatches(checked.consumption,checked)||
       checked.consumption.receipt_sha256!==result.consumption.receipt_sha256)throw new ApiError(409,'job_conflict');
     state.approval=checked;state.released={artifact,consumption:result.consumption};
   });
