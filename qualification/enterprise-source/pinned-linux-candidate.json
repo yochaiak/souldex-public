@@ -1,0 +1,21 @@
+{
+  "edition": "0.28.0",
+  "source_commit": "f16969e714084030bc22c8ca93f4eb4f5735e337",
+  "assets": {
+    "checksums": {
+      "bytes": 214,
+      "sha256": "2455b3821eac19653cd65b54c6caec52ab97f839d6530ab7385647bae6438b60"
+    },
+    "offer": {
+      "bytes": 973319,
+      "sha256": "e879e3f840afe676183324b87ced64207676cf0d1d6c210aa17796ba29a35d82"
+    },
+    "source": {
+      "bytes": 1041648,
+      "sha256": "7572557c76504b322edcb99ac42411e31d0582d6eb6ec99980f01078e5f12629"
+    }
+  },
+  "outer_files": 203,
+  "kit_files": 196,
+  "offer_members": 176
+}
