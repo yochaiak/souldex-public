@@ -178,8 +178,8 @@ def check():
         SAFETY: (SAFETY_SET + "-source.zip", SAFETY_SET + "-SHA256SUMS.txt"),
     }
     routes = (
-        ("", "en", (DESKTOP, ENTERPRISE)),
-        ("he/", "he", (DESKTOP, ENTERPRISE)),
+        ("", "en", (DESKTOP, SAFETY)),
+        ("he/", "he", (DESKTOP, SAFETY)),
         ("desktop/", "en", (DESKTOP,)),
         ("enterprise/", "en", (ENTERPRISE, LINUX, CONNECTOR, QUEUE, PERSONNEL, SAFETY)),
         ("he/enterprise/", "he", (ENTERPRISE, LINUX, CONNECTOR, QUEUE, PERSONNEL, SAFETY)),
