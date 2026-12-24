@@ -1,4 +1,4 @@
-name: Desktop source clean Mac qualification
+name: Desktop 0.73.0 source clean Mac qualification
 on:
   push:
     branches: [codex/souldex-clean-mac-qualification]
