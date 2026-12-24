@@ -1,6 +1,6 @@
 # Enterprise 0.25.0 receiver verification
 
-The exact public candidate source commit is `985ec940c1f3896b86cd9b00b7181b84c35fac64`. The two packaged archives and checksum file match the [pinned inputs](release-inputs.json). Local and hosted copies matched byte for byte. The [package builder](../build.py) reproduces the source assets from the commit.
+The exact public candidate source commit is `7137b6326ad764a962a108373b86370c1eec71bf`. The two packaged archives and checksum file match the [pinned inputs](release-inputs.json). Local and hosted copies matched byte for byte. The [package builder](../build.py) reproduces the source assets from the commit.
 
 | Scope | Verification |
 | --- | --- |

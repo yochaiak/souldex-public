@@ -1,6 +1,6 @@
 # Enterprise 0.24.0 receiver verification
 
-The released source commit is `19a4aaa2529d147acd73a021733aa5fb7a405156`. The published release assets match the [pinned input record](release-inputs.json) byte for byte. The [package builder](../build.py) reproduces the outer source archive and corresponding source offer from that commit. Independently built candidate packages on Apple silicon and native Linux matched all three digests.
+The released source commit is `bdc68c809f907c787bf769d59bb2832f8e49b4d6`. The published release assets match the [pinned input record](release-inputs.json) byte for byte. The [package builder](../build.py) reproduces the outer source archive and corresponding source offer from that commit. Independently built candidate packages on Apple silicon and native Linux matched all three digests.
 
 | Receiver | Qualification |
 | --- | --- |

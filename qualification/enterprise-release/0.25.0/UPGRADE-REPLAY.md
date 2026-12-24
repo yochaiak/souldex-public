@@ -23,4 +23,4 @@ Only the sanitized first-party test results are retained. The run creates dispos
 
 ## Exact receiver result
 
-Three fresh synthetic runs on Apple silicon macOS 26.2 produced byte-identical sanitized receipts. The 0.24.0 released source commit was `19a4aaa2529d147acd73a021733aa5fb7a405156`; the 0.25.0 candidate was `985ec940c1f3896b86cd9b00b7181b84c35fac64`. Both receivers used Rust 1.97.1 and separate initially empty build targets. See the baseline qualification, exact public release input pins, and candidate qualification alongside this fixture.
+Three fresh synthetic runs on Apple silicon macOS 26.2 produced byte-identical sanitized receipts. The 0.24.0 released source commit was `bdc68c809f907c787bf769d59bb2832f8e49b4d6`; the 0.25.0 candidate was `7137b6326ad764a962a108373b86370c1eec71bf`. Both receivers used Rust 1.97.1 and separate initially empty build targets. See the baseline qualification, exact public release input pins, and candidate qualification alongside this fixture.

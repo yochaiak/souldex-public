@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
   "source": "soul-engine/core",
-  "revision": "c387d534f4f0a83b62f300e61a58a102a7e85a09 + frozen 0.1.0 transfer extension + projective law extension in Desktop source + exceptions module core/src/robust.rs and its tests from public Engine 0.4.0, c7e6e28e3a068d2ec13adaa0f91ef691f87d78ac",
+  "revision": "c387d534f4f0a83b62f300e61a58a102a7e85a09 + frozen 0.1.0 transfer extension + projective law extension in Desktop source + exceptions module core/src/robust.rs and its tests from public Engine 0.4.0, 25af4ba8cb16fe8763fb94ad4fd4ebf06ae186fb",
   "sha256": "dcf616603b85f845a3efbad072400710ca05becfb8ea6f010e49e69d5836b3ad",
   "members": {
     "Cargo.toml": "57f848285232c2320a4d06d3ca21a3b2a125df26ea2bc6d407d95bea36b8e188",
