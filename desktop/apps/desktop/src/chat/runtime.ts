@@ -23,7 +23,9 @@ import {authoredProjectDelivery,deliveryDestinations,deliveryResearch} from './p
 
 export type NativeInventory={version:string,platform:string,hardware?:{memoryBytes?:number,logicalCores?:number,physicalCores?:number,performanceCores?:number,memoryPressure:'normal'|'warning'|'critical'|'unknown'},tools:Record<string,boolean>}
 type Access={mode:'ask'|'auto'|'full',isolated:boolean}
-export type Inventory={native?:NativeInventory,models:string[],access?:Access,unverifiedModels?:boolean,imageStatus?:ImageDiscovery}
+type MemoryPressure=NonNullable<NativeInventory['hardware']>['memoryPressure']
+export type Inventory={native?:NativeInventory,models:string[],access?:Access,unverifiedModels?:boolean,imageStatus?:ImageDiscovery,
+  memoryPressure?:MemoryPressure}
 type Entry={label:string,he:string,requires:string[],detail:string,detailHe:string,terms:RegExp}
 
 // The same catalog drives tool selection, the local model's operating
@@ -235,6 +237,18 @@ async function bounded<T>(work:Promise<T>,signal?:AbortSignal,timeoutMs=1400):Pr
 export async function discover(c:Conversation,known:string[]=[],signal?:AbortSignal):Promise<Inventory>{
   if(!(globalThis as {isTauri?:boolean}).isTauri)return {models:known.length?known:c.model?[c.model]:[]}
   const last=c.messages.at(-1)
+  const accessRequest=()=>bounded(studio<Access>({op:'permissions'}),signal)
+  const accessInfo=(access:Access|undefined)=>access&&['auto','ask','full'].includes(access.mode)?access:undefined
+  // Model-free requests about one local source use the data broker or
+  // describe a saved calculation. Native data calls still admit work and
+  // verify every grant. Capability questions use full discovery below.
+  if(c.model===''&&(c.policy==='auto'||c.policy==='soul')&&last?.role==='user'&&last.localOnly&&
+    last.datasets?.length===1&&(requestKind(c.messages)==='data'||traceQuestion(last.content))){
+    const [hardware,access]=await Promise.all([
+      bounded(studio<{memoryPressure?:MemoryPressure}>({op:'data_pressure'}),signal),accessRequest()
+    ])
+    return {models:[],access:accessInfo(access),memoryPressure:hardware?.memoryPressure}
+  }
   const inspect=!!last&&runtimeQuestion(last)&&!traceQuestion(last.content)
   const inventory=inspect&&inventoryQuestion.test(last.content.trim())
   const checkImage=explicitImageGeneration(c.messages)||inspect&&(inventory||catalog.imageGeneration.terms.test(last.content))
@@ -243,11 +257,11 @@ export async function discover(c:Conversation,known:string[]=[],signal?:AbortSig
   const capabilityWait=inspect?11000:1400
   const [native,access,names,imageStatus]=await Promise.all([
     bounded(studio<NativeInventory>({op:'capabilities'}),signal,capabilityWait),
-    bounded(studio<Access>({op:'permissions'}),signal),
+    accessRequest(),
     bounded(models(),signal),
     checkImage?bounded(localImageStatus('en'),signal,capabilityWait):Promise.resolve(undefined)
   ])
-  return {native:native?.tools?native:undefined,access:access&&['auto','ask','full'].includes(access.mode)?access:undefined,
+  return {native:native?.tools?native:undefined,access:accessInfo(access),
     unverifiedModels:!names,imageStatus:checkImage?(imageStatus??'unknown'):undefined,
     models:(names??[]).filter(name=>/^(?:[\w.-]+\/)?[\w.-]+(?::[\w.-]+)?$/.test(name))}
 }

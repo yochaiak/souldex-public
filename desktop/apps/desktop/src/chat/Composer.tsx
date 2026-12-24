@@ -39,6 +39,11 @@ import './Composer.css'
 
 export type Draft = {text:string; files:Attachment[];warning?:string;needsData?:boolean;localOnly?:boolean}
 const empty:Draft = {text:'',files:[]}
+// The newer text goes last, where the caret is.
+const joined=(saved:Draft,typed:Draft):Draft=>({
+  text:[saved.text.trimEnd(),typed.text].filter(Boolean).join('\n\n'),files:[...saved.files,...typed.files],
+  warning:[saved.warning,typed.warning].filter(Boolean).join('\n')||undefined,
+  needsData:saved.needsData||typed.needsData,localOnly:saved.localOnly||typed.localOnly})
 
 export type Intake={preview:(text:string)=>void;restore:(draft:Draft)=>boolean;
   reviewedTable:(name:string,csv:string,owner:string)=>Promise<boolean>;
@@ -84,6 +89,19 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
   const key = c.active?.id || ''
   const {review,changing}=usePermissions()
   const [draft,update] = useState<Draft>(()=>drafts.get(key) || empty)
+  // At launch this composer is on screen before the saved conversation opens
+  // in it. The draft then moves to that conversation. A file read can outlast
+  // the move, so it finds the draft through this ref.
+  const slot=useRef(key)
+  useLayoutEffect(()=>{
+    const from=slot.current
+    if(from===key)return
+    slot.current=key
+    const typed=drafts.get(from),saved=drafts.get(key)
+    const next=saved&&typed?joined(saved,typed):typed??saved
+    drafts.delete(from)
+    if(next){drafts.set(key,next);update(next)}
+  },[key,drafts])
   const [status,showStatus] = useState<{id:string;locale:Locale;request:number}>()
   const [attachmentProgress,setAttachmentProgress]=useState<{name?:string;position?:number;total:number}>()
   const [attachmentAnnouncement,announceAttachment]=useState('')
@@ -155,13 +173,19 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
   const savedDestination=projectResume?.plan.research&&!projectResume.web.length?deliveryDestinations(projectResume.researchRequest):undefined
   const destinations=!analyzing&&!tooLong&&!projectLookup&&!c.localOnly?savedDestination??outbound(turns,localImage):[]
   const localOnly=localImage||!!draft.localOnly&&destinations.length>0
-  const available = analyzing||!!quoteExportIntent(turns)||!!datasetCitationIntent(turns)||detachedLawEvaluation(turns)||!!noteRequest(turns.at(-1))||c.models.includes(c.model)||!!packageCommand(c.active,turns.at(-1))||!!projectLookup||!files.length&&backgroundProjectIntent(c.active,text)||!!preferenceAction(turns.at(-1)!)||imageEditIntent(turns)||imageRequest||canExport(c.active,text,files)||canUndo(c.active,text,files)||
-    canReportStatus(c.active,text,files)||mathIntent(turns.at(-1)!)||identityIntent(turns.at(-1),c.active)||documentFieldIntent(turns.at(-1),c.active)||(!tooLong&&(requestKind(turns)==='inspect'||!localOnly&&(requestKind(turns)==='research'||!!photoQuery(turns))))
+  // Saved conversations and models load together at launch. Until then a
+  // message has no conversation to go to, so it stays in the composer.
+  const available = c.modelInventory!=='checking'&&(analyzing||!!quoteExportIntent(turns)||!!datasetCitationIntent(turns)||detachedLawEvaluation(turns)||!!noteRequest(turns.at(-1))||c.models.includes(c.model)||!!packageCommand(c.active,turns.at(-1))||!!projectLookup||!files.length&&backgroundProjectIntent(c.active,text)||!!preferenceAction(turns.at(-1)!)||imageEditIntent(turns)||imageRequest||canExport(c.active,text,files)||canUndo(c.active,text,files)||
+    canReportStatus(c.active,text,files)||mathIntent(turns.at(-1)!)||identityIntent(turns.at(-1),c.active)||documentFieldIntent(turns.at(-1),c.active)||(!tooLong&&(requestKind(turns)==='inspect'||!localOnly&&(requestKind(turns)==='research'||!!photoQuery(turns)))))
   const valid = !(analyzing&&files.length)&&!!text.trim() && !tooLong && !reading && !warning && !changing && !review && available
   const missingModel=!c.busy&&!available&&!canAsk&&(!!text.trim()||!!c.models.length||c.modelInventory==='checked'||c.modelInventory==='unverified')
   const waitingForModels=!warning&&!c.error&&!tooLong&&missingModel&&c.modelInventory==='checking'
   const modelError=!warning&&(!!c.error&&!!c.modelNotice||!c.error&&!tooLong&&missingModel&&!waitingForModels)
-  const error=warning||c.error||(tooLong?t.promptLimit:'')||(missingModel?modelAvailability(c,locale):'')
+  // Files attached at launch can arrive in a data conversation, which reads
+  // its sources in place and cannot send attachments.
+  const error=warning||c.error||(tooLong?t.promptLimit:'')||(missingModel?modelAvailability(c,locale):'')||(analyzing&&files.length?
+    locale==='he'?'כדי להמשיך כאן יש להסיר את הקבצים המצורפים. לניתוח יש לבחור את המקור באמצעות כפתור ניתוח נתונים.':
+      'Remove the attached files to continue here. To analyze a file, choose it with Analyze data.':'')
   const modelActions=modelError&&!c.busy&&!review&&!changing&&!reading
   const retryReply=modelActions&&canRetryLocalReply(c)
   const canInterrupt=!stopping&&!!live&&valid&&!canAsk&&!files.length&&!review
@@ -173,8 +197,8 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
     if(next===draft&&valid&&!c.error)submit()
   },[c.busy,draft,valid,c.error])
   function change(changes:Partial<Draft>) {
-    const next = {...(drafts.get(key)||empty), ...changes}
-    drafts.set(key,next)
+    const next = {...(drafts.get(slot.current)||empty), ...changes}
+    drafts.set(slot.current,next)
     update(next)
   }
   useLayoutEffect(()=>{
@@ -217,7 +241,7 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
       return
     }
     if(pending.current){
-      change({warning:drafts.get(key)?.warning||t.readBusy})
+      change({warning:drafts.get(slot.current)?.warning||t.readBusy})
       return
     }
     const operation=new AbortController()
@@ -225,14 +249,14 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
     setAttachmentProgress({total:list.length})
     announceAttachment('')
     setReading(true)
-    const prior=drafts.get(key)?.files??files
+    const prior=drafts.get(slot.current)?.files??files
     try {
       const {items,warning} = await readFiles(list,prior,t,{signal:operation.signal,progress:(name,position,total)=>{
         if(pending.current===operation&&!operation.signal.aborted)setAttachmentProgress({name,position,total})
       }})
       if(pending.current!==operation)return
-      change({files:items,warning:warning||drafts.get(key)?.warning,needsData:warning?false:drafts.get(key)?.needsData})
-      const added=items.length-prior.length
+      const latest=drafts.get(slot.current)??empty,added=items.length-prior.length
+      change({files:[...latest.files,...items.slice(prior.length)],warning:warning||latest.warning,needsData:warning?false:latest.needsData})
       if(added>0)announceAttachment(locale==='he'?(added===1?'קובץ צורף.':added+' קבצים צורפו.'):
         (added===1?'Attachment added.':added+' attachments added.'))
       if(!document.querySelector('dialog[open]'))editor.current?.focus({preventScroll:true})
@@ -249,7 +273,7 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
   }
   async function attachVideo(){
     if(reading||pending.current||c.busy||analyzing||review||changing)return
-    if((drafts.get(key)?.files??files).length>=5){change({warning:t.tooMany,needsData:false});return}
+    if((drafts.get(slot.current)?.files??files).length>=5){change({warning:t.tooMany,needsData:false});return}
     const operation=new AbortController(),job=uid()
     const cancel=()=>{void studio({op:'video',action:'cancel',job}).catch(()=>{})}
     operation.signal.addEventListener('abort',cancel,{once:true})
@@ -258,7 +282,7 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
     try{
       const receipt=await studio<VideoReceipt>({op:'video',action:'analyze',locale,job})
       if(pending.current!==operation||receipt.cancelled)return
-      const video=videoAttachment(receipt,t),current=drafts.get(key)?.files??files
+      const video=videoAttachment(receipt,t),current=drafts.get(slot.current)?.files??files
       const bytes=(s:string)=>new TextEncoder().encode(s).length
       if(current.some(file=>file.name.normalize().toLowerCase()===video.name.normalize().toLowerCase())){
         change({warning:t.duplicate,needsData:false});return
@@ -267,7 +291,7 @@ export function Composer({c,t,editor,open,openProject,openModels,openRecording,d
       if(current.reduce((total,file)=>total+bytes(file.text),bytes(video.text))>2*1024*1024){
         change({warning:t.totalLimit,needsData:false});return
       }
-      change({files:[...current,video],warning:drafts.get(key)?.warning})
+      change({files:[...current,video],warning:drafts.get(slot.current)?.warning})
       announceAttachment(locale==='he'?'הסרטון צורף כקטעי תמונה שנדגמו.':'Sampled video frames attached.')
       editor.current?.focus({preventScroll:true})
     }catch(error){

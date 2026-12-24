@@ -4,7 +4,7 @@ Desktop runs locally. The renderer presents the conversation, the native broker 
 
 ```mermaid
 flowchart LR
-  subgraph Desktop["Desktop · 0.73.1"]
+  subgraph Desktop["Desktop · 0.74.0"]
     U["Chat · English / Hebrew"] --> T["Tauri broker"]
     T --> R["Versioned file grants"]
     U --> F["Current Word records"]

@@ -206,6 +206,8 @@ const uid=()=>crypto.randomUUID().replaceAll('-','')
 test('native-attested operands survive actual journal and broker reopening',
   {skip:!native,timeout:120000},async t=>{
     const dir=realpathSync(mkdtempSync(join(tmpdir(),'souldex-compose-reopen-'))),corpus=join(dir,'files')
+    const homes=statSync(dir).dev!==statSync('/private/tmp').dev?
+      realpathSync(mkdtempSync('/private/tmp/souldex-compose-homes-')):undefined
     mkdirSync(corpus,{mode:0o700})
     const names=['data_worker.py','data_readers.py','data_investigation.py','data_sql.py','data_program.py']
     const sizes=names.map(name=>statSync(join(root,'apps/desktop/scripts',name)).size)
@@ -215,15 +217,27 @@ test('native-attested operands survive actual journal and broker reopening',
     // from one measured module. The last difference is deliberately absent.
     const deltas=sizes.slice(0,-1).map(n=>n-sizes[0])
     writeFileSync(file,'Module,Bytes,Delta\n'+names.map((n,i)=>`${n},${sizes[i]},${i<deltas.length?decimal(deltas[i]):''}\n`).join(''))
-    t.after(()=>{rmSync(dir,{recursive:true,force:true});delete globalThis.composeIPC})
-    const phases=[[['Sum Bytes','en'],['Count non-null Bytes','en']],
-      [['Average Bytes','en'],['Count non-null Delta','en'],['Sum Delta','en']],
+    t.after(()=>{
+      rmSync(dir,{recursive:true,force:true})
+      if(homes)rmSync(homes,{recursive:true,force:true})
+      delete globalThis.composeIPC
+    })
+    const explanation='How did you verify that?'
+    const phases=[[['Sum Bytes','en'],['Count non-null Delta','en'],['Sum Delta','en'],
+      ['Count non-null Bytes','en'],[explanation,'en']],
+      [['Average Bytes','en']],
       [['ממוצע Delta','he'],['Average Bytes where Delta < 0','en']]]
-    async function arm(name,{control=false,changed=false,tampered=false}={}){
-      const work=join(dir,name),qa=join(work,'.souldex-qa-collection-'+uid())
+    async function arm(name,{control=false,changed=false,tampered=false,modelFree=false}={}){
+      const work=join(dir,name),id=uid(),qa=join(work,'.souldex-qa-collection-'+id)
       mkdirSync(work,{mode:0o700});mkdirSync(qa,{mode:0o700})
       writeFileSync(join(qa,'QA_COLLECTION_SESSION'),'souldex-qa-collection-session-v1\n',{mode:0o600})
       const env={SOULDEX_TEST_DOCUMENT_SESSION:qa,SOULDEX_TEST_OPERAND_JOURNAL:'1'}
+      if(homes){
+        const home=join(homes,'.souldex-qa-home-'+id)
+        mkdirSync(home,{mode:0o700})
+        writeFileSync(join(home,'QA_COLLECTION_HOME'),'souldex-qa-collection-home-v1\n',{mode:0o600})
+        env.SOULDEX_TEST_DOCUMENT_SESSION_HOME=home
+      }
       const turns=[]
       let created=false,originalGrant,workflowMs=0,probeMs=0
       try{
@@ -237,7 +251,7 @@ test('native-attested operands survive actual journal and broker reopening',
             else originalGrant=grant
             const common={owner,sources:[grant.id],versions:[grant.version]}
             let c=stage?(await request({...common,op:'journal_load'}))[0]:{
-              id:owner,model:'controlled',policy:'auto',title:'Module analysis',updated:Date.now(),
+              id:owner,model:modelFree?'':'controlled',policy:'auto',title:'Module analysis',updated:Date.now(),
               datasets:[grant],messages:[],versions:[]}
             if(stage)assert.ok(c.rev>0&&c.messages.length>0)
             let contact,catalog,mutated=false,checkedProofs=0
@@ -249,7 +263,7 @@ test('native-attested operands survive actual journal and broker reopening',
               }
               if(cmd==='studio'&&m.op==='permissions')return {mode:'auto',isolated:true}
               if(cmd==='studio'&&m.op==='capabilities')return {version:'1',tools:{data:true,soul:true}}
-              if(cmd==='infer'&&m.op==='models')return {models:[c.model]}
+              if(cmd==='infer'&&m.op==='models')return {models:modelFree?[]:[c.model]}
               assert.equal(cmd,'data','the exact questions require no language-model proposals')
               assert.deepEqual(m.sources,common.sources);assert.deepEqual(m.versions,common.versions)
               assert.equal(m.owner,owner)
@@ -267,7 +281,8 @@ test('native-attested operands survive actual journal and broker reopening',
               }
               return response
             }
-            for(const [question,locale] of tampered&&stage===1?phases[stage].slice(0,1):phases[stage]){
+            const questions=modelFree&&stage===1?[...phases[stage],phases[stage][0]]:phases[stage]
+            for(const [question,locale] of questions){
               const user={role:'user',id:uid(),content:question,localOnly:true,datasets:[{...grant}]}
               c={...c,messages:[...c.messages,user]};contact=[]
               const answer={id:uid(),role:'assistant',state:'done',model:c.model}
@@ -293,7 +308,8 @@ test('native-attested operands survive actual journal and broker reopening',
                   assert.deepEqual(await request({...common,op:'verify_operands',...altered}),{verified:false})
                 }
                 for(const change of [s=>s.policy='off',s=>s.origin='fork',s=>s.cutoff=Date.now(),
-                  s=>s.editBoundary=s.messages.length-1,s=>s.messages[0].datasets[0].id=uid(),
+                  s=>s.editBoundary=2,s=>s.messages[0].datasets[0].id=uid(),
+                  s=>s.messages[4].datasets[0].id=uid(),s=>s.messages[9].id=s.messages[8].id,
                   s=>delete s.messages[1].data.operandProof,s=>s.messages[3].state='stopped']){
                   const altered=structuredClone(c);change(altered)
                   assert.equal(api.previousComposition(altered,catalog,locale,plan),undefined,String(change))
@@ -308,7 +324,7 @@ test('native-attested operands survive actual journal and broker reopening',
                 receipt.investigation.steps[0].rows[0][0]='1'
               }
               const start=performance.now()
-              const output=await api.execute(c,locale,{installed:[c.model],signal:new AbortController().signal,
+              const output=await api.execute(c,locale,{installed:modelFree?[]:[c.model],signal:new AbortController().signal,
                 phase(){},delta(){},evidence:data=>Object.assign(answer,data)})
               Object.assign(answer,output)
               if(changed&&stage===1){
@@ -317,6 +333,15 @@ test('native-attested operands survive actual journal and broker reopening',
                 assert.match(answer.content,/changed|reconnect|select/i)
                 assert.ok(contact.every(c=>c.op!=='query'))
                 return
+              }
+              if(question===explanation){
+                assert.equal(answer.data,undefined)
+                assert.equal(answer.objective.phase,'complete')
+                assert.deepEqual(answer.objective.steps,['inspect'])
+                assert.ok(contact.every(c=>c.op!=='query'&&c.op!=='verify_operands'))
+                c.messages.push(answer)
+                turns.push({question,answer,contact,ms:performance.now()-start})
+                continue
               }
               assert.ok(answer.data?.complete,answer.content)
               assert.equal(answer.objective.phase,'complete')
@@ -349,7 +374,7 @@ test('native-attested operands survive actual journal and broker reopening',
     const fixed=fixedRun.turns,acquired=acquiredRun.turns
     for(const [i,turn] of acquired.entries()){
       const other=fixed[i].answer.data,d=turn.answer.data
-      if(i===2||i===5){
+      if(turn.question==='Average Bytes'||turn.question==='ממוצע Delta'){
         assert.ok(d.verification.composition?.nativeAttestation,JSON.stringify(turn))
         assert.equal(d.verification.operations,0)
         assert.ok(!turn.answer.soulOutcomes?.length)
@@ -358,7 +383,7 @@ test('native-attested operands survive actual journal and broker reopening',
         assert.equal(turn.contact.filter(c=>c.op==='query').length,0)
         exactMean(d.rows[0][0],other.rows[0][0],other.rows[0][1])
         assert.ok(fixed[i].answer.content.includes('**'+d.rows[0][0]+'**'))
-      }else{
+      }else if(turn.question!==explanation){
         assert.deepEqual(d.rows,other.rows)
         assert.equal(d.verification.composition,undefined)
       }
@@ -375,6 +400,22 @@ test('native-attested operands survive actual journal and broker reopening',
     t.diagnostic(JSON.stringify({baseline,candidate}))
     assert.equal(baseline.fresh,7);assert.equal(candidate.fresh,5)
     assert.equal(baseline.population-candidate.population,10)
+    const noModel=await arm('no-model',{modelFree:true})
+    const modelFreeMeans=noModel.turns.filter(turn=>turn.question==='Average Bytes'||turn.question==='ממוצע Delta')
+    assert.equal(modelFreeMeans.length,3)
+    for(const turn of modelFreeMeans){
+      const expected=acquired.find(other=>other.question===turn.question)
+      assert.deepEqual(turn.answer.data.rows,expected.answer.data.rows)
+      assert.equal(turn.answer.data.verification.composition.nativeAttestation,true)
+      assert.deepEqual(turn.contact.filter(c=>c.op==='verify_operands').map(c=>c.verified),[true])
+      assert.ok(turn.contact.every(c=>c.op!=='query'))
+    }
+    assert.deepEqual(modelFreeMeans[0].contact.map(c=>c.op),['inspect','verify_operands','list'])
+    assert.deepEqual(modelFreeMeans[1].contact.map(c=>c.op),['verify_operands','list'])
+    assert.equal(modelFreeMeans[1].answer.data.verification.schemaReused,true)
+    const filtered=noModel.turns.find(turn=>turn.question==='Average Bytes where Delta < 0')
+    assert.ok(filtered.contact.some(c=>c.op==='query'))
+    assert.equal(filtered.answer.data.verification.composition,undefined)
     await arm('tampered',{tampered:true})
     await arm('changed',{changed:true})
   })

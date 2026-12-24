@@ -2,15 +2,15 @@
 
 **Build locally. Review every change.** SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data on macOS and Windows. Select the files you want to work with, edit a private project copy, run supported checks and review the exact diff. Bring a compatible local model for open-ended requests in English or Hebrew. Core offline work requires no account, paid API or subscription after preparation.
 
-[Product site](https://yochaiak.github.io/souldex-public/desktop/) · [Release and verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1) · [עברית](https://yochaiak.github.io/souldex-public/he/desktop/)
+[Product site](https://yochaiak.github.io/souldex-public/desktop/) · [Release and verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.74.0) · [עברית](https://yochaiak.github.io/souldex-public/he/desktop/)
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The current public release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The current public release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 
-Verify the [guided 0.73.1 source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-macos-source-setup.zip) against the [published SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.73.1/SOULDEX-Desktop-0.73.1-SHA256SUMS.txt), then extract it. In the extracted folder:
+Verify the [guided 0.74.0 source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-macos-source-setup.zip) against the [published SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-SHA256SUMS.txt), then extract it. In the extracted folder:
 
 ```sh
 ./SOULDEX.command ready
@@ -97,7 +97,7 @@ On four selected requests over already extracted text, the 0.71.0 model-backed w
 
 ## Release status
 
-The [source edition](releases/compatibility.json) pairs Desktop and Workbench 0.73.1. It includes a local projective law extension to its [pinned SOUL Engine 0.1.0 source](releases/engine.lock). The published Engine API is unchanged. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
+The [source edition](releases/compatibility.json) pairs Desktop and Workbench 0.74.0. It includes a local projective law extension to its [pinned SOUL Engine 0.1.0 source](releases/engine.lock). The published Engine API is unchanged. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
 
 This source edition ships without prebuilt binaries, an installer or model weights. The [source guide](docs/INSTALL.md) distinguishes the saved example from a complete local build.
 

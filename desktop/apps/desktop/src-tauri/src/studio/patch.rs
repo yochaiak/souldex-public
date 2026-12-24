@@ -1,7 +1,7 @@
 //! Review and export the exact pair of saved immutable snapshots. No Git
 //! configuration, commands, scripts or renderer-supplied paths participate.
 use super::{key, tree, Reply, Result, MAX_CHAT};
-use rusqlite::{Connection, OpenFlags};
+use rusqlite::{Connection, OpenFlags, TransactionBehavior};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -16,7 +16,7 @@ const PREVIEW_LIMIT: usize = 128 * 1024;
 const PATCH_LIMIT: u64 = 48 * 1024 * 1024;
 const STALE: &str = "studio_changed";
 
-fn saved_chat(root: &Path, id: &str) -> Result<Value> {
+fn open_journal(root: &Path, flags: OpenFlags) -> Result<Connection> {
     crate::runtime_layout::check_database(root, "conversations.sqlite").map_err(|_| STALE)?;
     let db = root.join("conversations.sqlite");
     if !db
@@ -25,10 +25,14 @@ fn saved_chat(root: &Path, id: &str) -> Result<Value> {
     {
         return Err(STALE);
     }
-    let db = Connection::open_with_flags(db, OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NOFOLLOW)
+    let db = Connection::open_with_flags(db, flags | OpenFlags::SQLITE_OPEN_NOFOLLOW)
         .map_err(|_| "studio_open")?;
     db.busy_timeout(std::time::Duration::from_secs(3))
         .map_err(|_| "studio_open")?;
+    Ok(db)
+}
+
+fn saved_chat(db: &Connection, id: &str) -> Result<Value> {
     let raw: String = db
         .query_row(
             "SELECT data FROM conversations WHERE id=?1 AND length(CAST(data AS BLOB))<=?2",
@@ -119,7 +123,8 @@ pub(super) fn checked_snapshot(
     root: &Path, id: &str, version: &str, expected: &Value, selected: bool,
 ) -> Result<tree::Files> {
     let expected = hex_digest(expected)?;
-    let chat = saved_chat(root, id)?;
+    let db = open_journal(root, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let chat = saved_chat(&db, id)?;
     if chat["id"] != id || selected && chat["selected"] != version {
         return Err(STALE);
     }
@@ -130,16 +135,12 @@ pub(super) fn checked_snapshot(
     committed(root, id, version, expected, &chat, saved)
 }
 
-fn pair(
-    root: &Path,
-    id: &str,
-    parent: &str,
-    version: &str,
-    request: &Value,
-) -> Result<(tree::Files, tree::Files)> {
+fn pair(root: &Path, request: &Value, chat: &Value) -> Result<(tree::Files, tree::Files)> {
+    let id = key(&request["id"])?;
+    let parent = key(&request["parent"])?;
+    let version = key(&request["version"])?;
     let parent_hash = hex_digest(&request["parentHash"])?;
     let version_hash = hex_digest(&request["versionHash"])?;
-    let chat = saved_chat(root, id)?;
     if chat["id"] != id || chat["selected"] != version {
         return Err(STALE);
     }
@@ -157,15 +158,33 @@ fn pair(
     };
     let (before, a) = unique(parent)?;
     let (after, b) = unique(version)?;
+    if request.get("request").is_some()
+        && ["request", "id", "parent", "version", "parentHash", "versionHash", "sha256", "bytes"]
+            .iter()
+            .any(|field| b["pendingPatch"][*field] != request[*field])
+    {
+        return Err(STALE);
+    }
     if before >= after {
         return Err(STALE);
     }
-    let a = committed(root, id, parent, parent_hash, &chat, a)?;
-    let b = committed(root, id, version, version_hash, &chat, b)?;
+    let a = committed(root, id, parent, parent_hash, chat, a)?;
+    let b = committed(root, id, version, version_hash, chat, b)?;
     if a == b {
         return Err("studio_unchanged");
     }
     Ok((a, b))
+}
+
+fn with_current_patch(root: &Path, request: &Value, publish: impl FnOnce() -> Result<()>) -> Result<()> {
+    let mut db = open_journal(root, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
+    // Reserve the journal writer before checking current approval and hold it
+    // through the exclusive rename or recovery of the existing file.
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(|_| "studio_write")?;
+    pair(root, request, &saved_chat(&tx, key(&request["id"])?)?)?;
+    publish()?;
+    tx.commit().map_err(|_| "studio_write")
 }
 
 struct PatchWriter<W> {
@@ -281,16 +300,46 @@ fn diff(w: &mut impl Write, old: &tree::Files, new: &tree::Files) -> io::Result<
     w.flush()
 }
 
+fn existing_patch(path: &Path, expected: &str, bytes: u64) -> Result<bool> {
+    let mut file = match OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW_ANY | libc::O_NONBLOCK)
+        .open(path)
+    {
+        Ok(file) => file,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
+        Err(_) => return Err("studio_patch"),
+    };
+    if !file
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.nlink() == 1 && m.len() == bytes)
+    {
+        return Err(STALE);
+    }
+    let mut digest = Sha256::new();
+    if io::copy(&mut Read::by_ref(&mut file).take(bytes + 1), &mut digest).ok() != Some(bytes)
+        || format!("{:x}", digest.finalize()) != expected
+    {
+        return Err(STALE);
+    }
+    Ok(true)
+}
+
 pub(super) fn handle(root: &Path, q: &Value) -> Reply {
     let id = key(&q["id"])?;
     let (parent, version) = (key(&q["parent"])?, key(&q["version"])?);
     let op = q["op"].as_str().ok_or("studio_patch")?;
+    let request = if op == "patch" {
+        q.get("request").map(key).transpose()?
+    } else {
+        None
+    };
     if parent.eq_ignore_ascii_case(version)
         || !q.as_object().is_some_and(|v| {
             v.len()
                 == match op {
                     "preview_patch" => 6,
-                    "patch" => 8,
+                    "patch" => 8 + usize::from(request.is_some()),
                     "reveal_patch" => 7,
                     _ => 0,
                 }
@@ -316,30 +365,20 @@ pub(super) fn handle(root: &Path, q: &Value) -> Reply {
             .as_u64()
             .filter(|n| *n > 0 && *n <= PATCH_LIMIT)
             .ok_or("studio_patch")?;
-        let mut file = OpenOptions::new()
-            .read(true)
-            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
-            .open(&path)
-            .map_err(|_| "studio_patch")?;
-        if !file
-            .metadata()
-            .is_ok_and(|m| m.is_file() && m.nlink() == 1 && m.len() == bytes)
-        {
+        if !existing_patch(&path, expected, bytes)? {
             return Err("studio_patch");
-        }
-        let mut digest = Sha256::new();
-        if io::copy(&mut Read::by_ref(&mut file).take(bytes + 1), &mut digest).ok() != Some(bytes)
-            || format!("{:x}", digest.finalize()) != expected
-        {
-            return Err(STALE);
         }
         super::reveal(&path, true)?;
         return Ok(json!({"path":path}));
     }
-    let (a, b) = pair(root, id, parent, version, q)?;
+    let read_pair = || {
+        let db = open_journal(root, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        pair(root, q, &saved_chat(&db, id)?)
+    };
     let mut receipt = json!({"id":id,"parent":parent,"version":version,
         "parentHash":q["parentHash"],"versionHash":q["versionHash"]});
     if op == "preview_patch" {
+        let (a, b) = read_pair()?;
         let mut writer = PatchWriter::new(io::sink(), PREVIEW_LIMIT);
         diff(&mut writer, &a, &b).map_err(|_| "studio_patch")?;
         let (hash, bytes, preview) = writer.finish();
@@ -354,7 +393,29 @@ pub(super) fn handle(root: &Path, q: &Value) -> Reply {
         .as_u64()
         .filter(|n| *n > 0 && *n <= PATCH_LIMIT)
         .ok_or("studio_patch")?;
-    let name = format!("{prefix}{}.patch", tree::nonce());
+    let suffix = request.map_or_else(tree::nonce, str::to_owned);
+    let name = format!("{prefix}{suffix}.patch");
+    let path = folder.join(&name);
+    receipt["sha256"] = json!(expected);
+    receipt["bytes"] = json!(expected_bytes);
+    if let Some(request) = request {
+        receipt["request"] = json!(request);
+        match path.symlink_metadata() {
+            Ok(_) => {
+                with_current_patch(root, q, || {
+                    if !existing_patch(&path, expected, expected_bytes)? {
+                        return Err(STALE);
+                    }
+                    Ok(())
+                })?;
+                receipt["path"] = json!(path);
+                return Ok(receipt);
+            }
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => return Err("studio_patch"),
+        }
+    }
+    let (a, b) = read_pair()?;
     let tmp = format!(".writing-{}", tree::nonce());
     let file = tree::create(&dir, &tmp)?;
     let result = (|| {
@@ -365,14 +426,14 @@ pub(super) fn handle(root: &Path, q: &Value) -> Reply {
             return Err(STALE);
         }
         file.sync_all().map_err(|_| "studio_patch")?;
-        tree::rename_exclusive(&dir, &tmp, &name)
+        with_current_patch(root, q, || match tree::rename_exclusive(&dir, &tmp, &name) {
+            Err("studio_exists")
+                if request.is_some() && existing_patch(&path, expected, expected_bytes)? => Ok(()),
+            result => result,
+        })
     })();
-    if result.is_err() {
-        let _ = fs::remove_file(folder.join(tmp));
-    }
+    let _ = fs::remove_file(folder.join(tmp));
     result?;
-    receipt["sha256"] = json!(expected);
-    receipt["bytes"] = json!(expected_bytes);
-    receipt["path"] = json!(folder.join(name));
+    receipt["path"] = json!(path);
     Ok(receipt)
 }

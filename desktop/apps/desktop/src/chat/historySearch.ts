@@ -6,8 +6,7 @@ const fold=(text:string)=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCa
 export type HistoryHit={snippet:string,turn?:string}
 type HistoryField={text:string,turn?:string,label?:string,title?:true,minimum?:number,semantic?:true}
 
-function matching(text:string,terms:string[],query:string){
-  const normalized=fold(text)
+function matching(text:string,normalized:string,terms:string[],query:string){
   if(!terms.every(term=>normalized.includes(term)))return
   const direct=normalized.indexOf(query)
   const index=direct>=0?direct:normalized.indexOf(terms[0])
@@ -71,16 +70,49 @@ function* historyFields(chat:Conversation):Generator<HistoryField>{
   }
 }
 
-export function historyHit(chat:Conversation,raw:string):HistoryHit|undefined{
-  const query=fold(raw.trim()).replace(/\s+/gu,' ')
+const historyQuery=(raw:string)=>fold(raw.trim()).replace(/\s+/gu,' ')
+
+function exactHit(chat:Conversation,query:string,terms:string[],normalize:(text:string)=>string):HistoryHit|undefined{
   if(!query)return {snippet:''}
-  const terms=[...new Set(query.split(' '))]
   for(const field of historyFields(chat)){
     if(typeof field.text!=='string'||query.length<(field.minimum??0))continue
-    const at=matching(field.text,terms,query)
+    const at=matching(field.text,normalize(field.text),terms,query)
     if(at===undefined)continue
     if(field.title)return {snippet:''}
     return {snippet:(field.label?field.label+' · ':'')+excerpt(field.text,at),turn:field.turn}
+  }
+}
+
+export function historyHit(chat:Conversation,raw:string):HistoryHit|undefined{
+  const query=historyQuery(raw)
+  return exactHit(chat,query,[...new Set(query.split(' '))],fold)
+}
+
+// A search session retains folded text only. Enumerate eligible fields anew on
+// every query so cached work never supplies a source, snippet, or permission.
+export function createHistorySearch(chats:Conversation[]){
+  const folded=new Map<string,string>()
+  const byteLimit=4*1024*1024,entryLimit=2048
+  let bytes=0
+  function normalize(text:string){
+    if(text.length<192||text.length>byteLimit/2)return fold(text)
+    const cached=folded.get(text)
+    if(cached!==undefined)return cached
+    const value=fold(text)
+    const cost=2*(text.length+value.length)
+    if(folded.size<entryLimit&&bytes+cost<=byteLimit){
+      folded.set(text,value)
+      bytes+=cost
+    }
+    return value
+  }
+  return (raw:string)=>{
+    const query=historyQuery(raw)
+    const terms=[...new Set(query.split(' '))]
+    return chats.flatMap(chat=>{
+      const hit=exactHit(chat,query,terms,normalize)
+      return hit?[{chat,...hit}]:[]
+    })
   }
 }
 

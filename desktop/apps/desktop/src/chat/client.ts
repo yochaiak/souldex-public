@@ -28,7 +28,7 @@ import {readOfficeSource,usesSourceOfficePreview} from './officeSourcePreview'
 import {history,remove as erase,save,settledSaves} from './store'
 import {current} from './experience'
 import {snapshot,recheck,messagesFor} from './projectRun'
-import {patchPair,readPatchExport,readPatchReview} from './projectPatch'
+import {patchPair,pendingPatch,readPatchExport,readPatchReview} from './projectPatch'
 import {addRecheckUsage,checkWorkflow} from './workflowCheck'
 import {prepareTransfer,sharedRepairExperience} from './soulTransfer'
 import type {Experience} from './strategy'
@@ -49,7 +49,7 @@ function fork(c:Conversation,index:number,request?:Message){
   const parent=request?request.inputVersion:previous?.version??previous?.inputVersion??priorRequest?.inputVersion
   const writingId=request?request.inputWriting:previous?.writing?.id??previous?.inputWriting??
     (previous?.version||previous?.undo?undefined:[...messages].reverse().find(m=>m.writing)?.writing?.id)
-  const versions=c.versions.filter(v=>visible.has(v.id)).map(({patchExport,...v})=>({...v,owner:v.owner??c.id}))
+  const versions=c.versions.filter(v=>visible.has(v.id)).map(({patchExport,pendingPatch,...v})=>({...v,owner:v.owner??c.id}))
   const selected=versions.find(v=>v.id===parent)??versions.at(-1)
   const boundary=Math.min(editBoundary(c),messages.length)
   return scopeEdits({...empty(c.model!,c.policy==='off'?'off':'auto'),title:c.title,origin:c.id,writingId,messages,versions,
@@ -69,6 +69,7 @@ export function useAssistant(locale:Locale):Controller {
   const [localOnly,lock]=useState(false)
   const [chats,setChats]=useState<Conversation[]>([])
   const [id,setId]=useState<string>()
+  const [restored,setRestored]=useState<string>()
   const [models,setModels]=useState<string[]>([])
   const [modelInventory,setInventory]=useState<ModelInventory>('checking')
   const [model,pick]=useState(()=>localStorage.getItem('local_model')||'')
@@ -130,7 +131,7 @@ export function useAssistant(locale:Locale):Controller {
       setModels(available)
       setInventory(known?'checked':'unverified')
       const previous=list.find(c=>c.id===localStorage.getItem('conversation'))
-      if(previous){viewing.current=previous.id;setId(previous.id)}
+      if(previous){viewing.current=previous.id;setId(previous.id);setRestored(previous.id)}
       pick(availableModel(available,previous?.model))
       ready.current=true
       if((window as Window&{__souldexProbe?:boolean}).__souldexProbe)void studio({op:'release_ready'}).catch(()=>{})
@@ -415,7 +416,7 @@ export function useAssistant(locale:Locale):Controller {
   }
 
   return {
-    chats,active,models,model,busy,runningId,phase,dataProgress,error:modelNotice?modelIssueText(modelNotice.kind,locale):error,
+    chats,active,restored,models,model,busy,runningId,phase,dataProgress,error:modelNotice?modelIssueText(modelNotice.kind,locale):error,
     modelInventory,modelNotice,preview,localOnly,
     configureModel:async(name,automatic,signal)=>{
       signal?.throwIfAborted()
@@ -425,7 +426,8 @@ export function useAssistant(locale:Locale):Controller {
       localStorage.setItem('local_model',name)
       localStorage.setItem('local_model_mode',automatic?'auto':'manual')
       setModels(current)
-      setInventory('checked')
+      // Send stays off while this says checking, so the restore ends it.
+      if(ready.current)setInventory('checked')
       pick(name)
     },
     manageData:async(action,transfer)=>{
@@ -516,20 +518,46 @@ export function useAssistant(locale:Locale):Controller {
       })
     },
     savePatch:async review=>{
-      if(!active||active.selected!==review.version||active.id!==review.id)return
+      if(!active)return
+      const version=current(active)
+      if(!version)return
+      const prior=pendingPatch(active,version)
+      const target=review??prior
+      if(!target||review&&prior)return
       return exclusive(t('Saving the reviewed patch','שמירת קובץ השינויים שנבדק'),async signal=>{
-        const pair=await patchPair(active,review.parent)
-        if(!readPatchReview(review,pair))throw Error('project_stale')
-        await settledSaves()
+        const pair=await patchPair(active,target.parent)
+        let approved=prior
+        let checkpoint=active
+        if(review){
+          if(!readPatchReview(review,pair))throw Error('project_stale')
+          approved={...pair,sha256:review.sha256,bytes:review.bytes,request:uid()}
+          checkpoint={...active,versions:active.versions.map(v=>v.id===pair.version?{...v,pendingPatch:approved}:v)}
+          signal.throwIfAborted()
+          await save(checkpoint)
+          publish(checkpoint)
+        }else await settledSaves()
+        if(!approved||approved.parentHash!==pair.parentHash||approved.versionHash!==pair.versionHash)throw Error('project_stale')
         signal.throwIfAborted()
-        const exported=readPatchExport(await studio({op:'patch',...pair,sha256:review.sha256,bytes:review.bytes}),review)
+        const exported=readPatchExport(await studio({op:'patch',...approved}),approved)
+        signal.throwIfAborted()
         if(!exported)throw Error('studio_patch')
-        const updated={...active,versions:active.versions.map(v=>v.id===exported.version?{...v,patchExport:exported}:v)}
-        // The patch already exists. Keep its receipt visible even if the
-        // local journal write itself reports an error.
-        await save(updated).catch(e=>fail(e))
+        const updated={...checkpoint,versions:checkpoint.versions.map(v=>v.id===exported.version?
+          {...v,pendingPatch:undefined,patchExport:exported}:v)}
+        await save(updated)
         publish(updated)
         return exported
+      })
+    },
+    dismissPatch:async ()=>{
+      if(!active)return
+      const version=current(active)
+      if(!version||!pendingPatch(active,version))return
+      return exclusive(t('Dismissing the interrupted export','סגירת אפשרות החזרה לייצוא'),async signal=>{
+        signal.throwIfAborted()
+        const updated={...active,versions:active.versions.map(v=>v.id===version.id?{...v,pendingPatch:undefined}:v)}
+        await save(updated)
+        publish(updated)
+        return true
       })
     },
     showWriting:key=>{

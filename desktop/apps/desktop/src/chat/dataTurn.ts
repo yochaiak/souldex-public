@@ -24,9 +24,10 @@ import {comparisonAnswer} from './dataComparisonAnswer'
 import {agreementQuestion,pairPlan} from './dataPassagePair'
 import {comparePassages,safePairRetry,interpret,planningSchema,catalogHint,identifierWitness} from './dataEvidence'
 import {identifierTerms,searchCoverage,searchProcedure} from './soulSearch'
-import {applyDocumentScope,collectionQuery,collectionAnswer,documentCount,inventoryAnswer} from './dataCollectionQuery'
+import {applyDocumentScope,collectionQuery,collectionAnswer,documentCount,inventoryAnswer,onlyPdfs} from './dataCollectionQuery'
+import {pdfFrequencyAnswer,pdfFrequencyQuestions} from './dataPdfFrequency'
 import {mixedOverview,overviewPlan,collectionOverviewAnswer} from './dataCollectionOverview'
-import {dataPolicy,dataRecommendation,nativeCatalogEligible,previousPublication,previousSchema,rememberPublication,rememberSchema} from './dataPolicy'
+import {compositionSchema,dataPolicy,dataRecommendation,nativeCatalogEligible,previousPublication,previousSchema,rememberPublication,rememberSchema} from './dataPolicy'
 import {publish} from './writingRun'
 import {officeIntent} from './office'
 import {writingFormat,writingIntent} from './writingRun'
@@ -272,7 +273,9 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
   // Explicit metric definitions and runs carry approved semantics only
   // for the explicit metric command. Generic questions may not inherit
   // their plan as an ordinary loose conversational scope.
-  const index=history[found]?.data?.financeMetric?-1:found
+  // A group of document counts likewise has no single scope to continue.
+  const foundData=history[found]?.data
+  const index=foundData?.financeMetric||foundData?.pdfFrequency?-1:found
   const prior=history[index]?.data
   let lastCheckpoint:DataReceipt|undefined
   let typedReport=false
@@ -428,7 +431,24 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
     const recentReceipt=index>=0&&history.slice(0,index).every((m,i)=>i%2===1||traceReply(c.id,history[i+1],m))
       ?prior:undefined
     const docs=documentCount(refs)>0
-    const collection=!resume&&!live?collectionQuery(ask,docs,recentReceipt):undefined
+    const collection=!resume&&!live?collectionQuery(ask,docs,recentReceipt,onlyPdfs(refs)):undefined
+    const frequencyGroup=!resume&&!live&&!collection?pdfFrequencyQuestions(ask,refs):undefined
+    if(frequencyGroup){
+      h.phase(h.ui('Checking source versions','בדיקת גרסאות המקורות'))
+      const started=performance.now()
+      const limits=await dataPolicy(c,expected,'search')
+      const receipts:DataReceipt[]=[]
+      for(const {text,query:{plan}} of frequencyGroup){
+        const d=await query<DataReceipt>(c.id,{op:'query',...request,...limits,plan},h.signal,progress)
+        applyDocumentScope(text,d,refs)
+        receipts.push(d)
+      }
+      const result=pdfFrequencyAnswer(frequencyGroup,receipts,refs,locale,verifier.summary())
+      recovery.record(result.data)
+      await checkGrants(c.id,refs,h.signal,progress)
+      result.data.elapsedMs=Math.round(performance.now()-started)
+      return result
+    }
     let lookup=!resume&&!live?documentRequest(ask):undefined
     if(!lookup&&!resume&&!live&&index===0&&prior?.plan.comparison==='publication'){
       // Recover titles from the user's own earlier question, never from
@@ -565,6 +585,60 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
       const result=await decideBundle(ready.bundle,0)
       if(result)return result
     }
+    const output=explicit?undefined:dataOutput(ask)
+    const retry=!resume&&previous===ask&&(prior?.complete===false||!!orderedChecks(ask))
+    // Only explicit questions about the same calculation are transparent
+    // to a follow-up. An intervening tool or failed reply needs replanning.
+    const interrupted=prior?.investigation?.exactRequest&&index>0&&history.slice(0,index).some((m,i)=>
+      i%2===0&&!traceReply(c.id,history[i+1],m))
+    const inheritedScope=!resume&&prior&&(interrupted||retry&&!prior.investigation?.compiled||prior.plan.filters.length||prior.plan.group.length||
+      /\b(?:where|having|qualify|group by|limit)\b/i.test(prior.plan.sql??'')&&!prior.investigation?.compiled)
+
+    async function compose(catalog:DataCatalog,compiled:NonNullable<ReturnType<typeof exactPlan>>,reusedSchema:boolean){
+      let derived:ReturnType<typeof previousComposition>
+      try{derived=previousComposition(c,catalog,locale,compiled)}catch{/* A damaged saved operand requires a fresh query. */}
+      if(!derived)return
+      h.phase(h.ui('Verifying the saved calculations','אימות החישובים השמורים'))
+      const {data,attestation}=derived
+      if(attestation){
+        try{
+          const proof=await dataJob<{verified:boolean}>(c.id,{op:'verify_operands',...request,...attestation},h.signal,progress)
+          if(proof.verified!==true)return null
+        }catch(e){
+          h.signal.throwIfAborted()
+          const code=e instanceof Error?e.message:String(e)
+          if(/^data_(?:changed|expired|missing|excluded|permission|denied)/.test(code))throw e
+          return null
+        }
+        data.verification!.composition!.nativeAttestation=true
+      }else if(!reusedSchema)await checkGrants(c.id,refs,h.signal,progress)
+      // The schema contains no answers. The current grant and source must
+      // still be checked immediately before any composed answer is published.
+      await checkGrants(c.id,refs,h.signal,progress)
+      h.signal.throwIfAborted()
+      if(reusedSchema||catalog.nativeCatalog==='reused')data.verification!.schemaReused=true
+      if(catalog.nativeCatalog)data.verification!.nativeCatalog=catalog.nativeCatalog
+      return {content:clean(data.columns[0])+' · **'+data.rows[0][0]+'**\n\n'+
+        t('Calculated from the previously verified sum and non-null count. Access and the source version were checked again.',
+          'חושב מהסכום וממספר הערכים הקיימים שאומתו קודם. ההרשאות וגרסת המקור נבדקו שוב.'),data}
+    }
+
+    // A complete schema from this renderer can resolve an explicit mean
+    // without a separate native inspection. Failed proof or matching still
+    // falls through to the normal inspection and query path.
+    const cachedComposition=prior?.verification?.composition?.nativeAttestation&&
+      !lookup&&!affine&&!pair&&!ready&&!resume&&!explicit&&!live&&!output&&!inheritedScope?
+      compositionSchema(c,expected):undefined
+    let triedComposition=false
+    if(cachedComposition&&!cachedComposition.partition){
+      const compiled=exactPlan(ask,cachedComposition,locale,{prior,previous,resume})
+      if(compiled){
+        const result=await compose(cachedComposition,compiled,true)
+        if(result)return result
+        triedComposition=result===null
+      }
+    }
+
     // Two contiguous verified runs can corroborate a complete schema.
     // The broker still reopens and validates every
     // requested source on every query, including cached query results.
@@ -627,7 +701,6 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
     if(lookup&&catalog.tables.some(t=>t.kind==='document'))return await answerDocuments(lookup,!!savedSchema)
     if(lookup?.kind==='articleTitle'||lookup?.kind==='articleField')return {content:t('No searchable documents are available for this article lookup.',
       'אין מסמכים זמינים לחיפוש לצורך זיהוי המאמר.')}
-    const retry=!resume&&previous===ask&&(prior?.complete===false||!!orderedChecks(ask))
     const context=priorScope(prior,ask,previous,live,catalog.total,earlier)
     const schema=planningSchema(catalog,ask,recentReceipt)
     if(!affine&&!pair&&!ready&&!resume&&!explicit&&!live&&catalog.bundle&&!catalog.skipped){
@@ -637,13 +710,6 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
         return result
       }
     }
-    const output=explicit?undefined:dataOutput(ask)
-    // Only explicit questions about the same calculation are transparent
-    // to a follow-up. An intervening tool or failed reply needs replanning.
-    const interrupted=prior?.investigation?.exactRequest&&index>0&&history.slice(0,index).some((m,i)=>
-      i%2===0&&!traceReply(c.id,history[i+1],m))
-    const inheritedScope=!resume&&prior&&(interrupted||retry&&!prior.investigation?.compiled||prior.plan.filters.length||prior.plan.group.length||
-      /\b(?:where|having|qualify|group by|limit)\b/i.test(prior.plan.sql??'')&&!prior.investigation?.compiled)
     if(affine){
       const scopedQuery=prior&&/\bfrom\s+"?t\d+(?:_\d+)?"?\s+(?:where|qualify|group by|limit)\b/iu.test(prior.plan.sql??'')
       const priorLaw=prior&&(hasFractionalLaw(prior)?verifiedFractionalLaw(prior,c.id,refs[0]?.id):
@@ -666,35 +732,9 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
     const compiled=explicit||live||output||inheritedScope||resume&&!resume.investigation?.compiled?
       undefined:exactPlan(ask,exactCatalog,locale,{prior,previous,resume})
     if(compiled&&!resume&&!pair){
-      let derived:ReturnType<typeof previousComposition>
-      try{derived=previousComposition(c,exactCatalog,locale,compiled)}catch{/* A damaged saved operand requires a fresh query. */}
-      if(derived){
-        h.phase(h.ui('Verifying the saved calculations','אימות החישובים השמורים'))
-        let verified=true
-        const {data,attestation}=derived
-        if(attestation){
-          // The renderer has reopened or lost its original in-memory
-          // binding. Ask native to authenticate the original projections.
-          try{
-            const proof=await dataJob<{verified:boolean}>(c.id,{op:'verify_operands',...request,...attestation},h.signal,progress)
-            verified=proof.verified===true
-          }catch(e){
-            h.signal.throwIfAborted()
-            const code=e instanceof Error?e.message:String(e)
-            if(/^data_(?:changed|expired|missing|excluded|permission|denied)/.test(code))throw e
-            verified=false
-          }
-          if(verified)data.verification!.composition!.nativeAttestation=true
-        }else if(!savedSchema)await checkGrants(c.id,refs,h.signal,progress)
-        if(verified){
-          await checkGrants(c.id,refs,h.signal,progress)
-          h.signal.throwIfAborted()
-          if(savedSchema||catalog.nativeCatalog==='reused')data.verification!.schemaReused=true
-          if(catalog.nativeCatalog)data.verification!.nativeCatalog=catalog.nativeCatalog
-          return {content:clean(data.columns[0])+' · **'+data.rows[0][0]+'**\n\n'+
-            t('Calculated from the previously verified sum and non-null count. Access and the source version were checked again.',
-              'חושב מהסכום וממספר הערכים הקיימים שאומתו קודם. ההרשאות וגרסת המקור נבדקו שוב.'),data}
-        }
+      if(!triedComposition){
+        const result=await compose(exactCatalog,compiled,!!savedSchema)
+        if(result)return result
       }
       operandBinding=operandRequest(c,exactCatalog,locale,compiled)
     }

@@ -460,6 +460,95 @@ fn exported_patch_is_non_overwriting_and_applies_byte_for_byte() {
 }
 
 #[test]
+fn approved_patch_replays_the_committed_bytes_and_rejects_stale_recovery() {
+    let tmp = sandbox();
+    let a = json!({"src/main.ts":"export const total=1"});
+    let b = json!({"src/main.ts":"export const total=2"});
+    commit(&tmp.0, A, &a);
+    commit(&tmp.0, B, &b);
+    let mut chat = compact_patch_chat(&[(A, &a), (B, &b)], B);
+    let save = |rev, chat: &Value| {
+        journal(&tmp.0, &json!({"op":"save","id":ID,"rev":rev,"chat":chat})).unwrap();
+    };
+    save(0, &chat);
+    let review = patch_preview(A, B, &a, &b);
+    let preview = patch::handle(&tmp.0, &review).unwrap();
+    let mut export = reviewed_export(&review, &preview);
+    export["request"] = json!(C);
+    assert_eq!(patch::handle(&tmp.0, &export), Err("studio_changed"));
+
+    let mut approved = export.clone();
+    approved.as_object_mut().unwrap().remove("op");
+    chat["versions"][1]["pendingPatch"] = approved;
+    save(1, &chat);
+    let receipt = patch::handle(&tmp.0, &export).unwrap();
+    let path = Path::new(receipt["path"].as_str().unwrap());
+    let original = fs::read(path).unwrap();
+    assert_eq!(patch::handle(&tmp.0, &export).unwrap(), receipt);
+    assert_eq!(fs::read(path).unwrap(), original);
+    assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 3);
+
+    let mut mismatched = export.clone();
+    mismatched["request"] = json!(A);
+    assert_eq!(patch::handle(&tmp.0, &mismatched), Err("studio_changed"));
+    let mut stale = chat.clone();
+    stale["selected"] = json!(A);
+    save(2, &stale);
+    assert_eq!(patch::handle(&tmp.0, &export), Err("studio_changed"));
+
+    save(3, &chat);
+    let mut changed = original.clone();
+    changed[0] = b'z';
+    fs::write(path, &changed).unwrap();
+    assert_eq!(patch::handle(&tmp.0, &export), Err("studio_changed"));
+    assert_eq!(fs::read(path).unwrap(), changed);
+}
+
+#[test]
+fn approved_patch_does_not_publish_after_a_concurrent_journal_cancellation() {
+    let tmp = sandbox();
+    let a = json!({"src/main.ts":"export const total=1"});
+    let b = json!({"src/main.ts":"export const total=2"});
+    commit(&tmp.0, A, &a);
+    commit(&tmp.0, B, &b);
+    let mut chat = compact_patch_chat(&[(A, &a), (B, &b)], B);
+    journal(&tmp.0, &json!({"op":"save","id":ID,"rev":0,"chat":chat})).unwrap();
+    let review = patch_preview(A, B, &a, &b);
+    let preview = patch::handle(&tmp.0, &review).unwrap();
+    let mut export = reviewed_export(&review, &preview);
+    export["request"] = json!(C);
+    let mut approved = export.clone();
+    approved.as_object_mut().unwrap().remove("op");
+    chat["versions"][1]["pendingPatch"] = approved;
+    journal(&tmp.0, &json!({"op":"save","id":ID,"rev":1,"chat":chat})).unwrap();
+
+    // A second journal writer has reserved the database and cleared the
+    // approval, but the export reader still sees the previous revision.
+    let mut writer = database(&tmp.0).unwrap();
+    let cancellation = writer.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate).unwrap();
+    chat["versions"][1].as_object_mut().unwrap().remove("pendingPatch");
+    assert_eq!(cancellation.execute(
+        "UPDATE conversations SET data=?1,rev=rev+1 WHERE id=?2 AND rev=2",
+        rusqlite::params![serde_json::to_string(&chat).unwrap(), ID],
+    ).unwrap(), 1);
+
+    let root = tmp.0.clone();
+    let folder = root.join("projects").join(ID);
+    let names = || fs::read_dir(&folder).unwrap().map(|entry|
+        entry.unwrap().file_name().into_string().unwrap()).collect::<Vec<_>>();
+    let export_thread = std::thread::spawn(move || patch::handle(&root, &export));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while !names().iter().any(|name| name.starts_with(".writing-")) {
+        assert!(!export_thread.is_finished(), "Export returned before the journal writer committed");
+        assert!(std::time::Instant::now()<deadline, "Export did not finish staging");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    cancellation.commit().unwrap();
+    assert_eq!(export_thread.join().unwrap(), Err("studio_changed"));
+    assert!(!names().iter().any(|name| name.ends_with(".patch") || name.starts_with(".writing-")));
+}
+
+#[test]
 fn old_three_file_versions_still_verify_and_can_export_via_saved_journal() {
     let tmp = sandbox();
     let files = json!({"index.html":"<p>ok</p>","style.css":"p{}","app.js":""});

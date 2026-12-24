@@ -404,7 +404,8 @@ function Step({d,step,i,locale}:{d:DataReceipt,step:DataStep,i:number,locale:Loc
   const t=(a:string,b:string)=>locale==='he'?b:a
   const [expanded,show]=useState(false)
   const id='Q'+(stepOffset(d)+i+1)
-  const final=i+1===d.investigation?.steps.length
+  // A list of separate counts has no concluding step.
+  const final=!d.pdfFrequency&&i+1===d.investigation?.steps.length
   return <details className="sdDataStep" data-evidence={id} onToggle={e=>show(e.currentTarget.open)}>
     <summary>
       <ChevronDown size={15} aria-hidden/>

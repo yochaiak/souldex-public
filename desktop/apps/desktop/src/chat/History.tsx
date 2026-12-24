@@ -3,7 +3,7 @@ import {Clock3,Ellipsis,FolderCode,FolderPlus,Globe2,LockKeyhole,Network,PanelLe
 import { workspaceLabels } from './workspaceLabels'
 import type { Controller, Conversation } from './kinds'
 import type { Voice } from './voice'
-import {historyHit,relatedHistory,type RelatedHit} from './historySearch'
+import {createHistorySearch,relatedHistory,type RelatedHit} from './historySearch'
 import {HistoryTimeline} from './HistoryTimeline'
 import {HistoryConnections} from './HistoryConnections'
 
@@ -31,14 +31,11 @@ export function History({c,t,tools,hide,navigate,manage,forget,search,locked,nav
   const timeline=c.chats.find(chat=>chat.id===timelineId)
   const [connectionsId,showConnections]=useState<string>()
   const connections=c.chats.find(chat=>chat.id===connectionsId)
-  const exact = useMemo(()=>{
-    const query = deferred.trim()
-    return c.chats.flatMap(chat=>{
-      const found = historyHit(chat,query)
-      return found===undefined ? [] : [{chat,...found,group:query?t.results:bucket(chat.updated,t)}]
-    })
-  },[c.chats,deferred,t])
   const query=deferred.trim()
+  const searching=!!query
+  // Dropping the query or replacing the visible history discards the cache.
+  const exactSearch=useMemo(()=>createHistorySearch(c.chats),[c.chats,searching])
+  const exact=useMemo(()=>exactSearch(query).map(hit=>({...hit,group:query?t.results:bucket(hit.chat.updated,t)})),[exactSearch,query,t])
   const [related,setRelated]=useState<{query:string,chats:Conversation[],hits:RelatedHit[],pending:boolean}>()
   useEffect(()=>{
     if(query.length<4){setRelated(undefined);return}

@@ -14,6 +14,10 @@ export function documentCount(refs:DatasetRef[]){
   return refs.reduce((sum,r)=>sum+Object.entries(r.formats??{}).reduce((v,[k,c])=>
     v+(/^(txt|md|markdown|log|html?|pdf|docx|pptx|eml)$/.test(k)?c:0),0),0)
 }
+export function onlyPdfs(refs:DatasetRef[]){
+  return refs.length>0&&refs.every(r=>r.files>0&&r.formats?.pdf===r.files&&
+    Object.entries(r.formats).every(([kind,n])=>kind==='pdf'||n===0))
+}
 // An index of extracted text cannot certify coverage of spreadsheets or
 // database rows. Keep this distinction in the receipt used for learning.
 export function applyDocumentScope(ask:string,d:DataReceipt,refs:DatasetRef[]){
@@ -77,7 +81,9 @@ function followUp(text:string,prior:DataReceipt|undefined,literal:ReturnType<typ
 
 // Match a complete question. Reject extra scope, comparisons, dates,
 // mixed conjunctions and instructions before choosing a direct scan.
-export function collectionQuery(ask:string,hasDocuments:boolean,prior?:DataReceipt):CollectionQuery|undefined{
+// Set pdfs only when every source is a PDF. The count covers all documents,
+// so with other formats present the word PDF asks for something narrower.
+export function collectionQuery(ask:string,hasDocuments:boolean,prior?:DataReceipt,pdfs=false):CollectionQuery|undefined{
   if(!ask||ask.length>5000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/u.test(ask))return
   const text=normal(ask)
   const files=fileQuestion(text)??(prior?.fileQuestion?followFileQuestion(text,prior,filePlan()):undefined)
@@ -86,6 +92,8 @@ export function collectionQuery(ask:string,hasDocuments:boolean,prior?:DataRecei
   if(!hasDocuments)return
   if(documentStats.test(text))return {plan:{...base('overview'),inventory:'documents'}}
   const literal=literalRequest(ask)
+  if(literal&&pdfs)literal.pattern=literal.pattern.replace(/\bpdf(?:s| files| documents)\b/u,'documents')
+    .replace(/(?:קובצי|קבצי|מסמכי)[ ־-]pdf(?!\S)/u,'מסמכים')
   const previous=followUp(text,prior,literal)
   if(previous||!literal)return previous
   const {phrases,pattern}=literal
@@ -121,7 +129,20 @@ export function inventoryAnswer(d:DataReceipt,locale:Locale){
       'הסכומים כוללים את כל המסמכים באינדקס. הטבלה מציגה חלק מהם.'):''].filter(Boolean).join('\n\n')
 }
 
-export function collectionAnswer(input:CollectionQuery,d:DataReceipt,refs:DatasetRef[],locale:Locale){
+export function pdfFrequencyScope(refs:DatasetRef[],locale:Locale,ocrDocuments=0){
+  const pdfs=refs.reduce((n,r)=>n+(r.formats?.pdf??0),0)
+  if(pdfs<=ocrDocuments)return ''
+  return locale==='he'?
+    'בקובצי PDF עם טקסט שניתן לסמן, הספירה כוללת את שכבת הטקסט בלבד. בקובצי PDF שמכילים תמונות בלבד, נספר טקסט שחולץ בזיהוי תווים.':
+    'For PDFs with selectable text, the count covers the text layer only. For image-only PDFs, it covers text recovered by OCR.'
+}
+
+export const phraseRule=(locale:Locale)=>locale==='he'?
+  'כל ביטוי נספר פעם אחת בכל מסמך. המילים שלו צריכות להופיע ברצף בקטע שחולץ.':
+  'Each phrase counts once per document. Its words must appear together in an extracted passage.'
+
+// A list of counts states the shared scope and phrase rule once for all.
+export function collectionAnswer(input:CollectionQuery,d:DataReceipt,refs:DatasetRef[],locale:Locale,listed=false){
   const t=(en:string,he:string)=>locale==='he'?he:en,n=(v:number)=>dataCount(v,locale)
   const lines:string[]=[]
   const requireMatch=(value:unknown)=>{if(!value)throw Error('data_verification')}
@@ -144,6 +165,10 @@ export function collectionAnswer(input:CollectionQuery,d:DataReceipt,refs:Datase
   }
   const f=d.frequency!,rule=input.selection!,phrases=input.phrases!
   requireMatch(f&&f.counts.length===phrases.length&&d.coverage?.documents===documents&&input.plan.terms===d.plan.terms)
+  if(!listed){
+    const scope=pdfFrequencyScope(refs,locale,d.ocrDocuments)
+    if(scope)lines.push(scope)
+  }
   const fraction=(result:number)=>' · **'+n(result)+' / '+n(f.readable)+'** '+t('documents','מסמכים')
   if(rule.mode==='most'||rule.mode==='fewest'){
     const most=rule.mode==='most'
@@ -173,7 +198,6 @@ export function collectionAnswer(input:CollectionQuery,d:DataReceipt,refs:Datase
     if(ref)requireMatch(canonical(d.citations[ref-1].text).includes(canonical(phrase)))
     lines.push('“'+inert(phrase)+'” · **'+n(f.counts[i])+'**'+(ref?' [S'+ref+']':''))
   }
-  lines.push(t('Each phrase counts once per document. Its words must appear together in an extracted passage.',
-    'כל ביטוי נספר פעם אחת בכל מסמך. המילים שלו צריכות להופיע ברצף בקטע שחולץ.'))
+  if(!listed)lines.push(phraseRule(locale))
   return lines.join('\n\n')
 }

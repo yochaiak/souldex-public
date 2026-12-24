@@ -26,7 +26,7 @@ export function dataMemoryPulse(d:Pick<DataReceipt,'peakBytes'|'executionBudget'
 type Schema={key:string,catalog:DataCatalog}
 const schemas=new WeakMap<DatasetRef[],Schema>()
 function schemaKey(c:Conversation){
-  if(!c.datasets?.length||c.datasets.some(r=>r.live||r.skipped)||!c.model||
+  if(!c.datasets?.length||c.datasets.some(r=>r.live||r.skipped)||typeof c.model!=='string'||
     c.policy!=='auto'&&c.policy!=='soul')return
   return JSON.stringify([c.id,c.model,c.policy,c.origin,c.selected,c.writingId,c.cutoff,c.editBoundary,
     c.datasets.map(d=>[d.id,d.version,d.files])])
@@ -40,9 +40,12 @@ export function rememberSchema(c:Conversation,catalog:DataCatalog){
   const {version,tables,total,skipped,partition}=catalog
   schemas.set(c.datasets,{key,catalog:{version,tables,total,skipped,partial:false,...(partition?{partition}:{})}})
 }
-export function previousSchema(c:Conversation,version:string){
+export function compositionSchema(c:Conversation,version:string){
   const saved=c.datasets&&schemas.get(c.datasets)
   if(saved?.catalog.version===version&&saved.key===schemaKey(c))return saved.catalog
+}
+export function previousSchema(c:Conversation,version:string){
+  if(c.model)return compositionSchema(c,version)
 }
 
 // The native cache stores schema metadata only, bound to the current grant

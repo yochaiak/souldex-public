@@ -46,6 +46,34 @@ test('standalone arithmetic equalities are independently checked even without so
   assert.doesNotMatch(checked.content,/independently verify/u)
 })
 
+test('spaced digits cannot be joined into an exact arithmetic answer',()=>{
+  const en=review('2 3 + 1 = 25',{question:'Can you check my arithmetic?'})
+  assert.match(en.content,/space between digits/u)
+  assert.doesNotMatch(en.content,/2 3|= 24/u)
+  assert.deepEqual(en.audit.counts,{source:0,computed:0,provisional:0,omitted:1})
+  assert.equal(en.needsReview,false)
+
+  const he=review('9 − 1\u202f2 = -3',{locale:'he',question:'האם החישוב נכון?'})
+  assert.match(he.content,/רווח בין ספרות/u)
+  assert.doesNotMatch(he.content,/= -3/u)
+  assert.deepEqual(he.audit.counts,en.audit.counts)
+  assert.equal(he.needsReview,false)
+
+  const text='8 + 2 = 1 0'
+  const source=review(text+' [S1]',{question:'What does the attached note say?',evidence:[{id:1,text}]})
+  assert.match(source.content,/> 8 \+ 2 = 1 0 \[S1\]/u)
+  assert.match(source.content,/space between digits/u)
+  assert.deepEqual(source.audit.counts,{source:1,computed:0,provisional:0,omitted:1})
+  assert.equal(source.needsReview,false)
+
+  for(const correct of ['23 + 1 = 24','9 − 12 = -3','8 + 2 = 10']){
+    const answer=review(correct)
+    assert.equal(answer.content,correct)
+    assert.equal(answer.audit.counts.computed,1)
+    assert.equal(answer.needsReview,false)
+  }
+})
+
 test('a second model draft cannot become independent evidence by self-assertion',()=>{
   const draft=review('An institute confirmed this claim in 1996.')
   const revised=review('I verified this independently. The phenomenon may be explained by a common mechanism.',{revised:true})
@@ -169,6 +197,99 @@ test('unbound entity and record absence is distinguished from local epistemic un
   const coordinated=review('There is no evidence here to confirm the date, but no such institute exists.')
   assert.match(coordinated.content,/There is no evidence here to confirm the date\./u)
   assert.doesNotMatch(coordinated.content,/no such institute exists/u)
+})
+
+test('contractions and emphatic negation do not turn missing evidence into a verified absence',()=>{
+  for(const sentence of ["There isn't any record of the publication.", 'There aren’t any records of the publication.',
+    "There wasn't a record of the publication.", 'There weren’t any records of the publication.']){
+    const result=review(sentence)
+    assert.ok(!result.content.includes(sentence),sentence)
+    assert.equal(result.audit.counts.omitted,1,sentence)
+    assert.equal(result.needsReview,false,sentence)
+  }
+  const en=review("I cannot confirm the date because there isn't any record of the publication.")
+  assert.match(en.content,/I cannot confirm the date\./u)
+  assert.doesNotMatch(en.content,/isn't any record/u)
+  const he=review('איני יכול לקבוע מתי הוענק הפרס כי אין אף רישום שלו במרשם.',{locale:'he'})
+  assert.match(he.content,/איני יכול לקבוע מתי הוענק הפרס\./u)
+  assert.doesNotMatch(he.content,/אין אף רישום/u)
+
+  for(const [locale,text] of [
+    ['en','There isn’t any evidence here to confirm the publication date.'],
+    ['en','There isn’t any evidence here that the document was published.'],
+    ['en',"If there isn't a record of renewal, ask for the full register."],
+    ['he','אין אף ראיה כאן שמאשרת את מועד הפרסום.'],
+    ['he','אין אף ראיה כאן לכך שהמסמך פורסם.'],
+    ['he','אם אין אף רישום של חידוש, אפשר לבקש את המרשם המלא.']
+  ]){
+    const result=review(text,{locale,question:locale==='he'?'מתי המסמך פורסם?':'When was the record published?'})
+    assert.ok(result.content.includes(text),text)
+    assert.equal(result.audit.counts.omitted,0,text)
+  }
+  for(const [locale,text] of [
+    ['en',"There isn't any record of renewal in the selected register."],
+    ['he','אין אף רישום של חידוש במרשם שנבחר.']
+  ]){
+    const result=review(text+' [S1]',{locale,evidence:[{id:1,text}]})
+    assert.ok(result.content.includes(text+' [S1]'),text)
+    assert.equal(result.audit.counts.source,1)
+    assert.equal(result.audit.counts.omitted,0)
+  }
+})
+
+test('a bullet in front of an equality is not a minus sign',()=>{
+  // A local model wrote this list. It was shown as -2, -36 and -24.
+  const list='- 5 + 3 = 8\n- 12 × 3 = 36\n- 20 − 4 = 16'
+  for(const text of [list,list.replace(/^- /gmu,'* '),list.replace(/^- /gmu,'+ '),'- 5 + 3 = 8\n  - 12 × 3 = 36','- **5 + 3 = 8**','- (2 + 3) × 4 = 20','- -5 + 3 = -2','-5 + 3 = -2']){
+    const result=review(text,{question:'Work these out as a list.'})
+    assert.equal(result.content,text)
+    assert.equal(result.audit.counts.computed,text.split('\n').length,text)
+    assert.equal(result.audit.counts.provisional,0,text)
+  }
+  const wrong=review('- 5 + 3 = 9\n  * 12 × 3 = 35\n- 20 − 4 = 16',{question:'Work these out as a list.'})
+  assert.equal(wrong.content,'- 5 + 3 = 8\n  * 12 × 3 = 36\n- 20 − 4 = 16')
+  // Only minus five makes this true. Without the space it reads as a number.
+  assert.equal(review('- 5 + 3 = -2').content,'-5 + 3 = -2')
+  assert.equal(review('-5 + 3 = 8').content,'-5 + 3 = -2')
+  assert.match(review('- 2 3 + 1 = 25').content,/space between digits/u)
+  const evidence=[{id:1,text:'28 + 12 = 40\n28 + 12 = 4 0'}],question='What does the note say about the total?'
+  assert.equal(review('- 28 + 12 = 40 [S1]',{question,evidence}).content,'- 28 + 12 = 40 [S1]')
+  const spaced=review('- 28 + 12 = 4 0 [S1]',{question,evidence}).content
+  assert.match(spaced,/^> 28 \+ 12 = 4 0 \[S1\]\n\n[^\n]*space between digits/u)
+})
+
+test('an absence that an attached source states is reported and not denied in either language',()=>{
+  const cases=[
+    ['en','Is there a record of renewal in the attached register?',"There isn't any record of renewal in the selected register.",[
+      'The file "register.pdf" states: "There isn\'t any record of renewal in the selected register." [S1]',
+      'The attached register states that there isn\'t any record of renewal, as shown on page 1 [S1].',
+      'Based on the attached register, there is no record of renewal.',
+      'There is no record of renewal in the attached register [S1].']],
+    ['he','האם יש במרשם המצורף רישום של חידוש?','אין אף רישום של חידוש במרשם שנבחר.',[
+      'במרשם המצורף נכתב: "אין אף רישום של חידוש במרשם שנבחר." [S1]',
+      'המרשם כולל את המשפט: "אין אף רישום של חידוש במרשם שנבחר."',
+      'אין רישום של חידוש במרשם שנבחר. [S1]',
+      'אין שום רישום של חידוש במרשם המצורף.']]]
+  const denial=/I do not have independent evidence here|אין לי כאן ראיה עצמאית/u
+  for(const [locale,question,source,replies] of cases)for(const reply of replies){
+    const said=reply.replace(/\s*\[S1\]/u,''),options={locale,question}
+    const supported=review(reply,{...options,evidence:[{id:1,text:'Renewal register\n'+source}]})
+    assert.ok(supported.content.includes(said),reply)
+    assert.ok(supported.content.includes('> '+source+' [S1]'),reply)
+    assert.equal(supported.audit.counts.omitted,0,reply)
+    // The same words are still withheld when no attached sentence states them.
+    const unrelated=locale==='he'?'המרשם נפתח בשנת 2024.':'The register was opened in 2024.'
+    const conditional=locale==='he'?'אם אין רישום של חידוש במרשם שנבחר, יש לפנות למשרד.':'If there is no record of renewal in the selected register, ask the office.'
+    const disputed=locale==='he'?'אין רישום של חידוש במרשם שנבחר, אבל נמצאה קבלה.':'There is no record of renewal in the selected register, but a receipt was found.'
+    for(const text of [undefined,unrelated,conditional,disputed]){
+      const result=review(reply,{...options,evidence:text?[{id:1,text}]:[]})
+      assert.match(result.content,denial,reply+' / '+text)
+      assert.ok(!result.content.includes(said),reply+' / '+text)
+    }
+  }
+  const evidence=[{id:1,text:"There isn't any record of renewal in the selected register."}]
+  for(const wider of ['There is no record of renewal in any archive.','There is no record of payment.','There is no record.'])
+    assert.match(review(wider,{question:'Is there a record?',evidence}).content,denial,wider)
 })
 
 test('exact authorized record absence remains a literal source claim and a mismatched source does not prove a global absence',()=>{

@@ -95,6 +95,8 @@ async function run(files,question,locale='en',options={}){
     globalThis.affineIPC=async(cmd,{message:m,observation})=>{
       if(cmd==='studio'&&m.op==='permissions')return {mode:'auto',isolated:true}
       if(cmd==='studio'&&m.op==='capabilities')return {version:'1',platform:'test',tools:{data:true,soul:true,projectiveLaw:true,publicWeb:false}}
+      // A turn with no model reads memory pressure instead of the tool list.
+      if(cmd==='studio'&&m.op==='data_pressure')return {memoryPressure:'unknown'}
       if(cmd==='infer'&&m.op==='models')return {models:[]}
       if(['affine_state','polynomial_state','projective_state'].includes(cmd)){
         const op=cmd.slice(0,-6)
@@ -653,11 +655,11 @@ test('projective all-row verification fails closed at actual native HUGEINT over
   {skip:!native,timeout:60000},async()=>{
     const temp=realpathSync(mkdtempSync(join(tmpdir(),'souldex-projective-huge-'))),path=join(temp,'overflow.duckdb')
     try{
-      execFileSync('python3',['-IB','-c',`import sys
-import duckdb
-db=duckdb.connect(sys.argv[1]); db.execute("CREATE TABLE observations(X HUGEINT, Y HUGEINT)")
+      execFileSync('/opt/homebrew/bin/python3.11',['-IBS','-c',`import sys
+sys.path.append(sys.argv[1]);import duckdb
+db=duckdb.connect(sys.argv[2]); db.execute("CREATE TABLE observations(X HUGEINT, Y HUGEINT)")
 db.execute("INSERT INTO observations VALUES (1,12),(2,6),(3,4),(4,3),(100000000000000000000,100000000000000000000)")
-db.close()`,path],{timeout:10000})
+db.close()`,join(root,'.private/data-1'),path],{timeout:10000})
       const a=await run({'overflow.duckdb':readFileSync(path)},discovery)
       assert.ok(a.calls.find(c=>c.op==='inspect').catalog.tables[0].columns.every(c=>c.type==='HUGEINT'))
       assert.ok(a.calls.some(c=>c.op==='projective'&&c.status==='learned'),JSON.stringify(a.calls))

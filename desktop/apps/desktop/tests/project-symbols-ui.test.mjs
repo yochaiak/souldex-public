@@ -80,6 +80,8 @@ for(const he of [false,true])test('Semantic project navigation through normal no
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(command,{message})=>window.symbolRequest(command,message)}
   },{owner,he})
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens.
+  await page.getByText('Private project ready',{exact:true}).waitFor()
   const input=page.locator('.sdComposer textarea'),send=page.getByRole('button',{name:he?'שליחת הודעה':'Send message',exact:true})
   const ask=async text=>{
     const before=saved.messages.length

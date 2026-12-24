@@ -49,6 +49,7 @@ async function inspect(t,{he=false,stale=false,docx=false,web,webContent,photos,
     file.text=['First sample','Second sample',text,'Last sample'].join('\f')
     file.videoRead={durationMs:2000,sha256:'f'.repeat(64),audio:true,attempted:4,frames:[0,500,1000,1500].map(timeMs=>({timeMs}))}
     answer.sources[0].videoTimeMs=1000
+    answer.sources[0].videoSha256=file.videoRead.sha256
   }
   if(web){
     delete user.attachments

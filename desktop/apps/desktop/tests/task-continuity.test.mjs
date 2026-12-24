@@ -225,7 +225,7 @@ test('mixed requests and attached questions reach normal handling and cannot bec
     assert.equal(op,'infer')
     assert.equal(m.op,'generate')
     assert.ok(['route','chat'].includes(m.purpose))
-    calls.push(m.purpose)
+    calls.push({purpose:m.purpose,request:m.messages.at(-1)?.content})
     return {type:'done',text:m.purpose==='route'?'{"action":"chat"}':'Normal reply',inputTokens:4,outputTokens:3}
   }
   for(const [text,fields] of [
@@ -236,12 +236,22 @@ test('mixed requests and attached questions reach normal handling and cannot bec
     const request=ask(stopped,text,fields)
     const result=await execute(request,'en',{signal:new AbortController().signal,phase(){},delta(){}})
     assert.equal(result.taskStatusOf,undefined)
-    assert.equal(result.content,'Normal reply')
+    const paragraphs=result.content.split('\n\n')
+    assert.equal(paragraphs.pop(),'Normal reply',text)
+    if(paragraphs.length){
+      assert.equal(paragraphs.length,1,text)
+      assert.match(paragraphs[0],/could not independently verify the details|לא הצלחתי לאמת את הפרטים/u)
+      assert.equal(result.factualAudit.counts.provisional,1,text)
+    }
+    const chat=calls.at(-1)
+    assert.equal(chat.purpose,'chat',text)
+    assert.ok(chat.request.includes(text),text)
+    for(const attachment of fields?.attachments??[])assert.ok(chat.request.includes(attachment.text))
     const reply={...answer(request),state:'done',content:result.content}
     const done={...request,messages:[...request.messages,reply]}
     assert.equal(resumable(ask(done,'Continue')),false)
   }
-  assert.equal(calls.filter(p=>p==='chat').length,4)
+  assert.equal(calls.filter(call=>call.purpose==='chat').length,4)
 })
 
 test('changing a source row after an intervening status cannot silently continue a stale plan',async t=>{

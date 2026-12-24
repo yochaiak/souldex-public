@@ -79,6 +79,8 @@ async function openPage(native,he,calls,errors){
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(command,{message})=>window.jobRequest(command,message)}
   },{owner,he})
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens.
+  await page.locator('.sdBarEnd').getByRole('button',{name:he?'פרויקט':'Project',exact:true}).waitFor()
   return page
 }
 

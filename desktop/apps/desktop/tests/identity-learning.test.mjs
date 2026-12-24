@@ -136,6 +136,60 @@ test('native image OCR scope survives attachment decoding and is bounded in ordi
   }
 })
 
+test('normal chat explains spaced arithmetic digits in either language without a second generation',async t=>{
+  t.after(()=>delete globalThis.identityIPC)
+  const cases=[
+    {locale:'en',question:'Can you check this calculation?',draft:'2 3 + 1 = 25',note:/space between digits/u},
+    {locale:'he',question:'האם תוכל לבדוק את החישוב הזה?',draft:'9 − 1 2 = -3',note:/רווח בין ספרות/u}
+  ]
+  for(const {locale,question,draft,note} of cases){
+    let generations=0
+    globalThis.identityIPC=async(cmd,{message})=>{
+      if(cmd==='studio'&&message.op==='permissions')return {mode:'ask',isolated:true}
+      if(cmd==='studio'&&message.op==='capabilities')return {version:'0.70.0',tools:{}}
+      assert.equal(cmd,'infer');assert.equal(message.op,'generate');assert.equal(message.purpose,'chat')
+      generations++
+      return {type:'done',text:draft,inputTokens:12,outputTokens:20}
+    }
+    const visible=[], c=chat('off')
+    c.messages.push(user(question))
+    const result=await api.execute(c,locale,{...hooks(),installed:['controlled'],delta:text=>visible.push(text)})
+    assert.match(result.content,note)
+    assert.equal(visible.join(''),result.content)
+    assert.equal(result.factualAudit.counts.computed,0)
+    assert.equal(result.factualAudit.counts.omitted,1)
+    assert.equal(generations,1)
+  }
+})
+
+test('normal chat converts unsupported absence into scoped uncertainty in both languages',async t=>{
+  t.after(()=>delete globalThis.identityIPC)
+  const cases=[
+    {locale:'en',question:'What records exist for the Founders Atlas?',
+      absence:"There isn't any record of the Founders Atlas.",kept:'I cannot confirm its publication date.'},
+    {locale:'he',question:'האם יש רישום של הפרס במרשם?',
+      absence:'אין אף רישום של הפרס במרשם.',kept:'לא אוכל לאשר מתי הוענק.'}
+  ]
+  for(const {locale,question,absence,kept} of cases){
+    let generations=0
+    globalThis.identityIPC=async(cmd,{message})=>{
+      if(cmd==='studio'&&message.op==='permissions')return {mode:'ask',isolated:true}
+      if(cmd==='studio'&&message.op==='capabilities')return {version:'0.70.0',tools:{}}
+      assert.equal(cmd,'infer');assert.equal(message.op,'generate');assert.equal(message.purpose,'chat')
+      generations++
+      return {type:'done',text:absence+' '+kept,inputTokens:12,outputTokens:20}
+    }
+    const visible=[], c=chat('off')
+    c.messages.push(user(question))
+    const result=await api.execute(c,locale,{...hooks(),installed:['controlled'],delta:text=>visible.push(text)})
+    assert.ok(!result.content.includes(absence))
+    assert.ok(result.content.includes(kept))
+    assert.equal(visible.join(''),result.content)
+    assert.deepEqual(result.factualAudit.counts,{source:0,computed:0,provisional:1,omitted:1})
+    assert.equal(generations,1)
+  }
+})
+
 test('the real chat path sends a current exact counterexample back to the model before publishing a mathematical draft',async t=>{
   const calls=[],visible=[]
   globalThis.identityIPC=async(cmd,{message})=>{

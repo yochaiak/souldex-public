@@ -6,7 +6,7 @@ import {rolldown} from 'rolldown'
 const bundle=await rolldown({input:fileURLToPath(new URL('../src/chat/historySearch.ts',import.meta.url)),platform:'node'})
 const {output}=await bundle.generate({format:'es'})
 await bundle.close()
-const {historyHit,relatedHistory}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
+const {createHistorySearch,historyHit,relatedHistory}=await import('data:text/javascript;base64,'+Buffer.from(output[0].code).toString('base64'))
 
 test('local history finds multilingual words, attachment contents, saved files and current project snapshots',()=>{
   const c={id:'owner',title:'Field work',selected:'current',messages:[
@@ -38,6 +38,25 @@ test('revocable library and analytical answers do not enter history snippets',()
   assert.equal(historyHit(c,'library result'),undefined)
   assert.equal(historyHit(c,'table rows'),undefined)
   assert.equal(historyHit(c,'authorized question').turn,'query')
+})
+
+test('warm exact search preserves original snippets, current field scope and coverage beyond its cache',()=>{
+  const first={id:'public',role:'assistant',content:'A local finding. '.repeat(22)+'🌅 Original Café balance; תַּקְצִיב מקומי.'}
+  const chat={id:'owner',title:'Work',versions:[],messages:[first]}
+  const overBudget={id:'large',title:'Archive',versions:[],messages:[{id:'extra',role:'user',content:'Audit '.repeat(180000)+'summit horizon'}]}
+  const chats=[chat,overBudget]
+  const search=createHistorySearch(chats)
+  for(const q of ['','cafe','תקציב','missing','summit horizon','balance','cafe']){
+    assert.deepEqual(search(q),chats.flatMap(chat=>{
+      const hit=historyHit(chat,q)
+      return hit?[{chat,...hit}]:[]
+    }))
+  }
+  assert.match(search('cafe')[0].snippet,/🌅 Original Café balance; תַּקְצִיב/)
+  first.libraryAnswer='revocable'
+  assert.deepEqual(search('cafe'),[])
+  assert.deepEqual(search('תקציב'),[])
+  assert.equal(search('summit horizon')[0].turn,'extra')
 })
 
 test('related history preserves exact origins, excludes restricted content and handles missing native scores',async()=>{

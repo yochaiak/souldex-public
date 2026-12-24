@@ -388,6 +388,40 @@ test('narrow Hebrew charts, controls and disclosures fit the conversation and pr
   for(const [name,inside,noOverflow] of width)assert.ok(inside&&noOverflow,name+' overflows')
 })
 
+for(const he of [false,true])test('a pasted list of PDF counts shows every answer and survives a restart '+(he?'HE':'EN'),async t=>{
+  const pdfs={...grant,name:'Reports',files:5,formats:{pdf:5}}
+  const known={'"solar storage"':3,'"battery capacity"':2,'"lunar"':0}
+  const {page,pick,ask,data,models,chat}=await open(t,{he,ref:pdfs,query:m=>{
+    const {plan}=m,n=known[plan.terms],phrase=plan.terms.slice(1,-1)
+    return {version:pdfs.version,plan,columns:['Distinct phrases','Documents'],rows:[['0',String(5-n)],['1',String(n)]],
+      matched:String(n),total:'5',frequency:{counts:[n],readable:5,refs:[n?1:null],readers:1,byMatches:[[n]]},
+      coverage:{documents:5,matchedDocuments:n,representedDocuments:n?1:0,sections:5,representedSections:n?1:0,passages:5,matchedPassages:n},
+      citations:n?[{id:'t'+n,name:phrase+'.pdf',text:'The team recorded '+phrase+' at noon.',location:'Page 1',section:1,passage:1}]:[],
+      indexedFiles:0,cached:false,complete:true,warnings:[],sources:[pdfs.name],sql:'Distinct documents per phrase',
+      parameters:[plan.terms],approximate:false,limited:false,elapsedMs:4,peakBytes:1<<20}
+  }})
+  await pick()
+  await ask(Object.keys(known).map((phrase,i)=>(i+1)+'. '+(he?'כמה קובצי PDF מזכירים ':'How many PDFs mention ')+phrase+'?').join('\n'))
+  const check=async()=>{
+    const reply=page.locator('.sdResponse').last(),text=await reply.innerText()
+    for(const [i,n] of Object.values(known).entries())
+      assert.match(text,new RegExp((he?'שאלה ':'Question ')+(i+1)+'[\\s\\S]*?'+n+' / 5'))
+    await reply.locator('.sdDataProof > summary').click()
+    const steps=reply.locator('.sdDataStep')
+    assert.equal(await steps.count(),3)
+    assert.doesNotMatch(await reply.locator('.sdDataProof').innerText(),/Final result|תוצאה סופית/)
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+  }
+  await check()
+  assert.equal(data.filter(d=>d.op==='query').length,3)
+  assert.equal(models.length,0)
+  assert.deepEqual(chat().messages[1].objective.completed,['data'])
+  await page.reload()
+  await page.locator('.sdResponse').waitFor()
+  await check()
+  assert.equal(data.filter(d=>d.op==='query').length,3)
+})
+
 test('database credentials only reach the local connect command',async t=>{
   const {page,button,data,records,ask,models}=await open(t,{ref:{...grant,name:'test.public.orders'}})
   await button('Analyze data').click()

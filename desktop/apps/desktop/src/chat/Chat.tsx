@@ -482,7 +482,8 @@ export function Chat({tools}:{tools?:(c:Controller,locale:Locale)=>ReactNode}={}
         <div className="sdFoot">
           {!empty && behind && <button className="sdLatest" aria-label={t.latest} title={t.latest}
             onClick={pin}><ArrowDown size={17}/></button>}
-          <Composer key={chat?.id || ''} openModels={c.configureModel?()=>{setRecordingMode(false);showModels(true)}:undefined}
+          {/* The composer on screen at launch stays in place when the saved conversation opens. */}
+          <Composer key={chat?.id===c.restored?'launch':chat?.id||''} openModels={c.configureModel?()=>{setRecordingMode(false);showModels(true)}:undefined}
             openRecording={c.configureModel?()=>{setRecordingMode(true);showModels(true)}:undefined} stopControl={stopControl} locale={locale} project={project} intake={intake} drafts={drafts} t={t} editor={editor}
             c={{...c,send:(text,files,...args)=>{
               const background=!files?.length&&!locked?backgroundProjectRequest(c.active,text):undefined

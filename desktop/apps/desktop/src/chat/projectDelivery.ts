@@ -10,7 +10,7 @@ export type ProjectDelivery={plan:ProjectDeliveryPlan,input?:ProjectPin,project?
   researchRequest?:DeliveryResearch,sourceHash?:string}
 
 const softwareAction=/^(?:(?:please|can you|could you) )?(?:build|create|implement|develop|make|write|generate|fix|update|change|extend|add)\b|^(?:בבקשה )?(?:ת?בנה|בני|ת?צור|תיצור|ת?פתח|ת?ממש|ת?כתוב|ת?כין|ת?תקן|ת?עדכן|ת?שנה|תוסיף)(?![א-ת])/iu
-const softwareNoun=/\b(?:app(?:lication)?|project|program|repository|website|game|package|library|module|service|server|cli|script|codebase|component|tool|software)\b|אפליקצי|פרויקט|תוכנ[הת]|יישו[םמ]|אתר|משחק|מאגר|מודול|שרת|ספריי|סקריפט|כלי/iu
+export const softwareNoun=/\b(?:app(?:lication)?|project|program|repository|website|game|package|library|module|service|server|cli|script|codebase|component|tool|software)\b|אפליקצי|פרויקט|תוכנ[הת]|יישו[םמ]|אתר|משחק|מאגר|מודול|שרת|ספריי|סקריפט|כלי/iu
 const documentAction=/^(?:(?:please|also) )?(?:write|create|draft|prepare|produce|generate|save|export|make|give me)\b|^(?:בבקשה )?ו?(?:ת?כתוב|ת?כין|הכן|ת?צור|תיצור|תייצר|ת?נסח|ת?שמור|ת?ייצא)(?![א-ת])/iu
 const researchAction=/^(?:(?:please|can you|could you) )?(?:research|investigate|search|find (?:reliable |official |public )?(?:sources|articles)|look up|read|open|review)\b|^(?:בבקשה )?(?:ת?חקור|ת?חפש|ת?בדוק|ת?קרא|ת?פתח|מצא|בצע מחקר|ערוך מחקר)(?![א-ת])/iu
 const fileMention=/\b(?:pdf|docx|word|pptx|power[ -]?point|presentation|slide deck|xlsx|excel|spreadsheet|workbook)\b|וורד|פי[־ -]?די[־ -]?אף|מצגת|אקסל|גיליון אלקטרוני/iu

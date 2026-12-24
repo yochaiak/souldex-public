@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {execFileSync,spawn} from 'node:child_process'
 import {createInterface} from 'node:readline'
-import {mkdtemp,mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises'
+import {mkdtemp,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises'
 import {dirname,join} from 'node:path'
 import {chromium} from 'playwright'
 import {build} from 'vite'
@@ -82,6 +82,8 @@ for(const he of [false,true])test('selected comparison is reviewed, applied and 
     const native=bridge()
     const page=await browser.newPage({offline:true,viewport:{width:he?390:1280,height:800},locale:he?'he-IL':'en-US'})
     const errors=[],calls=[],receipts=[]
+    let loseAcknowledgement=!he
+    let earlierSelectionSaved,holdReselection
     page.setDefaultTimeout(7000)
     page.on('pageerror',e=>errors.push(e.message))
     t.after(async()=>{await page.close();await native.close();assert.deepEqual(errors,[])})
@@ -114,8 +116,22 @@ for(const he of [false,true])test('selected comparison is reviewed, applied and 
         return {path:receipt.path}
       }
       assert.ok(['list','save','verify','preview_patch','patch'].includes(m.op),m.op)
+      if(m.op==='patch')assert.equal(holdReselection,undefined,'Export reached native code before the selection was saved')
+      const held=m.op==='save'&&m.chat.selected===ids[2]&&holdReselection
+      if(held){
+        held.started()
+        await held.release
+      }
       const result=await native.request(m)
-      if(m.op==='patch')receipts.push(result)
+      if(held)holdReselection=undefined
+      if(m.op==='save'&&m.chat.selected===ids[1])earlierSelectionSaved?.()
+      if(m.op==='patch'){
+        receipts.push(result)
+        if(loseAcknowledgement){
+          loseAcknowledgement=false
+          throw Error('Fixture interrupted after the native export committed')
+        }
+      }
       return result
     })
     await page.addInitScript(({owner,he})=>{
@@ -146,8 +162,60 @@ for(const he of [false,true])test('selected comparison is reviewed, applied and 
     await exportButton.click()
     await dialog.waitFor()
     await confirm.click()
+    if(!he){
+      const resume=pane.getByRole('button',{name:'Resume export',exact:true})
+      await resume.waitFor()
+      await dialog.waitFor({state:'detached'})
+      assert.equal(receipts.length,1)
+      assert.equal(await exported.count(),0)
+      const written=receipts[0]
+      const originalFile=await stat(written.path)
+      const before=await native.request({op:'list'})
+      const saved=before[0].versions.find(v=>v.id===ids[2])
+      assert.equal(saved.pendingPatch.request,calls.find(m=>m.op==='patch').request)
+      assert.equal(saved.patchExport,undefined)
+      await page.reload()
+      await panel.click()
+      await resume.waitFor()
+      assert.equal(receipts.length,1,'Opening the app must wait for explicit resume')
+      const picker=pane.locator('.sdPvTop select')
+      const earlierSaved=new Promise(resolve=>{earlierSelectionSaved=resolve})
+      await picker.selectOption(ids[1])
+      await earlierSaved
+      let signalReselection,releaseReselection
+      const reselectionStarted=new Promise(resolve=>{signalReselection=resolve})
+      holdReselection={started:signalReselection,release:new Promise(resolve=>{releaseReselection=resolve})}
+      try{
+        await picker.selectOption(ids[2])
+        await reselectionStarted
+        await page.evaluate(()=>{
+          window.resumeDigests=0
+          const digest=crypto.subtle.digest.bind(crypto.subtle)
+          crypto.subtle.digest=async(...args)=>{
+            const value=await digest(...args)
+            window.resumeDigests++
+            return value
+          }
+        })
+        await resume.click()
+        await page.waitForFunction(()=>window.resumeDigests>=2)
+        assert.equal(calls.filter(m=>m.op==='patch').length,1)
+      }finally{
+        releaseReselection()
+      }
+      await exported.waitFor()
+      assert.equal(receipts.length,2)
+      assert.deepEqual(receipts[1],written)
+      assert.equal((await stat(written.path)).ino,originalFile.ino)
+      const siblings=await readdir(dirname(written.path))
+      assert.deepEqual(siblings.filter(name=>name.endsWith('.patch')),[written.path.split('/').at(-1)])
+      assert.equal(await resume.count(),0)
+      const after=await native.request({op:'list'})
+      assert.equal(after[0].versions.find(v=>v.id===ids[2]).pendingPatch,undefined)
+    }
     await exported.waitFor()
-    assert.equal(receipts.length,1)
+    const successfulRequests=he?1:2
+    assert.equal(receipts.length,successfulRequests)
     const receipt=receipts[0]
     assert.equal(receipt.parent,ids[1])
     assert.equal(receipt.version,ids[2])
@@ -157,6 +225,7 @@ for(const he of [false,true])test('selected comparison is reviewed, applied and 
     await applyPatch(t,receipt)
     assert.equal(await readFile(join(versions[1].path,'src/value.ts'),'utf8'),snapshots[1]['src/value.ts'])
     assert.equal(await readFile(join(versions[2].path,'src/value.ts'),'utf8'),snapshots[2]['src/value.ts'])
+    if(!he)await compareSummary.click()
     await compare.selectOption('0')
     const reveal=pane.locator('.sdRepoStatus').getByRole('button',{name:he?'הצגה ב־Finder':'Show in Finder',exact:true})
     await reveal.click()
@@ -175,8 +244,15 @@ for(const he of [false,true])test('selected comparison is reviewed, applied and 
       await confirm.click()
       await dialog.waitFor({state:'detached'})
       await pane.getByRole('alert').waitFor()
-      assert.equal(receipts.length,1)
-      assert.equal(calls.filter(m=>m.op==='patch').length,2)
+      assert.equal(receipts.length,successfulRequests)
+      assert.equal(calls.filter(m=>m.op==='patch').length,successfulRequests+1)
     }finally{await writeFile(modified,snapshots[2]['src/value.ts'])}
+    const dismiss=pane.getByRole('button',{name:he?'ביטול המשך':'Dismiss pending export',exact:true})
+    await dismiss.click()
+    await dismiss.waitFor({state:'detached'})
+    assert.equal(calls.filter(m=>m.op==='patch').length,successfulRequests+1)
+    const afterDismiss=await native.request({op:'list'})
+    assert.equal(afterDismiss[0].versions.find(v=>v.id===ids[2]).pendingPatch,undefined)
+    assert.deepEqual(await readFile(receipt.path),bytes)
     assert.ok(!calls.some(m=>m.op==='generate'||m.op==='execute'||m.op.startsWith('web_')))
   })

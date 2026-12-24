@@ -284,6 +284,7 @@ async function recoveryFixture(t,{he=false,error,models=['a:1b','b:2b'],inventor
   const profiles=models.map((name,i)=>({name,bytes:2**30,maxContext:4096,recommended:i===0,sha256:'b'.repeat(64),quant:'Q4'}))
   await page.exposeFunction('recoveryIPC',(cmd,m)=>{
     calls.push({cmd,...m})
+    if(m.op==='release_ready')return null
     if(cmd==='studio'&&m.op==='list')return [saved]
     if(cmd==='studio'&&m.op==='save'){saved={...m.chat,rev:m.rev+1};return {rev:saved.rev}}
     if(cmd==='studio'&&m.op==='capabilities')return {version:'1',platform:'fixture',tools:{}}
@@ -352,11 +353,16 @@ async function recoveryFixture(t,{he=false,error,models=['a:1b','b:2b'],inventor
     throw Error('Unexpected call')
   })
   await page.addInitScript(({he,id})=>{
+    window.__souldexProbe=true
     localStorage.setItem('conversation',id)
     localStorage.setItem('ui_language',he?'he':'en')
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(cmd,{message})=>window.recoveryIPC(cmd,message)}
   },{he,id})
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens. That changes nothing
+  // visible at narrow widths, so wait for the client's report.
+  for(let i=0;i<80&&!calls.some(m=>m.op==='release_ready');i++)await new Promise(r=>setTimeout(r,50))
+  assert.ok(calls.some(m=>m.op==='release_ready'),'The saved conversation was not restored')
   return {page,calls,saved:()=>saved,editor:page.locator('.sdComposer textarea'),
     openModels:page.getByRole('button',{name:he?'פתיחת מודלים מקומיים':'Open Local models',exact:true})}
 }

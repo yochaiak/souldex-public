@@ -25,7 +25,7 @@ import {confirmLookup} from './permissions'
 import {savedSources} from './webEvidence'
 import {workflowFor} from './workflowCheck'
 import {authoredProjectDelivery,deliveryDestinations,deliveryPassages,deliveryResearch,deliverySourceAppendix,deliverySteps,hasDeliveryAppendix,
-  pinnedProject,projectPin,validDeliveryDocument,verifiedProjectDelivery,type ProjectDelivery} from './projectDelivery'
+  pinnedProject,projectPin,softwareNoun,validDeliveryDocument,verifiedProjectDelivery,type ProjectDelivery} from './projectDelivery'
 import {fileHash} from './projectEvidence'
 
 type Step={tool:SoulTool,argument:string}
@@ -204,8 +204,19 @@ function researchReview(plan:ResearchAcquisition){
 
 function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,photoTopic?:string){
   const q=c.messages.at(-1)!
+  // A document needs a file format. A local model often proposes one without
+  // it, even for a short question. Answer that in the chat, unless the words
+  // ask for a document or the conversation already has one.
+  const file=plan.format!=='none'||!!network||writingIntent(q.content)||c.messages.some(m=>m.writing||m.version)
+  // It also adds a program to a plain letter and then runs out of room. Write
+  // only the document when the words name no software and no project exists.
+  const documentOnly=plan.steps.some(s=>s.tool==='writing')&&!c.project&&!c.messages.some(m=>m.version)&&
+    (writingIntent(q.content)||c.messages.some(m=>m.writing))&&
+    !softwareNoun.test(q.content)&&!/\b(?:build|code|develop|implement)\b|(?<![א-ת])ת?(?:בנה|פתח)(?![א-ת])/iu.test(q.content)
   const merged=plan.steps.filter(({tool})=>{
     if(q.mode==='chat'&&['project','build','writing','draw'].includes(tool))return false
+    if(tool==='writing'&&!file)return false
+    if((tool==='project'||tool==='build')&&documentOnly)return false
     if(tool==='data')return false
     if(tool==='research')return !!network
     if(tool==='photo')return !!photoTopic||network?.kind==='search'||!!visualIntent(q,c.messages.at(-2))
@@ -496,7 +507,7 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
   const has=(tool:SoulTool)=>ids.includes(tool)
   const adapt=async(list:SoulTool[])=>{
     const next=await adaptTools(c,list,events)
-    if(runtime.info.native?.hardware?.memoryPressure==='critical'){
+    if((runtime.info.memoryPressure??runtime.info.native?.hardware?.memoryPressure)==='critical'){
       next.parallelism=1
       next.contextBytes=Math.min(next.contextBytes,9600)
       next.sourceLimit=Math.min(next.sourceLimit,3)

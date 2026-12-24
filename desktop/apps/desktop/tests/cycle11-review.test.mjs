@@ -107,6 +107,8 @@ test('normal no-model composer submits a local identity and persists its indepen
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(command,{message})=>window.cycle11ReviewNative(command,message)}
   },saved.id)
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens.
+  await page.locator('.sdTitle[aria-current=true]').waitFor()
   const input=page.locator('.sdComposer textarea'),send=page.getByRole('button',{name:'Send message',exact:true})
   await input.fill('Check identity: (x+y)^2=x^2+y^2')
   for(let i=0;i<50&&!await send.isEnabled();i++)await new Promise(r=>setTimeout(r,50))

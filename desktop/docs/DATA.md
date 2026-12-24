@@ -175,6 +175,7 @@ File inventories use the file system metadata without reading file contents. For
 - “השווה בכמה מסמכים מופיע "תקציב" לעומת "ביצוע".”
 - “How many documents mention at least two of these phrases: "annual report", "cash flow", "retained earnings"?” The chart shows the number of documents matching each number of distinct phrases. The calculation panel shows how often each phrase appeared alone or with others.
 - “כמה מסמכים מזכירים בדיוק שניים מהביטויים ״תקציב״, ״ביצוע״, ״תזרים״?”
+- For a selection that contains only PDFs, paste two to eight counting questions in one message, one per line: “1. How many PDFs mention "annual report"?” and “2. How many PDFs mention "cash flow"?”. The reply gives an exact count for each and quotes an example when there is one. It does not need a local model. “כמה קובצי PDF מזכירים ״תזרים״?” works the same way.
 - After the first count, try “What about all of them?”, “Which phrase appears in the most documents?” or “כמה מסמכים מזכירים ״תקציב״ בלי שאר הביטויים?” in the same conversation. Keep the same source versions. Tied phrases are listed together.
 - “Compare the publication years of "First title" and "Second title".” Use the actual complete titles. The answer requires unique title-page headings and explicit, consistent dates. An isolated year in a reference is insufficient.
 - “Which was published first, "First title" or "Second title"?” The order must follow from the available date precision. A tie requires both full dates. A difference in calendar years does not measure elapsed time.

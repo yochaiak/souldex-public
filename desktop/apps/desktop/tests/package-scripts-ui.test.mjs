@@ -69,6 +69,8 @@ for(const he of [false,true])test('package scripts run and resume from the selec
     window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(op,{message})=>window.packageRequest(op,message)}
   },{id:owner,he})
   await page.goto('http://localhost/')
+  // Send stays off until the saved conversation opens.
+  await page.locator('.sdBarEnd').getByRole('button',{name:he?'פרויקט':'Project',exact:true}).waitFor()
   const button=name=>page.getByRole('button',{name,exact:true})
   const input=page.locator('.sdComposer textarea')
   await input.fill(he?'הרץ npm run build':'Run npm run build')

@@ -1,5 +1,19 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.74.0
+
+- Paste two to eight counting questions about selected PDFs, one per line, in English or Hebrew. One reply gives an exact count for each and quotes an example when there is one. It does not need a local model. [See the wording](docs/DATA.md).
+- “How many PDFs mention …” also works without a local model when every selected file is a PDF.
+- After a sum and a count over the same unchanged table, SOULDEX answers the average from those two verified results. This also works after a restart and without a local model.
+- A short question or a request for a short e-mail no longer ends with “I couldn’t finish the document” when the local model proposes a document without a file format. SOULDEX answers in the chat.
+- When you ask only for a document, such as a letter, SOULDEX no longer also starts a program that the local model added to the plan. That could end with “The project exceeded the local context”.
+- Correct sums in a bulleted chat reply stay correct. Earlier versions read the dash in `- 5 + 3 = 8` as a minus sign and showed `-2` as the computed result.
+- When a line of a chat reply is an equation with a space between digits, such as `2 3 + 1 = 25`, SOULDEX says that it cannot verify it and asks for a clear version. It no longer joins the digits and shows a computed result. Equations inside a sentence are not checked.
+- More unsupported claims that something does not exist are replaced by a statement that there is no evidence for them here, including “there isn’t any record” and the Hebrew form “אין אף”. When an attached document itself says so, the reply reports it and shows the passage.
+- Text and attachments you add while a saved conversation opens at launch stay in the composer. If that conversation already has a draft, both are shown. Send becomes available when the conversation is open.
+- If saving a reviewed patch is interrupted, choose **Resume export** or **Dismiss pending export** after reopening the project. Resuming checks the saved approval and does not write a second file.
+- Searching chat history and asking about documents again are faster. On one busy Mac, typing a whole search over 40 synthetic conversations took 9 ms of search work instead of 86 ms. Repeated questions over 12 PDFs took a median of 67 ms instead of 87 ms.
+
 ## Desktop and Workbench 0.73.1
 
 - Desktop now flags unverified Hebrew text recognition and explains how to supply the text offline. The bilingual guidance appears in the composer and source reader.
