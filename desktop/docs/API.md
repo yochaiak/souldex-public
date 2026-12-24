@@ -4,7 +4,7 @@ Desktop runs locally. The renderer presents the conversation, the native broker 
 
 ```mermaid
 flowchart LR
-  subgraph Desktop["Desktop · 0.74.0"]
+  subgraph Desktop["Desktop · 0.75.0"]
     U["Chat · English / Hebrew"] --> T["Tauri broker"]
     T --> R["Versioned file grants"]
     U --> F["Current Word records"]
@@ -20,7 +20,7 @@ flowchart LR
 
 1. The [chat client](../apps/desktop/src/chat) interprets the authored request. An instruction, a label and a selected source each have separate roles.
 2. The [native broker](../apps/desktop/src-tauri/src/studio.rs) checks the calling window and operation. The [data subsystem](../apps/desktop/src-tauri/src/studio/data.rs) enforces file grants, versions and revocation. User selection supplies authority. Model text and saved responses cannot authorize a file.
-3. The [data scripts](../apps/desktop/scripts) examine the authorized input. [Pinned script digests](../releases/data-runtime.json) let reviewers compare the reader with the expected source. The [example](../examples/reconcile/README.md) documents the exact row format used in the receipt.
+3. The [data scripts](../apps/desktop/scripts) examine the authorized input. [Pinned script digests](https://github.com/yochaiak/souldex-public/blob/main/desktop/releases/data-runtime.json) let reviewers compare the reader with the expected source. The [example](../examples/reconcile/README.md) documents the exact row format used in the receipt.
 4. A changed or unsupported source can produce a refusal. Display it intact. A prior successful answer is historical evidence and cannot substitute for rechecking new bytes.
 
 For an eligible [Word request](WORD.md), the [field router](../apps/desktop/src/chat/documentFields.ts) checks the current scope and binds quoted labels to source records. The [calculator](../apps/desktop/src/chat/documentArithmetic.ts) handles a bounded English or Hebrew grammar with explicit units and exact decimals. The lexical lookup remains independently usable. Both paths are conventional application logic.
@@ -43,7 +43,7 @@ printf '%s\n' '{"op":"list","view":{"focus":""}}' |
   HOME="$scratch" SOULDEX_STUDIO_NAMESPACE="$(openssl rand -hex 16)" crates/workbench/target/debug/souldex-workbench ipc
 ```
 
-Expect `ok` true, `workspace` equal to `local` and `runtime.host.version` matching [the release pair](../releases/compatibility.json). A summary omits detailed patches and check payloads. The [Workbench walkthrough](WORKBENCH.md) explains their separate review.
+Expect `ok` true, `workspace` equal to `local` and `runtime.host.version` matching [the release pair](https://github.com/yochaiak/souldex-public/blob/main/desktop/releases/compatibility.json). A summary omits detailed patches and check payloads. The [Workbench walkthrough](WORKBENCH.md) explains their separate review.
 
 ## Updating the numerical dependency
 

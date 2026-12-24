@@ -5,6 +5,7 @@ import type {Root,Parent,RootContent} from 'mdast'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
+import {mathDelimiters} from './mathText'
 import 'katex/dist/katex.min.css'
 import './markdown.css'
 
@@ -61,16 +62,6 @@ export function CopyButton({text, locale, label, showLabel = false, children}: {
 function plain(children: ReactNode): string {
   return Children.toArray(children).map(node => isValidElement<{children?:ReactNode}>(node)
     ? plain(node.props.children) : String(node)).join('')
-}
-
-// Models use both dollar-delimited math and LaTeX bracket delimiters.
-// Leave fenced and inline code untouched.
-function mathDelimiters(text:string) {
-  if (!text.includes('\\(') && !text.includes('\\[')) return text
-  const parts = text.split(/(^ {0,3}(?:\x60{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}(?:\x60{3,}|~{3,})[ \t]*$|(?![\s\S]))|\x60+[^\x60\n]*\x60+)/gm)
-  return parts.map((part, i) => i%2 ? part : part
-    .replace(/\\\[(.*?)\\\]/gs, (_, s:string) => '\n\n$$\n'+s+'\n$$\n\n')
-    .replace(/\\\((.*?)\\\)/g, (_, s:string) => '$'+s+'$')).join('')
 }
 
 type Citation=(n:number)=>ReactNode

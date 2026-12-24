@@ -72,6 +72,7 @@ apps/desktop/scripts/data_ranking.py
 apps/desktop/scripts/data_readers.py
 apps/desktop/scripts/data_reductions.py
 apps/desktop/scripts/data_relation_hints.py
+apps/desktop/scripts/data_rules.py
 apps/desktop/scripts/data_sql.py
 apps/desktop/scripts/data_worker.py
 apps/desktop/scripts/edit-office.py
@@ -119,6 +120,10 @@ apps/desktop/src-tauri/src/studio/data_catalog.rs
 apps/desktop/src-tauri/src/studio/data_citation.rs
 apps/desktop/src-tauri/src/studio/data_db.rs
 apps/desktop/src-tauri/src/studio/data_operands.rs
+apps/desktop/src-tauri/src/studio/data_rule_search.rs
+apps/desktop/src-tauri/src/studio/data_rule_search_tests.rs
+apps/desktop/src-tauri/src/studio/data_rules.rs
+apps/desktop/src-tauri/src/studio/data_rules_tests.rs
 apps/desktop/src-tauri/src/studio/data_worker.rs
 apps/desktop/src-tauri/src/studio/documents.rs
 apps/desktop/src-tauri/src/studio/execution.rs
@@ -196,6 +201,7 @@ apps/desktop/src/chat/ChatControls.tsx
 apps/desktop/src/chat/CollectionView.tsx
 apps/desktop/src/chat/Composer.css
 apps/desktop/src/chat/Composer.tsx
+apps/desktop/src/chat/DataRulesView.tsx
 apps/desktop/src/chat/DataSources.tsx
 apps/desktop/src/chat/DataView.tsx
 apps/desktop/src/chat/DatasetQuoteView.tsx
@@ -289,6 +295,9 @@ apps/desktop/src/chat/dataRelations.ts
 apps/desktop/src/chat/dataReport.ts
 apps/desktop/src/chat/dataResume.ts
 apps/desktop/src/chat/dataReview.ts
+apps/desktop/src/chat/dataRuleProof.ts
+apps/desktop/src/chat/dataRuleQuestion.ts
+apps/desktop/src/chat/dataRules.ts
 apps/desktop/src/chat/dataScenario.ts
 apps/desktop/src/chat/dataSourceLawProof.ts
 apps/desktop/src/chat/dataSourceLawTurn.ts
@@ -337,6 +346,7 @@ apps/desktop/src/chat/libraryAnswer.ts
 apps/desktop/src/chat/livePreview.ts
 apps/desktop/src/chat/markdown.css
 apps/desktop/src/chat/math.ts
+apps/desktop/src/chat/mathText.ts
 apps/desktop/src/chat/microphone.ts
 apps/desktop/src/chat/microphoneWorklet.js
 apps/desktop/src/chat/modelNotice.ts
@@ -389,6 +399,7 @@ apps/desktop/src/chat/recallFeedback.ts
 apps/desktop/src/chat/recordingDraft.ts
 apps/desktop/src/chat/repairEpisode.ts
 apps/desktop/src/chat/repairTrace.ts
+apps/desktop/src/chat/requestWords.ts
 apps/desktop/src/chat/research.ts
 apps/desktop/src/chat/researchIntent.ts
 apps/desktop/src/chat/researchRanking.ts
@@ -516,6 +527,9 @@ apps/desktop/tests/data-recovery-endurance.test.mjs
 apps/desktop/tests/data-recovery.test.mjs
 apps/desktop/tests/data-relation-hints.test.mjs
 apps/desktop/tests/data-report-continuity.test.mjs
+apps/desktop/tests/data-rules-reader.test.mjs
+apps/desktop/tests/data-rules-ui.test.mjs
+apps/desktop/tests/data-rules.test.mjs
 apps/desktop/tests/data-scan-budget.test.mjs
 apps/desktop/tests/data-schema-transfer.test.mjs
 apps/desktop/tests/data-search-refinement.test.mjs
@@ -529,6 +543,7 @@ apps/desktop/tests/document-fields.test.mjs
 apps/desktop/tests/document-render.test.mjs
 apps/desktop/tests/document-selection.test.mjs
 apps/desktop/tests/engine-workflow.test.mjs
+apps/desktop/tests/everyday-requests.test.mjs
 apps/desktop/tests/evidence-connections.test.mjs
 apps/desktop/tests/execute-project.test.mjs
 apps/desktop/tests/execution-soul.test.mjs
@@ -541,6 +556,9 @@ apps/desktop/tests/fixtures/journal.mjs
 apps/desktop/tests/fixtures/mixed-investigation.py
 apps/desktop/tests/fixtures/office-native.mjs
 apps/desktop/tests/fixtures/quote-office-mail.py
+apps/desktop/tests/fixtures/rules/README.md
+apps/desktop/tests/fixtures/rules/debt-receipt.json
+apps/desktop/tests/fixtures/rules/debt-to-the-penny-2011.csv
 apps/desktop/tests/fixtures/vision.png
 apps/desktop/tests/generated-image.test.mjs
 apps/desktop/tests/history-search.test.mjs
@@ -848,6 +866,8 @@ vendor/soul-runtime/src/lib.rs
 vendor/soul-runtime/src/polynomial.rs
 vendor/soul-runtime/src/polynomial/projective.rs
 vendor/soul-runtime/src/relations.rs
+vendor/soul-runtime/src/robust.rs
+vendor/soul-runtime/src/robust/tests.rs
 vendor/soul-runtime/src/transfer/acquire.rs
 vendor/soul-runtime/src/transfer/mod.rs
 vendor/soul-runtime/src/transfer/predict.rs

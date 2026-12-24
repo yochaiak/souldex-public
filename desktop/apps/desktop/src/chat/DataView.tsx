@@ -19,6 +19,8 @@ import {projectivePole,projectiveTable,projectiveText,projectiveWarning,verified
 import {fractionalLawTable,fractionalLawText,fractionalLawWarning,verifiedFractionalLaw} from './dataFractionalLawProof'
 import {crossSourcePole,crossSourceTable,crossSourceText,sourceLawText,sourceLawWarning,verifiedCrossSourceLaw,verifiedSourceLaw} from './dataSourceLawProof'
 import {compositionPole,compositionTable,compositionText,lawCompositionWarning,verifiedLawComposition} from './dataLawComposition'
+import {rulesWarning,verifiedRules} from './dataRuleProof'
+import {RulesAnswer,RulesPanel} from './DataRulesView'
 import './data.css'
 
 export function DataPicker({c,locale,disabled,transfer,pending,attached}:{
@@ -169,7 +171,9 @@ export const DataAnswer=memo(function DataAnswer({d,text,locale,owner}:{d:DataRe
   const he=locale==='he'
   // DataView reports the invalid evidence once. Do not also present the
   // previously saved narrative as verified when its typed receipt fails.
-  if(foreignEvidenceWarning(d,locale)||projectiveWarning(d,locale,owner)||fractionalLawWarning(d,locale,owner)||lawCompositionWarning(d,locale,owner)||sourceLawWarning(d,locale,owner))return null
+  if(foreignEvidenceWarning(d,locale)||projectiveWarning(d,locale,owner)||fractionalLawWarning(d,locale,owner)||lawCompositionWarning(d,locale,owner)||sourceLawWarning(d,locale,owner)||rulesWarning(d,locale,owner))return null
+  const rules=verifiedRules(d,owner)
+  if(rules)return <RulesAnswer d={d} p={rules} locale={locale}/>
   const projective=verifiedProjective(d,owner)
   const fractional=verifiedFractionalLaw(d,owner)
   const composed=verifiedLawComposition(d,owner)
@@ -677,10 +681,12 @@ export const DataView=memo(function DataView({d,locale,owner,sources}:Inspection
   const projective=verifiedProjective(d,owner)
   const fractional=verifiedFractionalLaw(d,owner)
   const composed=verifiedLawComposition(d,owner)
-  const warning=foreignEvidenceWarning(d,locale)??projectiveWarning(d,locale,owner)??fractionalLawWarning(d,locale,owner)??lawCompositionWarning(d,locale,owner)??sourceLawWarning(d,locale,owner)
+  const warning=foreignEvidenceWarning(d,locale)??projectiveWarning(d,locale,owner)??fractionalLawWarning(d,locale,owner)??lawCompositionWarning(d,locale,owner)??sourceLawWarning(d,locale,owner)??rulesWarning(d,locale,owner)
   if(warning)return <section className="sdDataResult" aria-label={t('Analysis results','תוצאות הניתוח')}>
     <small>{warning}</small>
   </section>
+  const rules=verifiedRules(d,owner)
+  if(rules)return <RulesPanel d={d} p={rules} locale={locale}/>
   const sourceLaw=verifiedSourceLaw(d,owner),crossSource=verifiedCrossSourceLaw(d,owner)
   if(sourceLaw||crossSource){
     const table=crossSource&&crossSourceTable(crossSource.proof,locale)

@@ -198,7 +198,7 @@ export function reviewFactualAnswer(text:string,options:Options){
   // A short factual answer can still identify a place, entity or mechanism.
   if(!evidence.length&&(risk==='ordinary'||labelRequest.test(question.trim()))&&!detailRequest.test(question)&&/^[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?$/u.test(text.trim())&&!/^(?:yes|no|true|false|כן|לא|נכון|שגוי)$/iu.test(text.trim())&&claimKind(text)==='explanation')return {content:text,audit,needsReview:false}
   if(risk==='ordinary'&&(creative.test(question)||nonFactualTask.test(question)))return {content:text,audit,needsReview:false}
-  let needsReview=false,fence=false,codeFence=false,removed=0,markedDetail=false,markedAbsence=false
+  let needsReview=false,fence=false,codeFence=false,formula=false,removed=0,markedDetail=false,markedAbsence=false
   const quoted=new Set<number>()
   const quotedText=new Set<string>()
   const pendingFigures=new Set<string>()
@@ -210,6 +210,9 @@ export function reviewFactualAnswer(text:string,options:Options){
       fence=!fence;return line
     }
     if(fence&&codeFence||!line.trim()||/^\s*\|[- :|]+\|\s*$/u.test(line)||noClaim.test(line))return line
+    // A note added inside a displayed formula would be typeset as part of it.
+    const delimiters=line.match(/\$\$|\\\[|\\\]/gu)??[],displayed=formula||delimiters.length>0
+    for(const d of delimiters)formula=d==='$$'?!formula:d==='\\['
     const identity=identities.find(w=>w.line===line)
     if(identity){
       mark('mathematics','computed')
@@ -286,7 +289,7 @@ export function reviewFactualAnswer(text:string,options:Options){
       if(!cleaned.trim()){mark(kind,'omitted');removed++;return ''}
       mark(kind,'provisional')
       for(const figure of figures(substantive))pendingFigures.add(figure)
-      if(!markedDetail&&risk!=='ordinary'&&showNote&&!evidence.length&&(kind==='attribution'||kind==='quantity')&&!uncertain.test(substantive)){
+      if(!markedDetail&&!displayed&&risk!=='ordinary'&&showNote&&!evidence.length&&(kind==='attribution'||kind==='quantity')&&!uncertain.test(substantive)){
         markedDetail=true
         const suffix=he?' (פרט שלא אומת)':' (unverified detail)'
         return cleaned.trimEnd()+suffix+(cleaned.endsWith(' ')?' ':'')

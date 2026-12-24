@@ -292,6 +292,25 @@ test('an absence that an attached source states is reported and not denied in ei
     assert.match(review(wider,{question:'Is there a record?',evidence}).content,denial,wider)
 })
 
+test('a note about an unverified detail stays out of displayed formulas',()=>{
+  // The answer of the local model to "Convert 5 kilometers to miles and show the calculation."
+  for(const [open,close] of [['$$','$$'],['\\[','\\]']]){
+    const formula=open+'\n1 \\text{ kilometer} = 0.621371 \\text{ miles}\n'+close
+    const {content,audit}=review('To convert kilometers to miles, use the conversion factor:\n\n'+formula+
+      '\n\nNow, multiply 5 kilometers by this factor.\n\nSo, 5 kilometers is approximately 3.11 miles. A marathon is 42.195 km long.',
+      {risk:'factual',question:'Convert 5 kilometers to miles and show the calculation.'})
+    assert.ok(content.includes(formula),content)
+    assert.equal(content.match(/\(unverified detail\)/gu)?.length,1)
+    assert.match(content,/42\.195 km long\. \(unverified detail\)$/u)
+    assert.match(content,/^This is my best explanation/u)
+    assert.ok(audit.counts.provisional>1)
+  }
+  const single=review('$$ 1 \\text{ km} = 0.621371 \\text{ miles} $$\nThe trip takes 12 hours.',{risk:'factual',question:'Convert it.'}).content
+  assert.match(single,/\\text\{ miles\} \$\$\nThe trip takes 12 hours\. \(unverified detail\)$/u)
+  const he=review('ההמרה היא:\n\\[\n5 \\times 0.621371 = 3.106855\n\\]\nהמרחק הוא 5 מטר.',{risk:'factual',locale:'he',question:'המר 5 קילומטרים למיילים'}).content
+  assert.match(he,/3\.106855\n\\\]\nהמרחק הוא 5 מטר\. \(פרט שלא אומת\)$/u)
+})
+
 test('exact authorized record absence remains a literal source claim and a mismatched source does not prove a global absence',()=>{
   const text='There are no records of a renewal in the selected 2025 register.'
   const en=review(text+' [S1]',{question:'What does the selected register say?',evidence:[{id:1,text}]})

@@ -136,6 +136,35 @@ for(const missing of [false,true])test((missing?'a saved conversation that no lo
   assert.equal(sent()[0][1],'What is 7*8?')
 })
 
+// The conversation gets its id with the first message. Typing goes on through that moment.
+for(const [name,he,missing] of [['New chat, English',false,false],['New chat, Hebrew',true,false],['the launch screen without saved chats',false,true]])
+test('text typed right after the first message stays in the composer: '+name,async t=>{
+  const {page,editor,sent,restore,restored,answered}=await launch(t,missing?{saved:[]}:{he})
+  const newChat=page.getByRole('button',{name:he?'שיחה חדשה':'New chat',exact:true})
+  const [first,next]=he?['מה כדאי לארוז לחורף?','וגם לילדים?']:['What should I pack for winter?','And for the children?']
+  await page.setViewportSize({width:1300,height:830})
+  restore()
+  if(missing)await editor.click()
+  else{await restored();await newChat.click();await page.locator('.sdResponse').waitFor({state:'detached'})}
+  // New chat moves the caret to the composer with the next frame.
+  await page.waitForFunction(()=>document.activeElement?.matches('.sdComposer textarea'))
+  await page.keyboard.type(first)
+  await page.keyboard.press('Enter')
+  await page.keyboard.type(next,{delay:25})
+  await page.getByText('Pack layers.',{exact:true}).waitFor()
+  await answered()
+  assert.equal(await editor.inputValue(),next)
+  assert.ok(await editor.evaluate(el=>el===document.activeElement))
+  assert.deepEqual(sent().map(row=>row[1]),[first])
+  // The unsent text belongs to this conversation, not to the next new one.
+  await newChat.click()
+  await page.locator('.sdResponse').waitFor({state:'detached'})
+  assert.equal(await editor.inputValue(),'')
+  await page.locator('.sdTitle').filter({hasText:first}).click()
+  await page.getByText('Pack layers.',{exact:true}).waitFor()
+  assert.equal(await editor.inputValue(),next)
+})
+
 for(const he of [false,true])test('a file attached before a data conversation opens says how to continue, '+(he?'Hebrew':'English'),async t=>{
   const source={id:'c'.repeat(32),version:'d'.repeat(64),name:'Sales.csv',files:1,bytes:2048}
   const {page,editor,files,send,attach,restore,restored}=await launch(t,{he,saved:[{...trip,datasets:[source]}]})

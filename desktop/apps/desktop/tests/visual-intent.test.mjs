@@ -162,6 +162,17 @@ test('code and project requests keep the ordinary planning route even after an i
   }
 })
 
+test('tables, plans and lists are written, and pictures that contain one are drawn',async()=>{
+  for(const content of ['Draw up a small table of the planets with their size.','Draw a table with three columns: day, task and time.','Can you draw up a budget for me?',
+    'Sketch out a plan for my week.','Sketch a quick email to my boss.','צייר לי טבלה של כוכבי הלכת.','תשרטט לי לוח זמנים לשבוע.'])
+    assert.ok(!(await run(content)).purposes.includes('illustration'),content)
+  for(const content of ['Draw a table with a vase on it.','Draw a kitchen table.','Sketch a floor plan of a small flat.','Draw me a poster with a list of events.',
+    'Draw a picture of a shopping list.','Draw the outline of a cat.','צייר שולחן עם אגרטל.','תכין לי ציור של רשימת קניות.'])
+    assert.deepEqual((await run(content)).purposes,['illustration'],content)
+  const {purposes}=await run('Change the table of fruit to a bowl.',{history:prior,scene:{...valley,horizon:'#BF63AD'}})
+  assert.deepEqual(purposes,['illustration'])
+})
+
 test('capability questions, explanations and figurative language stay conversational',async()=>{
   for(const [content,locale] of [['Can you draw images?','en'],['האם אתה יכול לצייר תמונות?','he']]){
     const {purposes,result}=await run(content,{locale})

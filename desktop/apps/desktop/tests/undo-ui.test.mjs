@@ -188,3 +188,65 @@ test('English web undo restores the saved source without a model and survives re
 test('Hebrew project undo through the narrow composer restores the compacted parent',t=>open(t,{he:true}))
 test('a stale parent is refused and the original selection survives reload',t=>open(t,{stale:true}))
 test('forgetting retained checks keeps the transcript and caps an earlier branch at its own length',t=>open(t,{forget:true}))
+
+// A document keeps every version as its own file. Going back only selects one.
+for(const he of [false,true])test('going back to an earlier document in words, '+(he?'Hebrew':'English'),async t=>{
+  const owner='c'.repeat(32),doc=(id,body,parent)=>({id:id.repeat(32),owner,parent,format:'docx',name:'Letter.docx',title:'Letter',
+    hash:id.repeat(64),bytes:900,body})
+  const first=doc('1','The heater has been broken since Monday and the flat is cold.'),second=doc('2','The heater is broken.',first.id)
+  let saved={id:owner,title:'Letter',policy:'auto',updated:10,rev:4,model:'removed-model',versions:[],writingId:second.id,messages:[
+    {id:'q1',role:'user',content:'Write a letter about the heater'},{id:'a1',role:'assistant',content:'The document is ready.',state:'done',writing:first},
+    {id:'q2',role:'user',content:'Make it shorter',inputWriting:first.id},{id:'a2',role:'assistant',content:'The revised document is ready.',state:'done',writing:second}]}
+  let branch
+  const original=structuredClone(saved),errors=[],checked=[]
+  const page=await browser.newPage({locale:he?'he-IL':'en-US',offline:true,viewport:{width:1300,height:790}})
+  page.setDefaultTimeout(8000)
+  page.on('pageerror',error=>errors.push(error.message))
+  t.after(async()=>{await page.close();assert.deepEqual(errors,[])})
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url()),path=url.pathname==='/'?'/index.html':url.pathname
+    if(url.origin!=='http://localhost'||!assets.has(path)){errors.push(path);return route.abort()}
+    return route.fulfill({body:Buffer.from(assets.get(path)),contentType:path.endsWith('.html')?'text/html':
+      path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':'application/octet-stream'})
+  })
+  await page.exposeFunction('localRequest',(op,m)=>{
+    if(m.op==='models')return {models:[]}
+    if(m.op==='list')return branch?[branch,saved]:[saved]
+    if(m.op==='verify_document'){checked.push([m.id,m.version,m.hash]);return {matches:true}}
+    if(m.op==='save'){
+      const chat={...m.chat,rev:m.rev+1}
+      if(m.id===owner)saved=chat
+      else branch=chat
+      return {rev:chat.rev}
+    }
+    errors.push(op+'.'+m.op)
+    throw Error('Unexpected '+m.op)
+  })
+  await page.addInitScript(({id,he})=>{
+    if(!localStorage.getItem('conversation'))localStorage.setItem('conversation',id)
+    localStorage.setItem('ui_language',he?'he':'en')
+    window.__TAURI_INTERNALS__={transformCallback:()=>1,invoke:(op,{message})=>window.localRequest(op,message)}
+  },{id:owner,he})
+  await page.goto('http://localhost/')
+  await page.getByText('The revised document is ready.',{exact:true}).waitFor()
+  const editor=page.locator('.sdComposer textarea'),versions=page.locator('.sdWritingDrafts')
+  await editor.fill(he?'תחזור לגרסה הקודמת.':'Undo that.')
+  await editor.press('Enter')
+  await versions.waitFor()
+  await page.locator('.sdProgress').waitFor({state:'detached'})
+  assert.equal(await versions.inputValue(),first.id)
+  assert.ok((await page.locator('.sdWritingPaper').innerText()).includes(first.body))
+  assert.deepEqual(await versions.locator('option').evaluateAll(items=>items.map(o=>o.value)),[first.id,second.id])
+  assert.deepEqual(checked,[[owner,first.id,first.hash]])
+  assert.equal(saved.writingId,first.id)
+  assert.deepEqual(saved.messages.slice(0,4),original.messages)
+  assert.match(saved.messages[5].content,he?/לגרסה 1/:/Restored version 1/)
+  assert.equal(saved.messages[5].writing,undefined)
+  // The choice survives a restart, and a branch from this point starts with it.
+  await page.reload()
+  await page.getByText(saved.messages[5].content,{exact:true}).waitFor()
+  await page.locator('.sdResponse').last().getByRole('button',{name:he?'פתיחת שיחה מכאן':'Branch from here'}).click()
+  await page.locator('.sdHistoryRow').nth(1).waitFor()
+  assert.equal(branch.writingId,first.id)
+  assert.equal(saved.writingId,first.id)
+})

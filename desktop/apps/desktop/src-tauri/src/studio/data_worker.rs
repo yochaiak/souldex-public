@@ -17,6 +17,8 @@ use std::{
 
 #[path = "data_citation.rs"]
 pub(super) mod citation;
+#[path = "data_rules.rs"]
+pub(super) mod rules;
 
 const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
@@ -459,6 +461,7 @@ fn error(code: &str) -> &'static str {
         "data_plan",
         "data_query",
         "data_record_limit",
+        "data_rule_format",
         "data_coverage",
         "data_schema",
         "data_sort",

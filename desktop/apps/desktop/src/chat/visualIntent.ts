@@ -10,6 +10,9 @@ const photo=/\b(?:photoreal(?:ism|istic)?|photo[- ]realistic|realistic photo(?:g
 const explicit=/\b(?:nud(?:e|ity|es)|naked|undressed|topless|porn\w*|fetish\w*|nsfw|erotic\w*|sexual\w*|sexy|undress|bare breast\w*)\b|עירו[םמ]|עירומ|ערומ|פורנו|אירוטי|מיניו?ת|הפשט(?!ה)|בלי בגדים|ללא בגדים/iu
 
 const explanation=/\b(?:draw (?:a |the |some |any )?(?:conclusions?|comparisons?|parallels?|inferences?|attention)|draw (?:from|on)|illustrate (?:how|why|what|when|the (?:difference|relationship|concept))|(?:illustrate|draw) .{0,80}\b(?:example|analogy|explanation))\b/iu
+// "Draw up a plan" and "draw a table with three columns" ask for text. A table
+// with a vase on it is still a drawing.
+const textual=/\bdraw(?:ing)? up\b|\b(?:draw|sketch)(?: out)? (?:me |us )?(?:an?|the|my|our) (?:[\p{L}-]+ ){0,2}(?:schedule|timetable|budget|agenda|itinerary|contract|agreement|e-?mail|checklist|list|outline for|plan for)\b|\btable (?:of|comparing|showing|listing|with (?:[\p{L}\d-]+ ){0,3}(?:columns?|rows?))\b|(?<!\p{L})ה?(?:טבל[הת]|טבלאות|לוח זמנים|רשימ[הת]|תקציב|סדר יום|חוזה|הסכם)(?!\p{L})/iu
 const capability=/^(?:(?:can|could|do) you (?:draw|paint|illustrate|sketch|create|make|generate)(?: (?:pictures|illustrations|images|photos|logos|icons|anything))?|(?:אתה יכול|את יכולה|אפשר) (?:לצייר|ליצור|לייצר)(?: תמונות| איורים| ציורים)?)\s*\?*$/iu
 
 // Distinguish browsing for an existing image from commissioning new art.
@@ -50,6 +53,7 @@ export function visualIntent(last:Message,prior?:Message,selected?:'draw'|'photo
   if(/^(?:please )?(?:change|switch) (?:the )?(?:topic|subject|conversation)\b|^(?:שנה|תשנה|תחליף) (?:את )?ה?נושא(?:\s|$)/iu.test(text))return
   const revision=prior?.role==='assistant'&&prior.state==='done'&&prior.illustration&&modify.test(text)
   const request=subject(text,false)
+  if(!revision&&drawing.test(text)&&textual.test(text)&&!object.test(text.replace(drawing,'')))return
   const generate=!!revision||drawing.test(text)||make.test(text)&&object.test(text.slice(0,122))||
     createArt.test(text)||foreignDraw.test(text)
   if(!generate&&!request&&!selected)return

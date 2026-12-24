@@ -1390,7 +1390,7 @@ fn process(
                 _ => Err(INVALID),
             }
         }
-        "revoke" | "list" | "inspect" | "query" | "citation" | "citation_quotes" | "verify_operands" => (),
+        "revoke" | "list" | "inspect" | "query" | "rules" | "citation" | "citation_quotes" | "verify_operands" => (),
         _ => return Err(INVALID),
     }
     let ids = q["sources"]
@@ -1486,6 +1486,11 @@ fn process(
         }
     } else if inventory {
         scan.file_inventory(&q["plan"])?
+    } else if op == "rules" {
+        let work = work_root(home, &db)?;
+        let value = worker::rules::run(home, &work, &db, q, &scan, cancelled, events, started)?;
+        root = Some(work);
+        value
     } else {
         let work = work_root(home, &db)?;
         let count = scan.files.len() as u64;
@@ -2310,7 +2315,7 @@ mod tests {
                 assert!(
                     matches!(
                         q["op"].as_str(),
-                        Some("list" | "inspect" | "query" | "verify_operands")
+                        Some("list" | "inspect" | "query" | "rules" | "verify_operands")
                     ) || dual && q["op"] == "revoke" || saved.is_some()
                         && std::env::var("SOULDEX_TEST_MIXED_INVESTIGATION").as_deref() == Ok("1")
                         && matches!(q["op"].as_str(),Some("revoke"|"citation"|"citation_quotes"))

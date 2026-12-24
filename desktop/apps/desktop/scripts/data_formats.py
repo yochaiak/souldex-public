@@ -157,6 +157,8 @@ def tabular_rows(source, warnings):
 def sheet(writer, name, source, warnings, stats):
     # Rows are sparse, one-based mappings. Keep physical row numbers and
     # preserve numeric-looking text. Never drop cells beyond inferred width.
+    if hasattr(writer, 'sheet_rows'):
+        return writer.sheet_rows(name, source, stats)
     if hasattr(writer, 'observe_sheet'):
         source = writer.observe_sheet(source)
     source = tabular_rows(source, warnings)

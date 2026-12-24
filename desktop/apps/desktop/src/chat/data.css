@@ -89,6 +89,11 @@
 .sdDataTable th[dir=rtl][title]{white-space:normal;min-width:9em;max-width:18em;line-height:1.4}
 .sdDataAnswer strong[dir=ltr]{unicode-bidi:isolate}
 .sdDataTable tbody tr:hover{background:#8881}
+.sdRuleLetter{color:var(--sd-sub);font-weight:400;font-size:.85em}
+.sdRuleFormula{display:inline-block;font-weight:600;unicode-bidi:isolate}
+.sdRules p{margin-block:0 .55em}
+.sdDataTable td[data-own=true]:not(:first-child){font-weight:550}
+.sdRulePanel header>strong{flex:none;font-weight:550}
 .sdDataResult summary{cursor:pointer;list-style:none;color:var(--sd-action);font-weight:540;min-height:28px;line-height:1.45}
 .sdDataResult summary::-webkit-details-marker{display:none}
 .sdDataResult summary svg{flex:none}

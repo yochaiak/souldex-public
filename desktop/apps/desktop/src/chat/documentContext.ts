@@ -1,5 +1,6 @@
 import type {Attachment,Locale,Message,SourceRef} from './kinds'
 import type {DataComparison,DataReceipt,DataStep} from './dataTypes'
+import {compared,ruleRows,rulesText,rulesWarning,ruleText,verifiedRules} from './dataRuleProof'
 import {stepOffset} from './dataTypes'
 import {citationLocation,dataNotice} from './dataDisplay'
 import {selectPassages,selectPassagesAsync,type Passage,type Similarity} from './documentSelection'
@@ -434,6 +435,10 @@ export function readableAnswer(messages:Message[],m:Message,locale:Locale,owner?
     if(foreignWarning)return foreignWarning
     const lawWarning=projectiveWarning(d,locale,owner)??fractionalLawWarning(d,locale,owner)??lawCompositionWarning(d,locale,owner)??sourceLawWarning(d,locale,owner)
     if(lawWarning)return lawWarning
+    const ruleWarning=rulesWarning(d,locale,owner),rules=verifiedRules(d,owner)
+    if(ruleWarning)return ruleWarning
+    if(rules)return [...rulesText(d,rules,locale).split('\n\n').map(dataText),...(compared(rules)?rules.rules.filter(r=>r.rows.length).flatMap(r=>
+      [dataText(ruleText(rules,r,locale)),dataTable(ruleRows(rules,r,locale).copy)]):[])].join('\n\n')
     const sourceLaw=verifiedSourceLaw(d,owner),crossSource=verifiedCrossSourceLaw(d,owner)
     if(sourceLaw||crossSource){
       const table=crossSource&&crossSourceTable(crossSource.proof,locale)

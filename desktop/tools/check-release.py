@@ -160,7 +160,7 @@ def build():
         require('12 passed' in bridge,'missing product bridge contracts')
         print('Seven native profile, grant and layout checks and twelve Engine bridge tests passed.')
         env['SOULDEX_RECALL_TEST_BINARY']=binary
-        names=['document-fields','identity-learning','cycle11-review','factual-reliability','source-scope','writing','recall-memory','soul-knowledge','runtime-discovery']
+        names=['document-fields','identity-learning','cycle11-review','factual-reliability','source-scope','writing','recall-memory','soul-knowledge','runtime-discovery','data-rules','everyday-requests']
         # The fixture app has no data runtime and never falls back to the checkout.
         # Reader checks use the loose binary with this checkout's prepared packages.
         for data,args in [(binary,['tests/'+n+'.test.mjs' for n in names]),

@@ -1,5 +1,18 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.75.0
+
+- Attach a CSV or Excel table and ask “Check this table for rows that don't add up” or “בדוק אם יש בטבלה שורות שלא מסתדרות”. SOULDEX finds the exact rule that connects the columns, for example `Total = Net + VAT`, and lists the rows that do not follow it, with the row number in your file and the difference. You do not have to write the rule, and no language model is used. [See what is checked](docs/DATA.md#finding-rows-that-disagree-with-a-rule).
+- The answer says what is proven about other rules, which rows and columns were compared and what was left out. Continue with “Show me those rows”, “Check Total only” or “More rules”.
+- **Stop** ends the check of a large table. “Check again” repeats it.
+- A finished Word document or PDF can be changed in words, in English and Hebrew: “Make it shorter”, “It was 3 bicycles, not 2. Correct the total.” or “קצר את זה”. Every change is saved as a new version. With the recommended small model, most changes failed in 0.74.0.
+- When a change also replaces a number that you did not mention, the reply names it: “Numbers that changed: 8,400 is now 9,000. Please check them.”
+- “Undo the last edit” and “Show me the original version” now also work for documents, without a model.
+- A plan, a small table or a unit conversion is answered in the chat. With the recommended small model, 0.74.0 could start a software project for it and end with “The project exceeded the local context”.
+- Text typed right after the first message of a new chat stays in the message field.
+- When the local model only repeats itself, SOULDEX stops it and asks once more. When a text may end too early, the reply says so.
+- Two amounts in one sentence, such as “Rent is $900 and food is $300”, are shown as text and no longer as a formula.
+
 ## Desktop and Workbench 0.74.0
 
 - Paste two to eight counting questions about selected PDFs, one per line, in English or Hebrew. One reply gives an exact count for each and quotes an example when there is one. It does not need a local model. [See the wording](docs/DATA.md).

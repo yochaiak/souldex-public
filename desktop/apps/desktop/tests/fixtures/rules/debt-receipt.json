@@ -1,0 +1,228 @@
+{
+  "approximate": false,
+  "cached": false,
+  "citations": [],
+  "columns": [],
+  "complete": true,
+  "counts": [
+    {
+      "id": "t0",
+      "rows": "40"
+    }
+  ],
+  "limited": false,
+  "matched": "40",
+  "parameters": [],
+  "plan": {
+    "descending": false,
+    "filters": [],
+    "format": "none",
+    "group": [],
+    "join": "",
+    "kind": "rules",
+    "left": "",
+    "limit": 0,
+    "metrics": [],
+    "right": "",
+    "rules": {
+      "columns": "",
+      "file": "",
+      "focus": "check",
+      "given": null,
+      "offset": 0,
+      "sheet": "",
+      "show": "rules"
+    },
+    "sort": "",
+    "table": "",
+    "terms": ""
+  },
+  "rows": [],
+  "rules": {
+    "available": 1,
+    "columns": [
+      {
+        "base": 0,
+        "index": 0,
+        "kind": "time",
+        "letter": "A",
+        "missing": 0,
+        "name": "record_date",
+        "odd": 0,
+        "role": "",
+        "scale": 0,
+        "stored": 0,
+        "tails": 0
+      },
+      {
+        "base": 2,
+        "index": 1,
+        "kind": "number",
+        "letter": "B",
+        "missing": 0,
+        "name": "debt_held_public_amt",
+        "odd": 0,
+        "role": "",
+        "scale": 2,
+        "stored": 0,
+        "tails": 0
+      },
+      {
+        "base": 2,
+        "index": 2,
+        "kind": "number",
+        "letter": "C",
+        "missing": 0,
+        "name": "intragov_hold_amt",
+        "odd": 0,
+        "role": "",
+        "scale": 2,
+        "stored": 0,
+        "tails": 0
+      },
+      {
+        "base": 2,
+        "index": 3,
+        "kind": "number",
+        "letter": "D",
+        "missing": 0,
+        "name": "tot_pub_debt_out_amt",
+        "odd": 0,
+        "role": "",
+        "scale": 2,
+        "stored": 0,
+        "tails": 0
+      }
+    ],
+    "coverage": {
+      "combinations": 11,
+      "examined": 11,
+      "excluded": 9,
+      "largest": 4,
+      "rows": 40,
+      "sparse": 0,
+      "steady": 0,
+      "timedOut": false
+    },
+    "equal": 0,
+    "file": "file",
+    "header": 1,
+    "hidden": 0,
+    "label": {
+      "index": 0,
+      "name": "record_date"
+    },
+    "left": {
+      "constant": 5,
+      "text": 2
+    },
+    "name": "debt-to-the-penny-2011.csv",
+    "named": [],
+    "omitted": [
+      {
+        "index": 4,
+        "name": "src_line_nbr",
+        "why": "constant"
+      },
+      {
+        "index": 5,
+        "name": "record_fiscal_year",
+        "why": "constant"
+      },
+      {
+        "index": 6,
+        "name": "record_fiscal_quarter",
+        "why": "constant"
+      },
+      {
+        "index": 7,
+        "name": "record_calendar_year",
+        "why": "constant"
+      },
+      {
+        "index": 8,
+        "name": "record_calendar_quarter",
+        "why": "constant"
+      }
+    ],
+    "partial": false,
+    "rows": 40,
+    "rules": [
+      {
+        "blank": false,
+        "checked": 40,
+        "constant": "0",
+        "denominator": "1",
+        "digest": "a62f0eb7cb1679641a3f695fd465569cd761a0d49e8e0ee535cd7e15d0f3d749",
+        "disagree": 1,
+        "kind": "sum",
+        "near": null,
+        "proof": {
+          "kind": "unique",
+          "rival": 3
+        },
+        "rows": [
+          {
+            "difference": "-0.03",
+            "expected": "14109842878903.53",
+            "label": "2011-02-01",
+            "row": 22,
+            "values": [
+              "9482575172379.45",
+              "4627267706524.08",
+              "14109842878903.5"
+            ]
+          }
+        ],
+        "similar": 0,
+        "target": 3,
+        "terms": [
+          {
+            "columns": [
+              1
+            ],
+            "n": "1"
+          },
+          {
+            "columns": [
+              2
+            ],
+            "n": "1"
+          }
+        ],
+        "used": [
+          1,
+          2,
+          3
+        ],
+        "widest": {
+          "difference": "-0.03",
+          "row": 22
+        }
+      }
+    ],
+    "searched": 40,
+    "sheet": "",
+    "sheetCount": 1,
+    "sheets": [
+      {
+        "name": "",
+        "rows": 40
+      }
+    ],
+    "status": "found",
+    "total": 40,
+    "unit": "day",
+    "unknown": [],
+    "weak": 0,
+    "wide": false,
+    "width": 11,
+    "within": false
+  },
+  "sources": [
+    "debt-to-the-penny-2011.csv"
+  ],
+  "sql": "",
+  "total": "40",
+  "warnings": []
+}

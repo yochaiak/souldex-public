@@ -1,16 +1,43 @@
 import type {Attachment, Conversation} from './kinds'
 import {digest, verifyFiles} from './tools'
+import {documentVersions,selectedWriting,verifyWriting} from './writingRun'
 
 // Match the whole user turn only. Explanations, questions, quoted examples,
 // composite requests and attachment contents don't authorize navigation.
 const lastEdit=/^(?:undo|(?:undo|revert|roll back) (?:(?:the |my |your )?(?:last|latest|most recent|previous) (?:change|edit|revision)|that (?:change|edit))|(?:restore|go back to|return to|revert to|roll back to) (?:the )?previous version)$/i
 const previousVersion=/^(?:(?:ת?בטל[יו]?)(?: לי)? (?:את )?(?:השינוי האחרון|העריכה האחרונה)|(?:תחזור|תחזרי|תחזרו|חזור|חזרי|חזרו|תחזיר[יו]?|החזר[יו]?)(?: לי)? (?:לגרסה|לגירסה) הקודמת|(?:ת?שחזר[יו]?|תחזיר[יו]?|החזר[יו]?)(?: לי)? (?:את )?הגי?רסה הקודמת)$/u
 
+// With a selected document, these can only mean one of its saved versions.
+const version='(?:version|draft|text|letter|document|one)',hebrewVersion='(?:גי?רסה|טיוטה|טקסט|נוסח|מכתב|מסמך)'
+const earlierDraft=new RegExp('^(?:(?:undo|revert) (?:that|this|it)|go back|(?:show|give|open|restore|bring back|go back to|return to|revert to|i (?:liked|like|preferred|prefer)) (?:me )?(?:the )?(?:previous|earlier|older|old|original|first) '+version+'(?: (?:better|more|again|instead))?|'+
+  '(?:the )?(?:previous|earlier|older|old|original|first) '+version+' (?:was|is|sounded|looked) (?:much |a lot )?better|'+
+  'ת?בטל[יו]? (?:את )?(?:זה|השינוי(?: הזה)?)|(?:תחזור|תחזרי|תחזרו|חזור|חזרי|תחזיר[יו]?|החזר[יו]?|ת?שחזר[יו]?|הראה|הראי|תראה|תראי|הצג|הציגי|תציג|תציגי|פתח|פתחי|תפתח|תפתחי|העדפתי|אהבתי יותר)(?: לי)?(?: את)? [הל]'+hebrewVersion+' (?:הקודמ(?:ת)?|הקודם|המקורי(?:ת)?|הראשו(?:ן|נה))|'+
+  'ה'+hebrewVersion+' (?:הקודמת|הקודם|המקורי(?:ת)?|הראשו(?:ן|נה)) (?:היה|הייתה|היתה) (?:הרבה )?(?:טוב|טובה|יפה|מוצלח|מוצלחת) יותר)$','iu')
+const firstDraft=/\b(?:original|first)\b|(?<![א-ת])ה(?:מקורית?|ראשון|ראשונה)(?![א-ת])/iu
+const commandOf=(content:string)=>content.trim().replace(/[.!]+$/u,'').replace(/\s+/gu,' ')
+  .replace(/^(?:please|בבקשה),? /iu,'').replace(/,? (?:please|בבקשה)$/iu,'')
+
 export function canUndo(c:Conversation|undefined,content:string,attachments:Attachment[]){
-  if(!c?.selected||c.writingId||attachments.length||content.trim().length>160)return false
-  const command=content.trim().replace(/[.!]+$/u,'').replace(/\s+/gu,' ')
-    .replace(/^(?:please|בבקשה),? /iu,'').replace(/,? (?:please|בבקשה)$/iu,'')
-  return lastEdit.test(command)||previousVersion.test(command)
+  const draft=c&&selectedWriting(c)
+  if(!c||(c.writingId?!draft:!c.selected)||attachments.length||content.trim().length>160)return false
+  const command=commandOf(content)
+  return lastEdit.test(command)||previousVersion.test(command)||!!draft&&earlierDraft.test(command)
+}
+
+// Every version of a document has its own file. Going back selects the earlier
+// one after checking that file, and leaves the newer version in the list.
+export async function undoWriting(c:Conversation,content:string,signal:AbortSignal){
+  signal.throwIfAborted()
+  const current=selectedWriting(c)
+  if(!current)throw Error('undo_unavailable')
+  if(!current.parent)return
+  const versions=documentVersions(c.messages,current)
+  let earlier=versions.find(v=>v.id===current.parent)
+  if(!earlier)throw Error('undo_unavailable')
+  for(let i=versions.length;i>0&&firstDraft.test(commandOf(content));i--)
+    earlier=versions.find(v=>v.id===earlier!.parent)??earlier
+  if(!await verifyWriting(earlier,signal))throw Error('undo_unavailable')
+  return {id:earlier.id,number:versions.indexOf(earlier)+1}
 }
 
 // Resolve by selected revision, never by recency or text similarity. Verify

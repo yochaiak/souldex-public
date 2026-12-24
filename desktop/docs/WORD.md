@@ -1,6 +1,6 @@
 # A difference you can trace
 
-The local Word workflow in Desktop 0.73.0 handles literal labels in English and Hebrew. It uses current, authorized documents, supplied conversion rules and exact decimal arithmetic. Its measured results concern the application alone. The inquiry programs in SOUL Research take no part in these calculations.
+The local Word workflow, introduced in Desktop 0.73.0, handles literal labels in English and Hebrew. It uses current, authorized documents, supplied conversion rules and exact decimal arithmetic. Its measured results concern the application alone. The inquiry programs in SOUL Research take no part in these calculations.
 
 ## Try a bilingual question
 
@@ -48,7 +48,7 @@ The [examples in the tests](../apps/desktop/tests/document-fields.test.mjs) supp
 - Show the original source lines. A missing value, an ambiguous filename, incompatible units or too many matches can prevent a calculation.
 - Let requests outside the grammar or authorized scope continue to the regular workflow. An unsupported request may use a model or receive a refusal.
 
-Follow the [current attachment selection](../apps/desktop/src/chat/documentFields.ts), [calculation rules](../apps/desktop/src/chat/documentArithmetic.ts) and [focused tests](../apps/desktop/tests/document-fields.test.mjs). The [source installation guide](INSTALL.md) lists the renderer prerequisites. Run `node --test tests/document-fields.test.mjs` from `apps/desktop` with dependencies prepared. The tests use synthetic fixtures and a simulated native transport. They do not recreate the model timing study.
+Follow the [current attachment selection](../apps/desktop/src/chat/documentFields.ts), [calculation rules](../apps/desktop/src/chat/documentArithmetic.ts) and [focused tests](../apps/desktop/tests/document-fields.test.mjs). The [source installation guide](https://github.com/yochaiak/souldex-public/blob/main/desktop/docs/INSTALL.md) lists the renderer prerequisites. Run `node --test tests/document-fields.test.mjs` from `apps/desktop` with dependencies prepared. The tests use synthetic fixtures and a simulated native transport. They do not recreate the model timing study.
 
 ## What was measured
 

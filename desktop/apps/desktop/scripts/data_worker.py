@@ -305,6 +305,12 @@ def run(q,progress,stream=None):
         from data_citation import quotes
         check(stream is None, 'data_plan')
         return quotes(q)
+    if q['op'] in ('rules_read','rules_check'):
+        # One literal file and a private scratch folder. No cache or database.
+        import data_rules
+        check(stream is None, 'data_plan')
+        result = (data_rules.read if q['op']=='rules_read' else data_rules.recheck)(q,progress)
+        return result | dict(peakBytes=peak_bytes())
     if q['op'] in ('quality','recheck'):
         # Native schedule only. No writable paths, spills, cached answers,
         # prompt, user-defined operations or connection to a database server.

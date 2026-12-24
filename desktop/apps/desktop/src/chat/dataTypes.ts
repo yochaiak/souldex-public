@@ -15,7 +15,8 @@ export type DataCatalog={bundle?:DataBundle,peakBytes?:number,version:string,tab
   nativeCatalog?:'issued'|'reused'}
 export type DataPlan={
   articleTitle?:1,articleField?:'firstAuthor'|'journal',comparison?:'overlap'|'frequency'|'publication',inventory?:'files'|'documents'|'collection',
-  explain?:boolean,kind:'query'|'investigate'|'search'|'summary'|'overview'|'clarify'
+  explain?:boolean,kind:'query'|'investigate'|'search'|'summary'|'overview'|'clarify'|'rules'
+  rules?:import('./dataRuleProof').RulesPlan
   sql?:string,program?:string,tables?:string[]
   table:string,join:string,left:string,right:string
   filters:{column:string,op:string,value:string}[]
@@ -76,6 +77,8 @@ export type DataReceipt={
   // Issued by the native broker after a fresh scalar query postflight.
   operandProof?:OperandProof
   financeMetric?:import('./financeCatalog').FinanceMetricReceipt
+  // As returned by the broker. A saved answer keeps it under verification.
+  rules?:Omit<import('./dataRuleProof').RulesProof,'owner'>
   pendingReview?:PendingDataReview
   pendingReport?:PendingDataReport
   statisticRequest?:string
@@ -113,6 +116,7 @@ export type DataReceipt={
     relation?:import('./dataKeyDiscovery').RelationProof,
     foreignKey?:import('./dataKeyDiscovery').ForeignKeyProof,
     foreignReconciliation?:import('./dataKeyDiscovery').ForeignReconciliationProof,
+    rules?:import('./dataRuleProof').RulesProof,
     publication?:{version:1,status:'verified'|'withheld'|'reused'},statistics?:{rows:number},
     searchRetry?:{initial:{terms:string,matched:string},alternate?:{terms:string,matched:string,complete:boolean},
       status:'completed'|'unavailable'|'unchanged',procedure?:import('./soulSearch').SearchProcedure}}

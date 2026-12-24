@@ -1,8 +1,9 @@
 import {useEffect,useMemo,useState} from 'react'
 import {Sheet,Presentation,ChevronDown, Download, FileText, FolderOpen, LoaderCircle, X} from 'lucide-react'
 import {CopyButton, Markdown} from './Markdown'
-import type {Controller, Locale, Message, Writing, WritingFormat} from './kinds'
+import type {Controller, Locale, Writing, WritingFormat} from './kinds'
 import {writingBlocks} from './writingFormat'
+import {documentVersions} from './writingRun'
 import './writing.css'
 import {OfficePane} from './OfficePane'
 import {OfficeSourcePane} from './OfficeSourcePane'
@@ -67,21 +68,6 @@ export function WritingCard(props:Props){
   </div>
 }
 
-// A conversation may contain several unrelated documents, as well as
-// branches with the same title. Only follow IDs in this visible history.
-function family(messages:Message[],doc:Writing){
-  const roots=new Map<string,string>()
-  const all:Writing[]=[]
-  for(const m of messages){
-    const d=m.writing
-    if(!d || m.role!=='assistant'||(m.state&&m.state!=='done')||roots.has(d.id))continue
-    roots.set(d.id,d.parent?roots.get(d.parent)??d.parent:d.id)
-    all.push(d)
-  }
-  const root=roots.get(doc.id)
-  return all.filter(d=>roots.get(d.id)===root)
-}
-
 function copyText(doc:Writing){
   let number=0
   try{
@@ -126,7 +112,7 @@ function WritingPaneContent(props:Props&{allowed:boolean}){
   const {doc,controller,locale}=props
   const t=words[locale]
   const messages=controller.active?.messages
-  const drafts=useMemo(()=>family(messages??[],doc),[messages,doc])
+  const drafts=useMemo(()=>documentVersions(messages??[],doc),[messages,doc])
   const labels=new Map(drafts.map((d,i)=>[d.id,i+1]))
   const sourceMode=usesSourceOfficePreview(doc)
   const checked=useOfficeSource(doc,props.allowed,sourceMode)

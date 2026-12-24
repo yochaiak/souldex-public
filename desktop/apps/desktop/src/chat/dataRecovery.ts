@@ -113,7 +113,7 @@ export class DataRecovery {
 
   job:typeof dataJob=<T>(owner:string,request:object,signal:AbortSignal,update:(p:DataProgress)=>void)=>{
     if(owner!==this.owner||signal!==this.signal||!('op' in request)||
-      request.op!=='query'&&request.op!=='inspect')throw Error('data_invalid')
+      request.op!=='query'&&request.op!=='inspect'&&request.op!=='rules')throw Error('data_invalid')
     return this.run('worker',reduced=>dataJob<T>(owner,reduced?{...request,threads:1,batch:8192}:request,signal,update))
   }
 

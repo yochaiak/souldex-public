@@ -81,6 +81,8 @@ export function dataError(e:unknown,locale:Locale){
     data_excluded:['A SOULDEX exclusion marker protects this source. Choose another source.','המקור הזה מוגן באמצעות סמן החרגה של SOULDEX. בחרו מקור אחר.'],
     data_unsupported:['This file type is unsupported. Choose a supported file or export the data to CSV, Parquet or plain text.','סוג הקובץ אינו נתמך. בחרו קובץ נתמך או ייצאו את הנתונים לקובץ CSV, לקובץ Parquet או לטקסט רגיל.'],
     data_limit:['This operation exceeds the local resource limit. Narrow the selection or filter the result.','הפעולה חורגת ממגבלת המשאבים. צמצמו את הבחירה או סננו את התוצאות.'],
+    data_rule_format:['I couldn’t read this table row by row. Save it as CSV or XLSX and select it again.',
+      'לא הצלחתי לקרוא את הטבלה שורה אחר שורה. שמרו אותה כקובץ CSV או XLSX ובחרו אותה שוב.'],
     data_unavailable:['The local data engine is unavailable.','מנוע הנתונים המקומי אינו זמין.'],
     data_table:['Choose a table available in the selected source.','בחרו טבלה הזמינה במקור שנבחר.']
   }
@@ -118,6 +120,15 @@ export function dataProgressPresentation(p:DataProgress,locale:Locale):ProgressP
   if(phase==='stream')return open(t('Rows processed locally','שורות שעובדו מקומית'))
   if(phase==='index')return {...open(t('Records indexed locally','רשומות שנוספו לאינדקס המקומי')),
     scope:t('Current table','הטבלה הנוכחית')}
+  if(phase==='rules_read')return bounded?{label:t('Rows read','שורות שנקראו'),counter:position(current)}:open(t('Rows read','שורות שנקראו'))
+  if(phase==='rules_search'){
+    const label=t('Comparing columns','השוואת העמודות')
+    return bounded?measured(label,Math.floor(100*current/total)+'%'):{label}
+  }
+  if(phase==='rules_check'){
+    const label=t('Checking every row again','בדיקה חוזרת של כל השורות')
+    return bounded?measured(label,position(current)):{label}
+  }
   if(phase==='reduce')return {label:t('Calculating across the selected rows','חישוב ישיר על הנתונים')}
   if(phase==='read'){
     if(total===0)return open(t('Rows read from database','שורות שנקראו ממסד הנתונים'))

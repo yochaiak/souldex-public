@@ -40,6 +40,8 @@ import {lawCompositionEvaluation,lawCompositionRequest} from './dataLawCompositi
 import {sourceLawRoute,sourceLawTurn} from './dataSourceLawTurn'
 import {verifiedProjective} from './dataProjectiveProof'
 import {hasFractionalLaw,verifiedFractionalLaw} from './dataFractionalLawProof'
+import {hasRules} from './dataRuleProof'
+import {ruleRequest,ruleTurn} from './dataRules'
 import {relationRequest,relationTurn,exportableForeignReconciliation,foreignReconciliationExportRequest} from './dataKeyDiscovery'
 
 type Hooks={signal:AbortSignal,phase:(s:string,progress?:import('./kinds').NativeDataProgress)=>void,ui:(en:string,he:string)=>string,
@@ -274,8 +276,9 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
   // for the explicit metric command. Generic questions may not inherit
   // their plan as an ordinary loose conversational scope.
   // A group of document counts likewise has no single scope to continue.
+  // Rules describe a whole table and select no records.
   const foundData=history[found]?.data
-  const index=foundData?.financeMetric||foundData?.pdfFrequency?-1:found
+  const index=foundData?.financeMetric||foundData?.pdfFrequency||hasRules(foundData)?-1:found
   const prior=history[index]?.data
   let lastCheckpoint:DataReceipt|undefined
   let typedReport=false
@@ -417,6 +420,12 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
         'The earlier analysis may be restricted. Ask to discover how the two tables relate across all rows.',
         'ייתכן שהניתוח הקודם מוגבל. בקשו לגלות את הקשר בין שתי הטבלאות בכל השורות.')}
       return await relationTurn(c,relation,refs,locale,{...lawHooks,inspect:()=>recovery.job<DataCatalog>(c.id,{op:'inspect',...request,hint:''},h.signal,progress)})
+    }
+    const rules=!resume&&!affine&&!evaluation?ruleRequest(c,refs):undefined
+    if(rules&&!(rules.question.weak&&documentCount(refs))){
+      const result=await ruleTurn(c,refs,locale,rules,{hasModel:!!h.hasModel,phase:lawHooks.phase,check:lawHooks.check,
+        query:plan=>query<DataReceipt>(c.id,{op:'rules',...request,plan},h.signal,progress),summary:lawHooks.summary,record:lawHooks.record})
+      if(result)return result
     }
     if(evaluation){
       if(!evaluation.valid)return {content:t('Specify up to eight exact integer or fractional input values, such as 1/2 or -3/5.',

@@ -102,7 +102,7 @@ export type Controller = {
   runChecks:()=>Promise<void>, reviewPatch:(parent:string)=>Promise<import('./projectPatch').PatchReview|undefined>,
   savePatch:(review?:import('./projectPatch').PatchReview)=>Promise<import('./projectPatch').PatchExport|undefined>,
   dismissPatch:()=>Promise<boolean|undefined>,
-  restored?:string // The saved conversation reopened at launch.
+  composer?:string // Unchanged while a conversation opens in the composer that is already on screen.
   active:Conversation|undefined, chats:Conversation[], models:string[], model:string, busy:boolean,
   phase:string, dataProgress?:NativeDataProgress, error:string, preview:boolean, togglePreview:()=>void,
   select:(id:string)=>void, create:()=>void, rename:(id:string,title:string)=>void,remove:(id:string)=>void,

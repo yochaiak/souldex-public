@@ -14,7 +14,8 @@ import {documentInputs} from './documentContext'
 import {imageEditIntent} from './imageEdit'
 import {mathIntent,mathTurn} from './math'
 import {directOffice,officeIntent} from './office'
-import {savedOfficeRevision,simpleExport,verifyWriting,writingFormat,writingIntent} from './writingRun'
+import {savedOfficeRevision,selectedWriting,simpleExport,verifyWriting,writingFormat,writingIntent} from './writingRun'
+import {aboutDocument,asksToBuild,briefChange,documentChange,mentionsSoftware,onlyPolite,onlyPraise,requestWords} from './requestWords'
 import {findPhoto,usablePhoto,type Photo} from './commons'
 import {recallForModel} from './knowledge'
 import type {RecallDecision} from './recallFeedback'
@@ -202,6 +203,39 @@ function researchReview(plan:ResearchAcquisition){
   return plan.kind==='search'?[plan.query,plan.retry].filter(Boolean).join(' · '):plan.urls.join(' · ')
 }
 
+// The words decide only when no project exists that they could refer to.
+const projectFree=(c:Conversation,q:Message)=>!c.project&&!c.selected&&q.mode!=='build'&&!c.messages.some(m=>m.version)
+export function newRequest(c:Conversation,q:Message){
+  const words=projectFree(c,q)?requestWords(q.content):undefined
+  // "Yes, do that" can accept a program that was proposed just before.
+  return words?.software==='none'&&!words.text&&!words.question&&c.messages.slice(-4,-1).some(m=>mentionsSoftware(m.content))?
+    {...words,software:'possible' as const}:words
+}
+
+/** Clear words decide by themselves. Undefined when the model has to decide. */
+export function plainRequest(c:Conversation,q:Message):'revise'|'write'|'chat'|undefined{
+  if(!projectFree(c,q)||q.mode==='chat'||q.attachments?.length)return
+  const words=requestWords(q.content),document=selectedWriting(c)
+  // "I like that" after a chat answer can accept what was offered there. The model sees it.
+  if(document&&(onlyPolite(q.content)||onlyPraise(q.content)&&c.messages.at(-2)?.writing?.id===document.id))return 'chat'
+  // "Only one paragraph" is about the last reply, and that can also be a chat answer.
+  if(document&&(documentChange(q.content)||briefChange(q.content)&&c.messages.at(-2)?.writing?.id===document.id))return 'revise'
+  if(words?.software!=='none')return
+  // "A summary of this letter" asks for a text. Only "this letter" names a document.
+  if(words.text)return writingIntent(document&&aboutDocument(q.content)||q.content)?'write':'chat'
+  if(document&&words.question)return 'chat'
+}
+
+// The planner sees only the last message, not the selected document. It planned
+// a program for "make it shorter". Clear words go straight to the right place,
+// and the others to the decision that sees the document and the conversation.
+function besideDocument(runtime:Runtime,q:Message,network:ResearchPlan|undefined){
+  const c=runtime.c
+  return !!selectedWriting(c)&&!network&&projectFree(c,q)&&(runtime.kind==='auto'||runtime.kind==='writing')&&
+    !q.attachments?.length&&q.mode!=='chat'&&!simpleExport(q.content)&&!directOffice(q.content)&&
+    (documentChange(q.content)||requestWords(q.content)?.software!=='named'&&!asksToBuild(q.content))
+}
+
 function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,photoTopic?:string){
   const q=c.messages.at(-1)!
   // A document needs a file format. A local model often proposes one without
@@ -213,10 +247,17 @@ function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,p
   const documentOnly=plan.steps.some(s=>s.tool==='writing')&&!c.project&&!c.messages.some(m=>m.version)&&
     (writingIntent(q.content)||c.messages.some(m=>m.writing))&&
     !softwareNoun.test(q.content)&&!/\b(?:build|code|develop|implement)\b|(?<![א-ת])ת?(?:בנה|פתח)(?![א-ת])/iu.test(q.content)
+  // The same model plans a program for a weekly plan or a unit conversion, often
+  // with a drawing or a file next to it. Trust none of these in such a plan.
+  const words=newRequest(c,q),document=writingIntent(q.content)
+  const change=c.messages.some(m=>m.writing)&&documentChange(q.content)
+  const program=plan.steps.some(({tool})=>tool==='project'||tool==='build')
+  const unfounded=program&&words?.software==='none'
   const merged=plan.steps.filter(({tool})=>{
     if(q.mode==='chat'&&['project','build','writing','draw'].includes(tool))return false
-    if(tool==='writing'&&!file)return false
-    if((tool==='project'||tool==='build')&&documentOnly)return false
+    if(tool==='writing'&&(!file||words&&!network&&!document&&!change))return false
+    if(tool==='draw'&&(words?.text||unfounded)||tool==='inspect'&&unfounded)return false
+    if((tool==='project'||tool==='build')&&(documentOnly||unfounded))return false
     if(tool==='data')return false
     if(tool==='research')return !!network
     if(tool==='photo')return !!photoTopic||network?.kind==='search'||!!visualIntent(q,c.messages.at(-2))
@@ -224,6 +265,8 @@ function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,p
     return true
   })
   if(network&&!merged.some(s=>s.tool==='research')&&!visualIntent(q,c.messages.at(-2)))merged.unshift(step('research'))
+  // It can also forget the letter that was asked for.
+  if(unfounded&&document&&q.mode!=='chat'&&!merged.some(s=>s.tool==='writing'))merged.push(step('writing'))
   const explicit=officeIntent(q.content)
   if(explicit&&q.mode!=='chat'){
     plan.format=explicit
@@ -469,6 +512,11 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
     state.calculation=original.calculation
     plan={steps:original.task.steps.filter(s=>tools.has(s)).map(s=>step(s,s==='math'?original.mathRequest:undefined)),
       scope:'structure',format:original.task.format}
+  }else if(!replyOnly&&!h.nativeResume&&besideDocument(runtime,last,network)){
+    const action=plainRequest(c,last)
+    if(action)plan={steps:[step(action==='chat'?'chat':'writing')],scope:'structure',
+      format:action==='chat'?'none':writingFormat(last.content,action==='revise'?selectedWriting(c):undefined)}
+    semantic=!!action
   }else if(!replyOnly&&!h.nativeResume&&classify(runtime,last,network)){
     phase(ui('Choosing tools','בחירת כלים'))
     try{
@@ -494,6 +542,11 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
       }
       plan=approvalScope(c,parsed,network,photoTopic)
       semantic=true
+      // "Make a quiz" may mean a program or a text. Ask for a second decision.
+      if(newRequest(c,last)?.software==='possible'&&!asksToBuild(last.content)&&plan.steps.some(s=>s.tool==='project'||s.tool==='build')){
+        plan=localPlan(runtime)
+        semantic=false
+      }
     }catch{signal.throwIfAborted()}
   }
   if(!data&&h.nativeResume&&!editingImage)plan={steps:[step('project')],scope:'structure',format:'none'}

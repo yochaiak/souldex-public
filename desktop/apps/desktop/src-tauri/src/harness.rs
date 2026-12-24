@@ -112,6 +112,12 @@ struct ActiveGeneration {
     stopped: Arc<AtomicBool>,
 }
 
+// The interface shows a chat answer while it is written, and watches both kinds
+// of text for endless repetition.
+fn shares_text(message: &Value) -> bool {
+    matches!(message["purpose"].as_str(), Some("chat" | "writing"))
+}
+
 fn data_generation(message: &Value) -> bool {
     message["op"] == "generate"
         && message["purpose"]
@@ -246,7 +252,7 @@ impl Worker {
             // Intermediate source text isn't rendered. Report its byte count
             // periodically and deliver the structured response once at EOF.
             let channel = events.ok_or("worker_invalid")?;
-            let update = if q["purpose"] == "chat" {
+            let update = if shares_text(q) {
                 part.to_owned()
             } else if q["purpose"] != "route" && result.len() >= progress + 384 {
                 progress = result.len();
@@ -581,6 +587,9 @@ mod inference_deadlines {
             &json!({"op":"generate","purpose":"data_step"})
         ));
         assert!(!data_generation(&json!({"op":"generate","purpose":"chat"})));
+        assert!(shares_text(&json!({"op":"generate","purpose":"chat"})));
+        assert!(shares_text(&json!({"op":"generate","purpose":"writing"})));
+        assert!(!shares_text(&json!({"op":"generate","purpose":"project_file"})));
         assert!(!data_generation(
             &json!({"op":"stop","purpose":"data_step"})
         ));

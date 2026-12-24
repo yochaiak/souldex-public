@@ -1,6 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
 import type { CallUsage, Files, Version } from './kinds'
 import type { Turn } from './pantheon'
+import { asksRepetition } from './requestWords'
 
 export const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
 export type StepTrace={action:string,target:string,ok:boolean,expectedText?:string,startedAt?:number,observedAt?:number,lastReplyAt?:number,missed?:{begin:number,end:number}}
@@ -14,7 +15,7 @@ export async function browserTool(request:Record<string,unknown>):Promise<Frame>
   return frame
 }
 export type Result={localOnly?:boolean,type:string,text:string,models?:string[],error?:string,inputTokens:number,outputTokens:number,truncated:boolean,
-  firstMs?:number|null,elapsedMs?:number|null}
+  firstMs?:number|null,elapsedMs?:number|null,repeated?:boolean}
 function model(message:object, receive:(text:string)=>void=()=>{}){
   const events=new Channel<string>()
   events.onmessage=receive
@@ -35,6 +36,30 @@ export async function models(policy?:(locked:boolean)=>void,checked?:(known:bool
   return result.models??[]
 }
 export type Purpose='data_terms'|'data_plan'|'data_step'|'data_conclude'|'data_select'|'data_review'|'public_terms'|'library_terms'|'library_answer'|'orchestrate'|'illustration'|'chat'|'writing'|'route'|'build'|'repair'|'style'|'logic'|'project_plan'|'project_probe'|'project_edit'|'project_roadmap'|'project_manifest'|'project_blueprint'|'project_file'|'project_dependencies'|'project_patch'|'project_css'|'project_extend'|'project_replan'|'application'
+// A small local model can repeat one sentence until it reaches its limit. The
+// rest of such a text is worthless and takes up to a minute. If the end only
+// repeats itself, this returns the text up to its last complete sentence.
+export function beforeRepetition(text:string){
+  const tail=text.slice(-1200),border=[0]
+  if(tail.length<1200)return
+  for(let i=1,k=0;i<tail.length;i++){
+    while(k&&tail[i]!==tail[k])k=border[k-1]
+    if(tail[i]===tail[k])k++
+    border.push(k)
+  }
+  const period=tail.length-border.at(-1)!
+  if(period>240||!/\p{L}{2}/u.test(tail.slice(0,period)))return
+  let start=text.length-period
+  while(start&&text[start-1]===text[start-1+period])start--
+  const once=text.slice(0,start+period)
+  return (once.match(/^[\s\S]*(?:[.!?…](?=\s|$)|\n)/u)?.[0]??once).trimEnd()
+    // A heading or a list number without its text is no ending.
+    .replace(/(?:\n\s*(?:#{1,6} [^\n]*|[-*_]{3,}|\d+[.)]|[-*]))+$/u,'').trim()
+}
+export class RepeatedText extends Error{
+  text:string
+  constructor(text:string){super('context_limit');this.text=text}
+}
 export async function infer(name:string,purpose:Purpose,messages:Turn[],signal:AbortSignal,delta?:(text:string)=>void,
   onResult?:(value:Result)=>void,chatBudget?:'compact'|'recover',dataRecovery=false){
   signal.throwIfAborted()
@@ -44,9 +69,19 @@ export async function infer(name:string,purpose:Purpose,messages:Turn[],signal:A
   let finished=false
   try{
     const hint=dataRecovery&&purpose.startsWith('data_')?{dataRecovery:true}:purpose==='chat'&&chatBudget?{chatBudget}:{}
-    const value=await model({id,op:'generate',model:name,purpose,messages,...hint},s=>{
-      if(!signal.aborted && !finished) delta?.(s)
+    const watched=(purpose==='chat'||purpose==='writing')&&!asksRepetition(messages.at(-1)?.content.slice(-2000)??'')
+    let text='',seen=0,sound:string|undefined
+    let value=await model({id,op:'generate',model:name,purpose,messages,...hint},s=>{
+      if(signal.aborted||finished||sound!==undefined)return
+      delta?.(s)
+      if(!watched)return
+      text+=s
+      if(text.length-seen<200)return
+      seen=text.length
+      sound=beforeRepetition(text)
+      if(sound!==undefined)cancel()
     })
+    if(sound!==undefined)value={...value,type:'done',text:sound,truncated:true,repeated:true}
     // Preserve returned counters even if a stop arrived during the request.
     onResult?.(value)
     signal.throwIfAborted()

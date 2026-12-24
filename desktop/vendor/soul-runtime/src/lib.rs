@@ -11,6 +11,7 @@ pub mod affine;
 pub mod affine_keys;
 pub mod polynomial;
 pub mod relations;
+pub mod robust;
 
 /// Maximum number of accepted pulses in one independent replay.
 pub const STEPS: usize = 16;

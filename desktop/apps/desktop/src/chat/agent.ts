@@ -12,7 +12,9 @@ import {lawCompositionEvaluation,lawCompositionRequest} from './dataLawCompositi
 import {datasetCitationTurn} from './dataCitationFollowup'
 import {quoteExportTurn} from './dataQuoteExport'
 import {foreignReconciliationExportRequest} from './dataKeyDiscovery'
-import {oneWordReply,orchestrate} from './orchestration'
+import {newRequest,oneWordReply,orchestrate,plainRequest} from './orchestration'
+import {mayBeProgram,onlyPolite,onlyStates,requestWords} from './requestWords'
+import {onlyReports} from './writingFormat'
 import type {SoulTool,ToolPolicy} from './soulPolicy'
 import {mathTurn} from './math'
 import {researchTurn} from './research'
@@ -28,16 +30,16 @@ import {sourceLookupRequest} from './projectSearchIndex'
 import {projectBrief} from './projectMilestones'
 import {completeExamples} from './behavior'
 import {checkReferences,documentInputs,documentTurnsAsync,draftMention,imageHebrewOcrNote,projectMention,referencedAnswer,sourceNumbers,sourceRule,withoutDocuments} from './documentContext'
-import {exportSource,savedOfficeRevision,selectedWriting,writeDocument,writingIntent} from './writingRun'
+import {documentVersions,exportSource,savedOfficeRevision,selectedWriting,writeDocument,writingIntent} from './writingRun'
 import {resumable,type LearningHooks} from './projectWork'
 import type {CallUsage,CheckResult,ExecutionMemory,Writing,NativeDataProgress} from './kinds'
 import type {Experience} from './strategy'
 import {projectDocument} from './document'
 import type {Conversation, Files, Locale, Message, Scope, Version} from './kinds'
 import {briefApproval, context, checks, type Turn} from './pantheon'
-import {browserTool, digest, infer, studio, uid, type Frame, type Purpose, type Result} from './tools'
+import {browserTool, digest, infer, RepeatedText, studio, uid, type Frame, type Purpose, type Result} from './tools'
 import {current, decide, learn, layer} from './experience'
-import {canUndo, undoTarget} from './undo'
+import {canUndo, undoTarget, undoWriting} from './undo'
 import {editBoundary,scopeEdits} from './editMemory'
 import {checkRevision, cssText, receiptFor, scriptProblems, scriptText} from './artifacts'
 
@@ -46,7 +48,7 @@ type Steps=LearningHooks&{preferences?:Preference[],installed?:string[],signal:A
   checkpointProject?:(version:Version,data:ExecutionMemory)=>Promise<void>,
   usage?:(input:number,output:number)=>void,onCall?:(call:CallUsage)=>void,
   reject?:(scope:Scope)=>void,phase:(s:string,progress?:NativeDataProgress)=>void,delta:(s:string)=>void}
-export type Outcome={identityAudit?:IdentityAudit,factualAudit?:FactualAudit,webReused?:boolean,data?:Message['data'],datasetQuote?:Message['datasetQuote'],quoteReport?:Message['quoteReport'],datasetCitationUnavailable?:true,reportAbandoned?:true,schemaInspected?:boolean,libraryAnswer?:string,imageEdit?:Message['imageEdit'],mathVerified?:boolean,photo?:Message['photo'],web?:Message['web'],content:string,taskStatusOf?:string,illustration?:Message['illustration'],writing?:Writing,sources?:Message['sources'],activity?:string[],report?:CheckResult,version?:Version,restored?:string,inputTokens:number,outputTokens:number}
+export type Outcome={identityAudit?:IdentityAudit,factualAudit?:FactualAudit,webReused?:boolean,data?:Message['data'],datasetQuote?:Message['datasetQuote'],quoteReport?:Message['quoteReport'],datasetCitationUnavailable?:true,reportAbandoned?:true,schemaInspected?:boolean,libraryAnswer?:string,imageEdit?:Message['imageEdit'],mathVerified?:boolean,photo?:Message['photo'],web?:Message['web'],content:string,taskStatusOf?:string,illustration?:Message['illustration'],writing?:Writing,sources?:Message['sources'],activity?:string[],report?:CheckResult,version?:Version,restored?:string,restoredWriting?:string,inputTokens:number,outputTokens:number}
 type Plan={action:'draw'|'photo'|'chat'|'build'|'project'|'write'|'revise'|'convert',scope:Scope,goal:string}
 const words=(he:boolean,a:string,b:string)=>he?b:a
 const system=(content:string):Turn=>({role:'system',content})
@@ -99,6 +101,14 @@ function transcript(c:Conversation) {
     active.add(v.id)
     v=v.parent?versions.get(v.parent):undefined
   }
+  // After going back to an earlier document, "make it shorter" must not steer
+  // the next change. Leave out the turns that wrote its later versions.
+  const discarded=new Set<string>(),writing=selectedWriting(c)
+  if(writing){
+    const drafts=documentVersions(c.messages,writing)
+    for(const draft of drafts)discarded.add(draft.id)
+    for(let kept:Writing|undefined=writing;kept&&discarded.delete(kept.id);)kept=drafts.find(v=>v.id===kept!.parent)
+  }
   const conversation=c.messages.filter((m,i)=>{
     const request=m.role==='user'?m:c.messages[i-1]
     const answer=m.role==='assistant'?m:c.messages[i+1]
@@ -121,6 +131,7 @@ function transcript(c:Conversation) {
       // its tool requests must never be treated as completed work.
       return true
     }
+    if(answer?.writing&&discarded.has(answer.writing.id))return false
     // A discussion bound to a discarded revision can repeat its directives
     // even though it never produced a new version of its own.
     const version=answer?.version??(!request?.inputWriting&&!answer?.writing?request?.inputVersion:undefined)
@@ -186,13 +197,13 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
   async function control():Promise<Outcome>{
     if(status){h.signal.throwIfAborted();return status}
     if(preference)return {content:preference,inputTokens:0,outputTokens:0}
-    if(last.inputVersion&&last.inputVersion!==c.selected)throw Error('undo_unavailable')
+    if(last.inputVersion&&last.inputVersion!==c.selected||c.writingId&&last.inputWriting!==c.writingId)throw Error('undo_unavailable')
     h.phase(ui('Checking the saved version','בדיקת הגרסה השמורה'))
-    const parent=await undoTarget(c,h.signal)
+    const parent=c.writingId?await undoWriting(c,last.content,h.signal):await undoTarget(c,h.signal)
     const content=parent?t('Restored version '+parent.number+'. Both versions are saved.',
       'חזרתי לגרסה '+parent.number+'. שתי הגרסאות נשמרו.'):
       t('There is no earlier version to restore.','אין גרסה קודמת שאפשר לשחזר.')
-    return {content,restored:parent?.id,inputTokens:0,outputTokens:0}
+    return {content,...(c.writingId?{restoredWriting:parent?.id}:{restored:parent?.id}),inputTokens:0,outputTokens:0}
   }
   if(!status&&!undo&&!preference&&!library){
     const result=await identityTurn(c,responseLocale,h)
@@ -251,7 +262,8 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       const intact=completeExamples(r.text)
       if(intact)return intact
     }
-    if(r.truncated && purpose!=='chat')throw Error('context_limit')
+    if(r.truncated && purpose!=='chat')throw r.repeated?new RepeatedText(r.text):Error('context_limit')
+    if(r.repeated)return r.text+'\n\n'+t('The local model began to repeat itself, so I stopped it here.','המודל המקומי התחיל לחזור על עצמו, ולכן עצרתי אותו כאן.')
     return r.text+(r.truncated?'\n\n'+t('Response reached its generation limit.','התשובה הגיעה למגבלת האורך.'):'')
   }
   async function checkedChat(prompt:Turn[],question:string,evidence:FactualEvidence[],chatBudget?:ToolPolicy['chatBudget'],
@@ -462,23 +474,42 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
     let plan:Plan={action:'chat',scope:'structure',goal:last.content}
     if(exactExport)plan.action='convert'
     else if(officeEdit&&last.mode!=='chat')plan.action='write'
-    else if(tool==='writing'||last.mode!=='chat'&&officeIntent(last.content))plan.action=writing?'revise':'write'
+    else if(tool==='writing'||last.mode!=='chat'&&officeIntent(last.content))plan.action=writing&&plainRequest(c,last)!=='write'?'revise':'write'
     else if(tool==='build')plan={action:'build',goal:last.content,scope}
     else if(tool==='chat'||tool==='read'||tool==='recall')plan.action='chat'
-    else if(routeNeeded(last,!!base)||((continuation||likelyDocument||writing)&&last.mode!=='chat')) {
+    else if(plainRequest(c,last))plan.action=plainRequest(c,last)!
+    else if(routeNeeded(last,!!base)||last.mode!=='chat'&&(continuation||likelyDocument||writing||!!newRequest(c,last)&&mayBeProgram(last.content))) {
       h.phase(ui('Understanding your request','בחירת דרך פעולה'))
       const state=(base?' A local project exists.':' No local project yet.')+
         (writing?' The selected item is a document. A requested change to it uses revise.':' There is no selected document.')
       const attached=documents.length?' There are local document attachments. Analyze or summarize them in chat unless the user explicitly requests creating a file or a project.':''
       const prompt=[system(planSystem+state+attached), ...context(withoutDocuments(conversation),4600)]
-      const route=await call('route',prompt)
+      // The model sometimes answers with a long text here instead of a decision.
+      const route=await call('route',prompt).catch(error=>{
+        if((error as Error)?.message==='context_limit')return ''
+        throw error
+      })
       try{
         const chosen=JSON.parse(route)
         const action:Plan['action']=['project','build','write','revise','convert','draw','photo'].includes(chosen.action)?chosen.action:'chat'
         plan={action,
           scope:base&&(chosen.scope==='style'||chosen.scope==='logic')?chosen.scope:'structure',
           goal:typeof chosen.goal==='string'?bounded(chosen.goal,800):last.content}
-      }catch{ /* uncertain intent remains conversational */ }
+      }catch{
+        // "The updated document is ready." is no decision, but it shows what the model understood.
+        // Anything else that is uncertain remains conversational.
+        if(writing&&onlyReports(route.trim()))plan.action='revise'
+      }
+      // A small model may choose a program or a file for a plain request. The
+      // words must allow it. Otherwise the answer belongs in the chat.
+      const words=newRequest(c,last)
+      // "My name is Noa Levi." Nothing new is asked for, and the model wants to
+      // write the selected letter with that name.
+      if(writing&&plan.action==='write'&&words?.software==='none'&&onlyStates(last.content))plan.action='revise'
+      const document=plan.action==='write'||plan.action==='revise'
+      if(words?.software==='named'&&document&&!likelyDocument)plan.action='project'
+      else if(words&&(plan.action==='project'||plan.action==='build'?words.software==='none':
+        document&&!likelyDocument&&!(writing&&plan.action==='revise')))plan.action='chat'
       if(last.mode==='build'&&plan.action==='chat')plan.action='build'
     }
     if(plan.action==='draw'||plan.action==='photo'){
@@ -538,6 +569,16 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
         if(source.format==='image'&&source.hebrewOcr!==true)unverifiedHebrewOcr.set(i+1,source.message+':'+source.attachment)
       })
       const checked=await checkedChat(prompt,last.content,evidence,ordinary?budget.chatBudget:undefined,unverifiedHebrewOcr)
+      // The chat cannot change the document, but the local model sometimes says that it did.
+      const parts=checked.content.split(/\n{2,}/u),claims=(part:string)=>onlyReports(part.trim())
+      if(writing&&parts.some(claims)&&!requestWords(last.content)?.question&&!onlyPolite(last.content)){
+        const honest=t('I haven’t changed the document. Tell me what to change in it, for example “Make it shorter.”',
+          'לא שיניתי את המסמך. כתבו מה לשנות בו, למשל "קצר את זה".')
+        const rest=parts.filter(part=>!claims(part)&&!/could not independently verify|לא הצלחתי לאמת/u.test(part)).join('\n\n')
+        // A longer answer keeps its text. Only the claim is replaced.
+        if(rest.length<400)return {content:honest,inputTokens,outputTokens}
+        checked.content=parts.filter(part=>!claims(part)).join('\n\n')+'\n\n'+honest
+      }
       const answer=sources.length?referencedAnswer(checked.content,sources):{content:checked.content,web:saved.length?saved:undefined}
       if(!answer.content)throw Error('empty_model_output')
       return {...answer,webReused:saved.length>0,factualAudit:checked.factualAudit,inputTokens,outputTokens}

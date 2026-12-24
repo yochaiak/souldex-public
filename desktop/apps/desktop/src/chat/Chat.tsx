@@ -13,6 +13,7 @@ import {crossSourceText,hasSourceLaw,sourceLawText,verifiedCrossSourceLaw,verifi
 import {DataAnswer,DataView} from './DataView'
 import {projectiveText,verifiedProjective} from './dataProjectiveProof'
 import {fractionalLawText,hasFractionalLaw,verifiedFractionalLaw} from './dataFractionalLawProof'
+import {hasRules,rulesText,verifiedRules} from './dataRuleProof'
 import {compositionText,verifiedLawComposition} from './dataLawComposition'
 import {DatasetQuoteView} from './DatasetQuoteView'
 import {datasetQuoteCopy,validDatasetQuote,sameCitationScope} from './dataCitationFollowup'
@@ -353,13 +354,14 @@ export function Chat({tools}:{tools?:(c:Controller,locale:Locale)=>ReactNode}={}
                 const user = m.role==='user'
                 const last = i===messages.length-1
                 const streaming = m.state==='streaming'
-                const typedLawData=m.data?.verification?.projective!==undefined||hasFractionalLaw(m.data)||m.data?.verification?.lawComposition!==undefined||hasSourceLaw(m.data)?m.data:undefined
+                const typedLawData=m.data?.verification?.projective!==undefined||hasFractionalLaw(m.data)||m.data?.verification?.lawComposition!==undefined||hasSourceLaw(m.data)||hasRules(m.data)?m.data:undefined
                 const projective=typedLawData&&verifiedProjective(typedLawData,chat?.id??'')
                 const fractional=typedLawData&&verifiedFractionalLaw(typedLawData,chat?.id??'')
                 const composed=typedLawData&&verifiedLawComposition(typedLawData,chat?.id??'')
                 const sourceLaw=typedLawData&&verifiedSourceLaw(typedLawData,chat?.id??'')
                 const crossSource=typedLawData&&verifiedCrossSourceLaw(typedLawData,chat?.id??'')
-                const speech=typedLawData?(projective?projectiveText(projective,locale):fractional?fractionalLawText(fractional,locale):composed?compositionText(composed,locale):
+                const rules=typedLawData&&verifiedRules(typedLawData,chat?.id??'')
+                const speech=typedLawData?(rules?rulesText(typedLawData,rules,locale):projective?projectiveText(projective,locale):fractional?fractionalLawText(fractional,locale):composed?compositionText(composed,locale):
                   sourceLaw?sourceLawText(sourceLaw,locale):crossSource?crossSourceText(crossSource,locale):''):m.content
                 const savedData=m.data&&chat&&!streaming?savedDataProgress(chat,i):undefined
                 const dataLabels=savedData?dataResumeLabels(savedData,locale):undefined
@@ -482,8 +484,9 @@ export function Chat({tools}:{tools?:(c:Controller,locale:Locale)=>ReactNode}={}
         <div className="sdFoot">
           {!empty && behind && <button className="sdLatest" aria-label={t.latest} title={t.latest}
             onClick={pin}><ArrowDown size={17}/></button>}
-          {/* The composer on screen at launch stays in place when the saved conversation opens. */}
-          <Composer key={chat?.id===c.restored?'launch':chat?.id||''} openModels={c.configureModel?()=>{setRecordingMode(false);showModels(true)}:undefined}
+          {/* The composer stays in place when the saved conversation opens at launch and when
+              the first message starts a conversation, so the caret and new text stay too. */}
+          <Composer key={c.composer} openModels={c.configureModel?()=>{setRecordingMode(false);showModels(true)}:undefined}
             openRecording={c.configureModel?()=>{setRecordingMode(true);showModels(true)}:undefined} stopControl={stopControl} locale={locale} project={project} intake={intake} drafts={drafts} t={t} editor={editor}
             c={{...c,send:(text,files,...args)=>{
               const background=!files?.length&&!locked?backgroundProjectRequest(c.active,text):undefined

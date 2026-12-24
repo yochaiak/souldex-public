@@ -53,6 +53,43 @@ In a small collection with complete records, you can ask for the highest daily u
 - Check the matching count and warnings. Queries display up to 40 results by default, 100 at most. Aggregates include all eligible matching rows. Document search counts matching passages. A local semantic model can rerank lexical matches when available. If an interpretive document search finds no passages, SOULDEX can ask the local model for revised terminology and translations, run that search under the same grant and retain both search attempts in the calculation and sources view. Explicit literal-phrase counts and publication comparisons keep their original query. Summaries select up to 48 excerpts across documents and sections, then use bounded groups to select original passages for the final interpretation. Check how many sections and documents are represented. Summary coverage can be partial even when every document was indexed.
 - Expand **Calculation and sources** to inspect the operation, parameters and source versions. For file-based aggregates, **Inspect records** shows up to 20 matching rows and the first 12 fields. Select a group to narrow the records when available. The `__row` field identifies the source row for spreadsheets. Disconnecting a source removes drill-down access. Expand numbered excerpts to check supporting text. Eligible grouped results offer **Chart** and **Table** views. Reports in XLSX, DOCX, PPTX or PDF contain the displayed results, subject to export limits.
 
+## Finding rows that disagree with a rule
+
+Connect a CSV, TSV, Excel or OpenDocument table and ask “Check this table for rows that don't add up” or “What rule connects these columns?”. In Hebrew, ask “בדוק אם יש בטבלה שורות שלא מסתדרות” or “איזה כלל מחבר בין העמודות?”. No language model takes part. The answer states:
+
+- the exact rule with your column names, such as `Total = Net + VAT`
+- how many rows follow it
+- the rows that disagree, with their row numbers in the file, their values and the difference
+- a column that may be missing from the rule, when it holds exactly the difference in most of these rows
+- what is proven about other rules
+- which rows and columns were compared, and what was left out
+
+For example, the United States Treasury publishes its total debt every day together with two parts. In 5,500 of the 5,501 rows that have all three amounts, `tot_pub_debt_out_amt = debt_held_public_amt + intragov_hold_amt`. The row for 1 February 2011 has a total of 14,109,842,878,903.50 and its parts add up to 14,109,842,878,903.53. The file does not show why a row disagrees, so SOULDEX reports the difference and does not call it an error.
+
+Continue with “Show me those rows”, “Check Total only”, “More rules”, “Which columns are equal?” or “Check again”. When a workbook has several sheets or a folder has several tables, name the one you mean, as in “Check the sheet May for rows that don't add up”.
+
+### What is compared
+
+SOULDEX compares number, date and time columns. It looks for sums and differences, fixed rates such as `VAT = 0.17 × Net`, products such as `Amount = Quantity × Price`, a fixed number of days between two dates, and a column that holds the days or time between two others. A rule counts when about 7 of 8 rows or more follow it and the rows support each of its parts. A sum that unrelated numbers could fit by accident, as in a table of four rows with answers from 1 to 5, is left out. The most useful rules come first, up to three in the first answer. Pairs of equal columns are counted, and listed when you ask for them.
+
+Columns with one value in every row, running numbers, record numbers, codes and text are left out. Expand **What was checked** under the answer to see each of them with the reason.
+
+Values are compared exactly. A number that was saved with binary rounding, such as `30.873170000000002`, is read as `30.87317`, as Excel shows it. **What was checked** gives the number of such cells.
+
+### What the proof means
+
+“No other rule of this kind fits these columns as well” is proven for the rows that were checked. It covers every other choice of fixed weights and constant for the same columns, and the answer gives the largest number of rows that any of them can fit. Some long totals are compared only with other sums of neighbouring columns, and the answer says so. When neither can be shown, it says “I could not prove that this is the only rule that fits.” A proof says nothing about other columns or about what the rule was meant to be.
+
+### Limits
+
+- The first 250,000 rows and the first 64 number columns are checked. The answer says so when a table is larger.
+- In a long or wide table, the search uses a sample of at least 2,000 rows. Each rule it finds is then checked on every row.
+- Rules that hold only after rounding are not recognised yet. When a rate is rounded in a few rows, those rows are listed and the answer says that rounding can explain them. Running balances from row to row, sums down a column and numbers with a decimal comma in CSV files are not checked either.
+- A list has at most 200 rows. The counts always cover every checked row.
+- Hidden rows and columns of a worksheet are not read. Formulas count with their saved results.
+
+Two programs calculate every answer. A search in the application finds the rule, and the sandboxed reader opens the file again and evaluates the rule with its own decimal arithmetic. The answer appears only if both report the same number of rows and the same rows that disagree. The chat view calculates each listed row once more before showing it, also when a saved chat is reopened. The Engine documents the [proofs, measurements and limits](https://github.com/yochaiak/soul-engine/blob/v0.4.0/docs/EXCEPTIONS.md) of the module that certifies a rule.
+
 ## Open-ended investigations
 
 Ask for the outcome in chat. For example, “Investigate the change in revenue between January and February. Check which regions account for the difference and whether order volume or average order value changed.” SOULDEX continues while the work produces new evidence. There is no fixed operation count. Repeated work, insufficient evidence and resource limits can stop an investigation. For individually traceable calculations, give a numbered list and specify “separate queries”.

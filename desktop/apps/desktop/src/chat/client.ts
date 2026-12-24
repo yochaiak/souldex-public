@@ -70,6 +70,9 @@ export function useAssistant(locale:Locale):Controller {
   const [chats,setChats]=useState<Conversation[]>([])
   const [id,setId]=useState<string>()
   const [restored,setRestored]=useState<string>()
+  // The empty screen already has the id of the conversation it will start.
+  const [next,setNext]=useState(uid)
+  const [launch]=useState(next)
   const [models,setModels]=useState<string[]>([])
   const [modelInventory,setInventory]=useState<ModelInventory>('checking')
   const [model,pick]=useState(()=>localStorage.getItem('local_model')||'')
@@ -102,6 +105,8 @@ export function useAssistant(locale:Locale):Controller {
     if(message==='undo_unavailable')return t('I couldn’t restore a previous version in this conversation. Nothing changed.','לא ניתן לשחזר גרסה קודמת בשיחה הזו. לא נעשה שינוי.')
     if(message==='writing_table')return t('Use one rectangular table of up to 100 rows and 12 columns, with no multiline cells.','אפשר להשתמש בטבלה מלבנית של עד 100 שורות ו־12 עמודות, ללא מעברי שורה בתוך תא.')
     if(message==='writing_too_long')return t('This draft is too long to revise in one pass. The original is safe.','הטיוטה ארוכה מדי לעדכון אחד. המקור נשמר.')
+    if(message==='writing_model_limit')return t('The local model could not finish this text and repeated itself. Nothing was changed. Ask for a shorter text, or for one part at a time.','המודל המקומי לא הצליח לסיים את הטקסט וחזר על עצמו. לא נעשה שינוי. אפשר לבקש טקסט קצר יותר, או חלק אחד בכל פעם.')
+    if(message==='writing_same')return t('The local model returned the same text, so nothing was changed. Say more exactly what should be different.','המודל המקומי החזיר את אותו טקסט, ולכן לא נעשה שינוי. כדאי לכתוב בצורה מדויקת יותר מה צריך להשתנות.')
     if(message==='writing_office_original')return t('Reattach the original Excel workbook to apply all requested cells together.','יש לצרף מחדש את חוברת ה־Excel המקורית כדי לעדכן את כל התאים יחד.')
     if(message==='writing_office_batch')return t('This workbook does not support the exact multi-cell edit while preserving its layout and formulas.','חוברת זו אינה תומכת בעדכון המדויק של כמה תאים תוך שמירה על העיצוב והנוסחאות.')
     if(message==='writing_office_text_original')return t('Reattach the original Word or PowerPoint file to apply all text changes together.','יש לצרף מחדש את קובץ ה־Word או ה־PowerPoint המקורי כדי להחיל את כל שינויי הטקסט יחד.')
@@ -144,6 +149,7 @@ export function useAssistant(locale:Locale):Controller {
     void save(c).catch(e=>fail(e))
   }
   function show(c?:Conversation) {
+    if(!c&&viewing.current)setNext(uid())
     viewing.current=c?.id
     setId(c?.id); setPreview(false); setError('')
     pick(availableModel(models,c?.model))
@@ -321,7 +327,7 @@ export function useAssistant(locale:Locale):Controller {
         // Completed messages can refer to the selected version on continuation.
         // Keep the second source tree only in interrupted checkpoints.
         const done=withAnswer({...answer,plannedFrom:undefined,draftFiles:undefined,
-          buildProgress:answer.buildProgress?{...answer.buildProgress,base:undefined}:undefined,issues,activity,content:result.content,factualAudit:result.factualAudit,identityAudit:result.identityAudit,data:result.data,pendingQuoteReport:undefined,quoteReport:result.quoteReport,datasetQuote:result.datasetQuote,datasetCitationUnavailable:result.datasetCitationUnavailable,reportAbandoned:result.reportAbandoned,libraryAnswer:result.libraryAnswer,taskStatusOf:result.taskStatusOf,state:'done',version:result.restored??result.version?.id,writing:result.writing,illustration:result.illustration,imageEdit:result.imageEdit,photo:result.photo,sources:result.sources,web:result.web,
+          buildProgress:answer.buildProgress?{...answer.buildProgress,base:undefined}:undefined,issues,activity,content:result.content,factualAudit:result.factualAudit,identityAudit:result.identityAudit,data:result.data,pendingQuoteReport:undefined,quoteReport:result.quoteReport,datasetQuote:result.datasetQuote,datasetCitationUnavailable:result.datasetCitationUnavailable,reportAbandoned:result.reportAbandoned,libraryAnswer:result.libraryAnswer,taskStatusOf:result.taskStatusOf,state:'done',version:result.restored??result.version?.id,writing:result.writing,inputWriting:result.restoredWriting,illustration:result.illustration,imageEdit:result.imageEdit,photo:result.photo,sources:result.sources,web:result.web,
           inputTokens:result.inputTokens,outputTokens:result.outputTokens,elapsedMs:Math.round(performance.now()-began)})
         if(result.illustration||result.photo||result.imageEdit)done.writingId=undefined
         if(result.writing){
@@ -329,6 +335,7 @@ export function useAssistant(locale:Locale):Controller {
           if(!source.title&&simpleExport(content))done.title=titleFor(result.writing.title)
         }
         if(undo)abort.signal.throwIfAborted()
+        if(result.restoredWriting)done.writingId=result.restoredWriting
         if(result.restored){
           done.selected=result.restored
           done.project=c.versions.find(v=>v.id===result.restored)?.project
@@ -345,7 +352,7 @@ export function useAssistant(locale:Locale):Controller {
         await save(done)
         committed=true
         publish(done)
-        if(viewing.current===c.id&&(result.version||result.writing||result.restored))setPreview(true)
+        if(viewing.current===c.id&&(result.version||result.writing||result.restored||result.restoredWriting))setPreview(true)
       }catch(e){
         const stopped=abort.signal.aborted
         if(!stopped){
@@ -416,7 +423,7 @@ export function useAssistant(locale:Locale):Controller {
   }
 
   return {
-    chats,active,restored,models,model,busy,runningId,phase,dataProgress,error:modelNotice?modelIssueText(modelNotice.kind,locale):error,
+    chats,active,composer:!active?next:active.id===restored?launch:active.id,models,model,busy,runningId,phase,dataProgress,error:modelNotice?modelIssueText(modelNotice.kind,locale):error,
     modelInventory,modelNotice,preview,localOnly,
     configureModel:async(name,automatic,signal)=>{
       signal?.throwIfAborted()
@@ -613,7 +620,7 @@ export function useAssistant(locale:Locale):Controller {
     },
     send:(s,a,m,local)=>{
       const previous=!active&&!a.length&&(!m||m==='auto')?previousProject(chats,s):undefined
-      return submit(active??previous??empty(model),s,a,m,local)
+      return submit(active??previous??{...empty(model),id:next},s,a,m,local)
     },
     stop:()=>job.current?.abort(),
     regenerate:()=>{

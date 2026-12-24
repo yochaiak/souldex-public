@@ -49,6 +49,9 @@ export function analysisTrace(c:Conversation,locale:Locale){
     'השתמשתי בפרטי הקבצים בלי לקרוא את התוכן שלהם.'))
   else if(info.composition)facts.push(t('I divided the earlier verified sum by the verified non-null count on the same table and checked access and source versions again.',
     'חילקתי את הסכום שאומת קודם במספר הערכים הקיימים שאומת באותה הטבלה ובדקתי שוב את ההרשאות ואת גרסאות המקורות.'))
+  else if(info.rules)facts.push(info.rules.rules?.length?t('I searched the table for exact rules and then calculated each rule again on every row with separate code.',
+    'חיפשתי בטבלה כללים מדויקים וחישבתי כל כלל מחדש בכל השורות באמצעות קוד נפרד.'):
+    t('I searched the table for exact rules with whole-number arithmetic.','חיפשתי בטבלה כללים מדויקים בחישוב במספרים שלמים.'))
   else if(d.cached)facts.push(t('The previous result was served from the local cache.','התוצאה הקודמת נשלפה מהמטמון המקומי.'))
   else if(d.sql)facts.push(t('The calculation ran through the local query engine.','החישוב בוצע במנוע השאילתות המקומי.'))
   if(d.cached&&d.manifestRead===false)facts.push(t(
