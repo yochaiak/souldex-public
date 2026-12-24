@@ -2,6 +2,8 @@
 
 [עברית](README.he.md)
 
+**Note of 24 December 2026.** This guide is for Enterprise 0.23.0. The current release is [0.27.0](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.27.0), with its own [verification record](../enterprise-release/0.27.0/README.md).
+
 Start with the integrity pilot to check source delivery, access and audit recovery without a model or managed worker. Then, if you have an independently approved worker, run a synthetic budget calculation and verify report recovery. The published source was independently evaluated on Apple silicon with macOS 26.2 and disposable loopback identities. Managed workers in this edition require macOS on Apple silicon. Production identity, multi-host operation and cross-version migration have separate qualification requirements.
 
 ## Verify and build the published source

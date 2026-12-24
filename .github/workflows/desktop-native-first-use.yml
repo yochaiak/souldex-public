@@ -1,4 +1,4 @@
-name: Desktop native first-use and file-grant qualification
+name: Desktop 0.73.0 native first-use and file-grant qualification
 on:
   push:
     branches: [codex/souldex-native-first-use-qualification]

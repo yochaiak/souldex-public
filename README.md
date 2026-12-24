@@ -10,7 +10,7 @@ SOULDEX Desktop is a free, local-first AI workspace for software development, co
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The public **0.74.0** release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The public **0.74.0** release verifies the Apple silicon source setup. It has no Windows installer, and a Windows setup has not been verified yet. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for that work. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.74.0/SOULDEX-Desktop-0.74.0-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 

@@ -1,5 +1,7 @@
 # Workbench 0.73.1 development demonstration
 
+**Note of 24 December 2026.** The current release is [Desktop 0.74.0](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.74.0). This recording was made with 0.73.1 and has not been repeated with 0.74.0.
+
 The SOULDEX site shows a synthetic TypeScript repair captured from the 0.73.1 Workbench components running against the actual isolated guest. The test adapter supplies the folder picker and WebView transport. The check does not start the normal installed macOS window or use a language model. [Published source tag](https://github.com/yochaiak/souldex-public/tree/desktop-v0.73.1/desktop) · [Separate guided installation verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.73.1).
 
 ## What ran
