@@ -1,6 +1,6 @@
 # Enterprise 0.26.0 managed queue and recovery verification
 
-The exact release source commit is `cc43568f00cbeda90e02a6abcea2e2cd91806c4b`. The independently staged packages and hosted receiver assets matched byte for byte. The [input record](release-inputs.json) identifies all three release assets. The Apple silicon gateway was built offline from that package and used the [separately reviewed standalone worker](worker-approval.json).
+The exact release source commit is `3aa6bd678a89a6aa04a68e69b9475ee886c71edd`. The independently staged packages and hosted receiver assets matched byte for byte. The [input record](release-inputs.json) identifies all three release assets. The Apple silicon gateway was built offline from that package and used the [separately reviewed standalone worker](worker-approval.json).
 
 ## Managed queue
 
