@@ -12,4 +12,4 @@ A successful guarded start advances the persisted identity observation generatio
 
 The upgrade evidence is scoped to the model-free native integrity gateway with static identity on Apple silicon. Linux verification covers the native gateway and same-edition guarded restore. The connector pilot uses two synthetic local HTTPS providers.
 
-[Native Linux run](https://github.com/yochaiak/souldex-public/actions/runs/51075667413) · [Linux receipt](linux-x86_64.json) · [Mac receipt](macos-arm64.json) · [Connector receipt](connectors-macos.json) · [Upgrade receipt](upgrade-024-to-025.json) · [Reproduce the upgrade](UPGRADE-REPLAY.md)
+[Native Linux run, repeated on 24 December 2026](https://github.com/yochaiak/souldex-public/actions/runs/51619564378) · [Linux receipt](linux-x86_64.json) · [Mac receipt](macos-arm64.json) · [Connector receipt](connectors-macos.json) · [Upgrade receipt](upgrade-024-to-025.json) · [Reproduce the upgrade](UPGRADE-REPLAY.md)

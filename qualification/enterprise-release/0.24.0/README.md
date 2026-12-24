@@ -9,4 +9,4 @@ The released source commit is `bdc68c809f907c787bf769d59bb2832f8e49b4d6`. The pu
 
 Both core runs used fictional data and tested 24 JSON Lines refusals including nine authorization controls. Current-policy restore succeeded, an old policy snapshot was refused and the revoked actor received HTTP 403. The verified Linux scope covers the native integrity gateway. Managed finance and PDF require the separately approved Apple silicon macOS worker path. Production identity, cross-version migration, high availability and multi-host capacity have separate gates.
 
-[Native Linux run](https://github.com/yochaiak/souldex-public/actions/runs/51072322909) · [Linux receipt](linux-x86_64.json) · [Apple silicon receipt](macos-arm64.json) · [Release](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.24.0)
+[Native Linux run, repeated on 24 December 2026](https://github.com/yochaiak/souldex-public/actions/runs/51619533432) · [Linux receipt](linux-x86_64.json) · [Apple silicon receipt](macos-arm64.json) · [Release](https://github.com/yochaiak/souldex-public/releases/tag/enterprise-v0.24.0)
