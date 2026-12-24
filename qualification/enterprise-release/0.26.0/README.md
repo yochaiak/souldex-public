@@ -31,6 +31,6 @@ Managed receipts retain their physical source binding. The recovery control pres
 
 Fresh locked offline builds checked all 229 registry crates on Apple silicon macOS 26.2 and Ubuntu 24.04 x86-64. Both native gateways served all 171 corresponding source files and passed integrity, 24 JSON Lines refusal controls and guarded current-policy restore. Configured Linux managed modes refused startup before opening a listener. The managed evidence above belongs to Apple silicon only.
 
-[Apple silicon receipt](macos-arm64.json) · [Linux receipt](linux-x86_64.json) · [Linux receiver run](https://github.com/yochaiak/souldex-public/actions/runs/51078085418)
+[Apple silicon receipt](macos-arm64.json) · [Linux receipt](linux-x86_64.json) · [Linux receiver run, repeated on 24 December 2026](https://github.com/yochaiak/souldex-public/actions/runs/51619568504)
 
 [Managed recovery receipt](managed-queue-recovery.json) records two clean passes with matching logical results. Both reopened eight reports after native restart and kept three pending cancellations. Four pending jobs were interrupted before explicit resume. On separate current-policy restore and rollback copies, the per-tenant cap of two persisted. Each copy required one fresh authorized comparison and retained exactly-once replay. The worker peak sampled across the recovery repeats was 84,869,120 bytes. One repeat ran under host memory-pressure warnings and satisfied the same controls.
