@@ -79,6 +79,9 @@ nav a:hover,.nav-tools a:hover,nav a[aria-current=page]{color:var(--ink)}
 .terminal-inner{padding:clamp(18px,3.2vw,32px);display:grid;gap:16px}
 .terminal-inner h2{font-size:clamp(1.6rem,3.55vw,2.65rem);letter-spacing:-.04em}
 .diff{border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:left}
+.diff.letter{text-align:start}
+.diff.letter .diff-label,.diff.letter code{font-family:var(--sans)}
+.diff.letter pre{font-size:.95rem;line-height:1.6}
 .diff-label{padding:6px 11px;background:var(--raised);font:500 .69rem/1.5 var(--mono);overflow-wrap:anywhere;color:var(--muted)}
 .diff pre{font-size:clamp(.67rem,1.05vw,.82rem);line-height:1.7}
 .diff pre span{display:block;padding:3px 11px}
