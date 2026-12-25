@@ -1,8 +1,10 @@
+import {commonForms} from './hebrewForms.ts'
+
 // What the words of one request support. A small local model often plans a
 // program for a weekly plan, a table or a change to a letter. These rules never
 // start anything. They only say whether the words allow it.
 
-const normalized=(text:string)=>text.normalize().replace(/[\u0591-\u05c7]/gu,'').replace(/[’׳]/gu,"'").replace(/[״“”]/gu,'"').replace(/[^\S\n]+/gu,' ').trim().toLowerCase()
+const normalized=(text:string)=>commonForms(text.normalize().replace(/[\u0591-\u05c7]/gu,'').replace(/[’׳]/gu,"'").replace(/[״“”]/gu,'"').replace(/[^\S\n]+/gu,' ').trim().toLowerCase())
 const opening=/^(?:(?:please|pls|now|ok(?:ay)?|hi|hello|hey|great|good|perfect|nice|thanks|thank you|and|also|then|but|so|well|בבקשה|עכשיו|כעת|אוקיי|אוקי|טוב|יופי|מעולה|מצוין|תודה(?! ל(?:הם|הן|ו|ה|כולם)(?![א-ת]))|היי|שלום|וגם|גם|ואז|אז|אבל)(?=[\s,.!:–-])[\s,.!:–-]*)+/iu
 const asking=/^(?:please |בבקשה,? |(?:can|could|would|will) (?:you|we) (?:please |also |maybe |just )*|i(?:'d| would) like (?:you )?to |i (?:want|need) (?:you )?to |let's |(?:please )?help me (?:to |with )?|i(?:'d| would) (?:appreciate|love) (?:it if you could |if you could )?|(?:האם )?(?:אפשר|תוכלי?|תוכלו|אתה יכול|את יכולה|נוכל)(?: בבקשה)? (?=ל[א-ת]{3})|אני (?:רוצה|צריך|צריכה|מבקש|מבקשת) (?:ש(?=ת[א-ת]{2})|(?=ל[א-ת]{3}))|(?:אשמח|הייתי (?:שמח|שמחה|רוצה)) (?:אם |ש)(?=ת[א-ת]{2})|בוא(?:י|ו)? (?=[נת][א-ת]{2})|(?:ל|ת)?(?:עזור|עזרי|עזר|עזרו|סייע|סייעי)(?: בבקשה)? (?:לי |לנו )?(?=[לב][א-ת]{3}))+/iu
 function clauses(text:string){
@@ -90,6 +92,8 @@ export function requestWords(text:string):{software:'named'|'possible'|'none',te
       continue
     }
     making=true
+    // "Write to the bus company. We want 15 % back." The wish belongs into the letter.
+    if(reading&&/^(?:i|we) (?:want|need)\b|^אני (?:רוצה|צריך|צריכה)(?![א-ת])/iu.test(request)&&!named.test(thing))continue
     if(programming.test(request))return {software:'named',text:false,question:false}
     if(running.test(request)||building.test(request)&&usable.test(request))software='possible'
     else if(/^["']/u.test(thing.trim()))reading=true // the words to write are given
@@ -141,7 +145,8 @@ const change=new RegExp('^(?:'+[
   'write (?:it|this|the (?:letter|document|text|report|memo|proposal|message|guide|note|summary|invitation|list|plan|draft))\\b',
   '(?:fix|correct) (?:any |all )?(?:typos?|grammar|spelling|mistakes?|errors?|punctuation)\\b',
   '(?:remove|delete|drop|take out|get rid of|leave out|replace|substitute|include|insert|append|mention|add|incorporate)\\b',
-  '(?:say|state|write|note|stress|emphasi[sz]e|point out|make clear) that\\b(?! (?:again|in|to|with|like)\\b)',
+  // "Please note that I cannot work on Tuesday" may be news for the reader.
+  '(?:say|state|write|note(?! that (?:i|my|we|our)\\b)|stress|emphasi[sz]e|point out|make clear) that\\b(?! (?:again|in|to|with|like)\\b)',
   '(?:tell|inform|remind|let|ask) (?:him|her|them)\\b(?: know)? (?:that|about|to|if|whether|for)\\b',
   'use (?:a|an|the|my|our|more|less|fewer|only|simpler|shorter|plain|formal|informal|british|american|bullet)\\b',
   '(?:only|just) (?:keep )?the [a-z]+(?: [a-z]+){0,2}[.! ]*(?:please)?[.! ]*$|boil (?:it|this|that) down\\b',
@@ -161,12 +166,15 @@ const change=new RegExp('^(?:'+[
   'set (?:it|this|(?:the|my|our) [\\p{L}-]+(?: [\\p{L}-]+){0,2}) (?:to|for|at|in)\\b',
   '(?:tell|inform|remind) (?:him|her|them|everyone)\\b|let (?:him|her|them|everyone) know\\b|ask (?:him|her|them) (?!out\\b)|ask for (?:an?|the|my|our)\\b',
   '(?:thank|invite|congratulate) (?:him|her|them|everyone)\\b|apologi[sz]e\\b|(?:offer|promise) (?:him|her|them|to|an?)\\b|wish (?:him|her|them)\\b',
+  // "They get 10% off if they pay in cash."
+  '(?:they|he|she|the [\\p{L}]+) (?:(?:should|will|can|may|must) )?(?:gets?|receives?|(?<=should |must )have) [^?]{0,24}(?:\\bdiscount|(?:%|percent) off)\\b|(?:an? )?(?:extra )?\\d+(?:[.,]\\d+)? ?(?:%|percent) (?:off|discount)\\b|(?:an? )?discount of \\S*\\d',
   // "Noa instead of Dana." "The name is Noa, not Dana."
   '(?:[\\p{L}\\p{N}.:/-]+ ){1,5}instead(?: of (?:[\\p{L}\\p{N}:/-]+[ ]?){1,4})?[.! ]*$|(?:the|my|his|her|our|its) [\\p{L} ]{2,30} (?:is|are) [^,.?!]{1,40}, not [^,.?!]{1,40}[.! ]*$|[\\p{L}\\p{N}:/-]+(?: [\\p{L}\\p{N}:/-]+)?, not [\\p{L}\\p{N}:/-]+(?: [\\p{L}\\p{N}:/-]+)?[.! ]*$',
 ].join('|')+')','iu')
 // In Hebrew "את" and "אותו" mark a definite object, so "כתוב את המכתב" is a
 // change and "כתוב מכתב" is a new letter.
 const object='(?:את(?= )|אותו|אותה|אותם|אותן|זה|שזה|שהוא|שהיא|שה[א-ת]+|מחדש|שוב)'
+const hebrewDiscount='(?:(?:ת|ל|נ|ני)?(?:תן|תני|תנו|יתן|תת|עשה|עשי|עשו|עשות|עניק|עניקי|העניק|ציע|ציעי|הציע)|מגיעה?|הם (?:מקבלים|יקבלו)|ש?(?:יקבלו|יקבל|תקבל)) (?:(?:גם|עוד|בבקשה|עכשיו) )*(?:(?:לו|לה|להם|להן|ל(?!י(?![א-ת])|נו(?![א-ת])|ך(?![א-ת]))[א-ת]{2,}(?: [א-ת]+)?) [^?]{0,40}?)?(?:(?:(?!(?:לי|לנו|לך) )\\S+ (?:אחוז(?:ים)? )?)?הנח(?:ה|ת))(?![א-ת])|(?:תוזילי?|להוזיל|הוזל|הוזילי|נוזיל)(?![א-ת])|(?:הנחה של \\S*\\d|\\d+(?:[.,]\\d+)? ?(?:%|אחוז(?:ים)?) הנחה)'
 const hebrewChange=new RegExp('^ו?(?:'+[
   '(?:(?:השאר|השאירי|השאירו|תשאיר|תשאירי|תשאירו|להשאיר|שמור|שמרי|תשמור|תשמרי|לשמור) (?:לי |בו |בה )?)?רק (?:את )?ה[א-ת]+',
   '(?:ת|ל)?(?:תמצת|תמצתי|תמצתו|קצר|קצרי|קצרו|צמצם|צמצמי|צמצמו|פשט|פשטי|פשטו|שכתב|שכתבי|שכתבו|רכך|רככי|חזק|חזקי|קיצור)(?![א-ת])',
@@ -174,11 +182,13 @@ const hebrewChange=new RegExp('^ו?(?:'+[
   '(?:ת|ל)?(?:נסח|נסחי|נסחו|כתוב|כתבי|כתבו|ערוך|ערכי|ערכו|תקן|תקני|תקנו|שפר|שפרי|שפרו|עדכן|עדכני|עדכנו|שנה|שני|שנו|תרגם|תרגמי|תרגמו|סדר|סדרי|הפוך|הפכי|הזז|הזיזי|עשה|עשי|עשו|חלק|חלקי|אחד|אחדי|הדגש|הדגישי|הבהר|הבהירי|עשות|שנות|הדגיש|הבהיר|הזיז)(?![א-ת]) (?:(?:קצת|לי|בבקשה|גם) )*'+object+'(?![א-ת])',
   '(?:ת|ל)?(?:כתוב|כתבי|גיד|גידי|אמור|אמרי) ש(?:אני|אנחנו|אנו|הוא|היא|הם|הן|יש|אין|לא|כל|זה|זו|אפשר|ה[א-ת]{3,})(?![א-ת])',
   '(?:ת|ל)?(?:גיד|גידי|אמור|אמרי|ודיע|ודיעי|בקש|בקשי) (?:לו|לה|להם|להן|ממנו|ממנה|מהם) [של][א-ת]{2}',
-  'תהפוך (?:את|אותו|אותה)','תזיז (?:את|אותו|אותה)','תדגיש(?![א-ת])','תבהיר(?![א-ת])','תשני(?![א-ת])',
+  'תהפוך (?:את|אותו|אותה)','תזיז (?:את|אותו|אותה)','תדגיש(?![א-ת])','תבהיר(?![א-ת])','תשנה(?![א-ת])(?! (?:את )?ה?נושא)',
   '(?:הסר|הסירי|הסירו|תסיר|תסירי|להסיר|מחק|מחקי|מחקו|תמחק|תמחקי|למחוק|הורד|הורידי|תוריד|תורידי|להוריד|השמט|תשמיט|החלף|החליפי|תחליף|תחליפי|להחליף)(?![א-ת])',
   '(?:הוסף|הוסיפי|הוסיפו|תוסיף|תוסיפי|תוסיפו|להוסיף|הכנס|הכניסי|תכניס|תכניסי|להכניס|ציין|צייני|ציינו|תציין|תצייני|לציין|(?:הזכר|הזכירי|תזכיר|תזכירי|להזכיר)(?! לי)|שלב|תשלב|לשלב|תכלול|לכלול)(?![א-ת])',
   '(?:תשתמש|תשתמשי|השתמש|השתמשי|להשתמש|תסיים|תסיימי|סיים|סיימי|לסיים|תתחיל|תתחילי|התחל|התחילי|להתחיל|תפתח|תפתחי|חתום|חתמי|תחתום|תחתמי|לחתום)(?![א-ת]) (?:[א-ת]+ )?(?:ב[א-ת\'"-]+|את)',
   '(?:תן|תני|תנו|ת[יו]תן|לתת) (?:לו|לה|למסמך|למכתב|לטקסט|לזה|להצעה)(?![א-ת])',
+  // "Give them a discount" has no "את" in Hebrew.
+  hebrewDiscount,
   '(?:הסבר|הסבירי|תסביר|תסבירי|להסביר|תאר|תארי|תתאר) .{0,60}(?:ביתר פירוט|בפירוט רב יותר|יותר לעומק|טוב יותר|פשוט יותר|אחרת)',
   '(?:(?:קצת|מעט|הרבה|עוד|טיפה) )*(?:יותר|פחות) [א-ת]+[.! ]*(?:בבקשה)?[.! ]*$',
   '(?:(?:קצת|מעט|הרבה|עוד|טיפה) )?[א-ת]+ יותר(?: ו[א-ת]+ יותר)?[.! ]*(?:בבקשה)?[.! ]*$',
@@ -266,7 +276,10 @@ const praise=new RegExp('^(?:'+[
 ].join('|')+')(?:,? (?:thanks|thank you|תודה)(?: (?:so much|a lot|רבה))?)?[.! ]*$','u')
 const again=/^(?:try (?:it )?again|once more|again|another try|נס(?:ה|י) שוב|עוד פעם|שוב)[\s,.:–-]+(?:but |this time |אבל |הפעם )*/iu
 
+// "Keep the letter as it is and just note my number."
+const untouched=new RegExp('\\b(?:leave|keep) (?:the|this|my|our) (?:(?:whole|entire|rest of the) )?'+made+' (?:alone|unchanged|the same|as (?:it )?is|like (?:this|that)|how it is)\\b|(?<![א-ת])(?:להשאיר|תשאיר[יו]?|השאר|השאיר[יו]) את ה'+hebrewMade+' (?:ככה|כך|כמו ש|כפי ש|בלי שינוי|ללא שינוי)|(?<![א-ת])(?:בלי לגעת|אל תיגע[יו]?|לא לגעת) ב'+hebrewMade,'iu')
 export function documentChange(text:string){
+  if(untouched.test(normalized(text)))return false
   if(/^(?:delete|remove|מחק|תמחק) (?:it|this|that|אותו|אותה|את זה)[.! ]*$/iu.test(normalized(text)))return false
   // A pasted text may contain such a sentence too. The request itself comes
   // before or after it.
@@ -278,11 +291,33 @@ export function documentChange(text:string){
     // "Too long?" asks for an opinion. "Can you make it shorter?" does not.
     if(question.test(request)||supplied.test(request)||program.test(request)||praise.test(request)||asked===clause&&/\?$/u.test(clause))return false
     if(fresh&&!into.test(request))return false
-    if(change.test(request)||hebrewChange.test(request)||otherForm.test(request)&&!named.test(request))return true
+    if(change.test(request)||hebrewChange.test(request)||asksForReaders(clause)||otherForm.test(request)&&!named.test(request))return true
     const thing=wanted(request)
     fresh||=!!thing&&!existing.test(thing)&&!piece.test(thing)&&(asksForText(thing)||named.test(thing))
     return false
   })
+}
+
+// "Explain it for children." next to a document asks for that document in other words.
+// "Explain it to me", also "like I'm five", asks for an answer in the chat.
+const readers='(?:kids?|child|children|toddlers?|teens?|teenagers?|youngsters?|pupils?|students?|(?:\\w+[- ])?graders?|(?:\\w+[- ]){1,3}olds?|(?:\\w+ )?grade|class|beginners?|seniors?|elderly|pensioners?|grown-?ups?|adults?|parents?|grandparents?|patients?|tenants?|residents?|neighbou?rs?|tourists?|visitors?|guests?|customers?|clients?|employees?|newcomers?|immigrants?|(?:non-?|non )experts?|lay ?(?:people|persons?)|people|anyone|anybody|everyone|everybody)'
+const hebrewReaders='(?:ילד(?:ים|ה|ות|י)?|נוער|בני[- ]נוער|מתבגרים|נערים|תלמיד(?:ים|ות|י)?|סטודנטים|כית(?:ה|ת|ות)|גן|גיל(?:אי)?|בן|בת|בני|מתחילים|מבוגרים|קשישים|זקנים|פנסיונרים|אזרחים ותיקים|הורים|מטופלים|דיירים|שכנים|תיירים|מבקרים|אורחים|לקוחות|עובדים|עולים|אנשים|כולם|כל אחד|מי שלא)'
+const toReaders='(?:(?:כך |ככה |באופן |בצורה )?ש(?:גם )?|(?:עבור|בשביל|בשפה של|ברמה של|לרמה של) |ל)ה?'+hebrewReaders+'(?![א-ת])'
+const groupOf='(?:,? (?:(?:ב(?:כית(?:ה|ת)|גיל|גן)|בני|בן|בת|בין|עד|של) .{1,16}|ה?(?:קטנים|צעירים|גדולים)|שלי|שלנו))*'
+const forReaders=new RegExp('^(?:explain|describe|present|phrase|put|word|say|tell|teach|adapt|tailor|adjust|rewrite|reword|rephrase|write|make|simplify|turn)\\b (?:(?:all of )?(?:it|this|that)|the (?:(?:whole|entire) )?'+made+')\\b(?: [\\p{L}\'-]+){0,7}? (?:for|to|so|that|at)(?: [\\p{L}\\d\'-]+){0,4}? '+readers+'(?![\\p{L}])|'+
+  '^(?:for|now for|the same for) (?:(?:the|my|our|small|little|young|older|school|a) )*'+readers+'(?: (?:in|aged|of|from) .{1,20})?[.! ]*$|'+
+  '^ו?(?:ת|ל|ני)?(?:הסבר|הסבירי|הסבירו|הסביר|סביר|סבירי|סבירו|תאר|תארי|תתאר|הצג|הציגי|הציג|ציג|ציגי|התאם|התאימי|התאים|תאים|תאימי|נסח|נסחי|כתוב|כתבי|עשה|עשי|עשות|פשט|פשטי|ספר|ספרי)(?![א-ת]) (?:(?:את )?(?:זה|זאת|אותו|אותה)|את ה'+hebrewMade+'(?: הזה| הזאת| הזו)?)(?: [א-ת\'"-]+){0,5}? '+toReaders+'|'+
+  '^ו?(?:ת|ל|ני)?(?:הסבר|הסבירי|הסבירו|הסביר|סביר|סבירי|סבירו|התאם|התאימי|התאים|תאים|תאימי|פשט|פשטי)(?![א-ת]) (?:(?:בפשטות|פשוט|במילים פשוטות|גם) )?'+toReaders+groupOf+'[.! ]*$|'+
+  '^(?:ו?עכשיו )?(?:ל|בשביל |עבור )ה?'+hebrewReaders+groupOf+'[.! ]*$','iu')
+const forMe=/\b(?:to|for) (?:me|us|myself)\b|\b(?:like|as if|as though) i\b|\bi(?:'m| am)\b|^(?:i|we)\b(?!.*\byou\b)|(?<![א-ת])(?:לי|לנו|כאילו|כמו ל[א-ת]+)(?![א-ת])|^(?:אני|אנחנו|הייתי)(?![א-ת])(?!.* שת[א-ת]{2})/iu
+const asksForReaders=(clause:string)=>{
+  const request=clause.replace(asking,'').replace(opening,'').replace(/,? (?:please|בבקשה)[.! ]*$/iu,'')
+  return forReaders.test(request)&&!forMe.test(clause.replace(opening,''))&&!question.test(request)
+}
+/** The request wants the selected document for other readers, such as children. */
+export const otherReaders=(text:string):'children'|'others'|undefined=>{
+  const part=clauses(text).find(asksForReaders)
+  return part===undefined?undefined:/(?<!\p{L})(?:kids?|child|children|toddlers?|pupils?|graders?|grade|year[- ]olds?|(?:ש|ל)?(?:גם )?ה?(?:ילד(?:ים|ה|ות|י)?|תלמידים|כית(?:ה|ת)|גן))(?!\p{L})/iu.test(part)?'children':'others'
 }
 
 // "Give it a better title" changes only the title. "Add a title to every
@@ -329,6 +364,29 @@ export function onlyStyle(text:string){
   const words=normalized(text).replace(/\b(?:one|two|three|a single) (?=(?:page|paragraph|sentence)s?\b)/gu,'').match(/[\p{L}\p{N}'"]+/gu)??[]
   return words.length>0&&words.every(word=>styleWords.has(word)||hebrewStyleVerbs.has(word)||hebrewStyle.has(word)||
     [1,2].some(size=>/^[והבלכמש]+$/u.test(word.slice(0,size))&&hebrewStyle.has(word.slice(size))))
+}
+
+// "Raise the rent to 4,500", "Say that I will call", "Remove the discount": one
+// point changes and the rest stays. Any other request may replace the whole
+// text, as a translation or "Write it as if you were a pirate" does.
+const whole='(?:tone|style|language|topic|subject|theme|format|text|letter|document|whole|entire|wording|voice|mood|perspective|genre|content|story|formal|jargon)\\b'
+const hebrewWhole='(?:טון|סגנון|שפה|נושא|טקסט|מכתב|מסמך|ניסוח|פורמט|תוכן|כל|כול|סיפור|אווירה)(?![א-ת])'
+const point=new RegExp('^(?:'+[
+  '(?:raise|lower|increase|decrease|reduce|set|change|update|move|postpone|delay|reschedule|shift|adjust|push|bring) (?:the|my|our|his|her|their|your) (?!(?:[a-z]+ )?'+whole+').{1,80}?\\b(?:to|until|till|by) \\S',
+  '(?:say|state|mention|note|add|write|include|stress|emphasi[sz]e|(?:tell|remind|inform) \\p{L}+|let \\p{L}+ know) (?:also )?that (?!(?:in|again|more|less|with|like|as|to|for|part|way|one|differently|better)\\b)\\S+ \\S',
+  '(?:remove|delete|drop|omit|erase|take out) (?:the|my|our|his|her|their) (?!(?:[a-z]+ )?'+whole+')',
+  'ו?(?:ת?שנה|שני|תשני|העלה|העלי|תעל[הי]|הורד|הורידי|תוריד|תורידי|ת?קבע|קבעי|תקבעי|ת?דחה|דחי|תדחי|הזז|תזיז|תזיזי|הקדם|תקדים|תקדימי|העבר|תעביר|תעבירי|ת?עדכן|עדכני|תעדכני|הגדל|תגדיל|הקטן|תקטין) את (?!ה?'+hebrewWhole+').{1,80}? ל-?[\\p{L}\\d]',
+  // A discount changes the price and not the rest of an offer.
+  '(?:give|offer|grant|allow) \\S+(?: \\S+){0,3} (?:an? )?(?:(?:extra )?discount|\\S+ (?:%|percent) (?:off|discount)|\\d\\S*% (?:off|discount))\\b',
+  hebrewDiscount,
+  'ו?(?:תגיד[יו]?|אמור|אמרי|תאמר|תאמרי|ציין|צייני|תציין|תצייני|הזכר|תזכיר|תזכירי|הדגש|תדגיש|תדגישי)(?: (?:לו|לה|להם|להן|גם))* ש(?!וב(?![א-ת]))[א-ת]',
+  'ו?(?:ת?כתוב|כתבי|תכתבי|הוסף|הוסיפי|תוסיף|תוסיפי)(?: (?:לו|לה|להם|להן|גם))* ש(?:אני|אנחנו|אנו|הוא|היא|הם|הן|זה|זו|זאת|לא|אין|יש|כבר|ה[א-ת]{2,})(?![א-ת])',
+  'ו?(?:ת?מחק|מחקי|תמחקי|הסר|הסירי|תסיר|תסירי|השמט|תשמיט) את (?!ה?'+hebrewWhole+')[א-ת]',
+].join('|')+')','iu')
+/** A change of one point, after which most of the text has to be the same. */
+export const changesPoint=(text:string)=>{
+  const parts=clauses(text).map(part=>part.replace(asking,'')).filter(part=>!thanks.test(part))
+  return !!parts.length&&parts.every(part=>point.test(part))
 }
 
 /** The request adds something and changes nothing else. */

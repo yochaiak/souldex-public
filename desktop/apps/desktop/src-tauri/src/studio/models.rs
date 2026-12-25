@@ -31,9 +31,8 @@ fn validate(q: &Value) -> Result<&str> {
         "image_import" | "image_status" => keys.len() == 3,
         "image_probe" | "image_generate" | "image_cancel" => imagegen::valid(q),
         "mic_transcribe" | "speech_cancel" => microphone::valid(q),
-        "download_speech" | "download_chat" | "download_status" | "cancel_download" => {
-            download::valid(q)
-        }
+        "download_speech" | "download_chat" | "discard_chat" | "download_status"
+        | "cancel_download" => download::valid(q),
         "verify" => {
             keys.len() == 4
                 && !name.is_empty()
@@ -118,6 +117,7 @@ async fn execute(
         .unwrap_or_else(|_| Some(json!({"invalid":true})));
     let mut child = Command::new(PY)
         .args(["-IBSu", "-c", MANAGER])
+        .args(super::runtime_assets::ollama())
         .env_clear()
         .env("LANG", "en_US.UTF-8")
         .current_dir("/")
@@ -145,7 +145,11 @@ pub(super) async fn handle(window: WebviewWindow, q: Value) -> Reply {
     let action = validate(&q)?;
     if matches!(
         action,
-        "download_speech" | "download_chat" | "download_status" | "cancel_download"
+        "download_speech"
+            | "download_chat"
+            | "discard_chat"
+            | "download_status"
+            | "cancel_download"
     ) {
         return download::handle(window, q).await;
     }
@@ -206,7 +210,8 @@ pub(super) async fn handle(window: WebviewWindow, q: Value) -> Reply {
     } else {
         selected
     };
-    timeout(
+    let inventory = action == "inventory";
+    let mut reply = timeout(
         Duration::from_secs(600),
         execute(
             q,
@@ -216,7 +221,11 @@ pub(super) async fn handle(window: WebviewWindow, q: Value) -> Reply {
         ),
     )
     .await
-    .map_err(|_| UNAVAILABLE)?
+    .map_err(|_| UNAVAILABLE)??;
+    if inventory && reply.is_object() {
+        reply["downloads"] = json!(super::model_downloads());
+    }
+    Ok(reply)
 }
 
 #[cfg(test)]
@@ -254,6 +263,9 @@ mod tests {
         assert!(validate(&q).is_ok());
         q["name"] = json!("qwen3:4b-instruct");
         assert!(validate(&q).is_ok());
+        q["name"] = json!("gemma4:27b");
+        assert!(validate(&q).is_err());
+        q["name"] = json!("qwen3:4b-instruct");
         q["selected"] = json!("/tmp/borrowed");
         assert!(validate(&q).is_err());
         q.as_object_mut().unwrap().remove("selected");

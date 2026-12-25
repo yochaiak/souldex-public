@@ -1,6 +1,7 @@
 import type {Locale,Message} from './kinds'
 import {studio,uid} from './tools'
 import {hebrewQuantity} from './hebrewQuantity'
+import {commonForms} from './hebrewForms.ts'
 
 type Hooks={signal:AbortSignal,phase:(label:string)=>void}
 type Request={action:string,expression:string,variable?:string,bounds?:string[],numberFormat?:'digit'|'number'}
@@ -37,7 +38,7 @@ function request(last:Message):Request|undefined{
   if(last.role!=='user'||last.mode==='build'||last.attachments?.length||last.content.length>700)return
   const quantity=!last.inputVersion&&!last.inputWriting&&!last.datasets?.length&&hebrewQuantity(last.content)
   if(quantity)return {action:'evaluate',...quantity}
-  const input=last.content.trim().toLowerCase().replace(/[?؟]+$/gu,'').replace(/\s+/gu,' ')
+  const input=commonForms(last.content.trim().toLowerCase()).replace(/[?؟]+$/gu,'').replace(/\s+/gu,' ')
     .replace(/^(?:(?:can|could|would) you |please |בבקשה |אפשר |אתה יכול )+/iu,'')
     .replace(/^(?:what(?: is|'s)|how much is|find|calculate|compute|מה(?:ו|י)?|כמה(?: זה)?|חשב|תחשב)(?: לי)?\s+(?:(?:the|את)\s+)?/iu,'')
   const command=actions.find(([,pattern])=>pattern.test(input))

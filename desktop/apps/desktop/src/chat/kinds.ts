@@ -43,6 +43,7 @@ export type ExecutionMemory={
 }
 export type Message = ExecutionMemory & {
   factualAudit?:import('./factualReliability').FactualAudit
+  check?:string // Details of a finished text that the user did not give. Never copied or exported.
   reportAbandoned?:true
   identityAudit?:import('./identityLearning').IdentityAudit
   datasets?:import('./dataTypes').DatasetRef[]

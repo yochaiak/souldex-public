@@ -24,9 +24,21 @@ import time
 HOME = Path(pwd.getpwuid(os.getuid()).pw_dir)
 STORE = HOME / ".ollama/models"
 STATE = Path(os.environ.get("SOULDEX_PRIVATE_STATE", str(HOME / ".souldex")))
-OLLAMA = next((Path(p) for p in ("/opt/homebrew/bin/ollama", "/usr/local/bin/ollama")
-               if Path(p).is_file()), Path("/opt/homebrew/bin/ollama"))
+HOMEBREW = next((Path(p) for p in ("/opt/homebrew/bin/ollama", "/usr/local/bin/ollama")
+                 if Path(p).is_file()), Path("/opt/homebrew/bin/ollama"))
 BINARY = "7a5af6d99326bc535752cf9690f743f096f1320847e5ae653cabf5a77bf23bfb"
+# The setup kit puts this Ollama into the app, so nobody has to install the right version.
+# tools/setup-kit/tools/ollama_runtime.py has the same table.
+OWN_FILES = {
+    "ollama": BINARY,
+    "lib/ollama/llama-server": "31d4fbcbaf9d02d5e74426df9eb49b23b7109e0b37b70a2afdb99ce5b46675cf",
+    "LICENSE": "5934ed2ce0d15154bcdb9c85203210abac0da4314af34081e36df4599f90b226",
+}
+# Only the native code names the folder, as the one argument of this program. No page,
+# request or environment variable can. A build without the kit has no such folder and
+# uses Homebrew's program. A damaged copy is refused, and nothing else takes its place.
+OWN = Path(sys.argv[1]) if sys.argv[0] == "-c" and len(sys.argv) == 2 and os.path.lexists(sys.argv[1]) else None
+OLLAMA = OWN / "ollama" if OWN else HOMEBREW
 # Preserve the original manifest checks for previous installations. Other
 # local models are validated below and bound to a digest for this session.
 PINS = {
@@ -50,13 +62,29 @@ PROFILE = """(version 1)
 (allow file-read* (subpath (param "STORE")))
 (deny file-write* (subpath (param "STORE")))
 """
+# The installed app lies inside the account's home, which the lines above close.
+OWN_PROFILE = """(allow file-read* (subpath (param "OWN")))
+(deny file-write* (subpath (param "OWN")))
+"""
 
 
 def model_sandbox_command():
     # The native broker supplies the resolved private root. Keep the real
     # account-home restriction even for an isolated launcher home.
+    own = ["-D", f"OWN={OWN}", "-p", PROFILE + OWN_PROFILE] if OWN else ["-p", PROFILE]
     return ["/usr/bin/sandbox-exec", "-D", f"HOME={HOME}", "-D", f"STORE={STORE}",
-            "-D", f"STATE={STATE}", "-p", PROFILE]
+            "-D", f"STATE={STATE}", *own]
+
+
+def program_folder():
+    """Where Ollama keeps its own key and files.
+
+    The sandbox closes the account's home. The setup kit gives the app a temporary
+    folder inside that home, and there Ollama ends right after its start.
+    """
+    usual = Path(tempfile.gettempdir()).resolve()
+    closed = any(usual.is_relative_to(Path(place).resolve()) for place in (HOME, STATE))
+    return "/private/tmp" if closed else str(usual)
 
 
 CONTEXT = 8192
@@ -206,12 +234,40 @@ class EmptyOutput(Failure):
                 self.cost[key] = n
 
 
+class BrokenOutput(Failure):
+    """The model wrote half a character, and the local server dropped the whole
+    answer because of it. A second try writes other words."""
+    def __init__(self):
+        super().__init__("broken_model_output")
+
+
 def require(ok, reason="Local model unavailable"):
     if not ok:
         raise Failure(reason)
 
 
 GIB = 1 << 30
+# People can download two packs. The larger one writes the better Hebrew and
+# needs this much memory. Below it, only the user can choose that pack.
+SMALL_PACK, LARGE_PACK = "qwen3:4b-instruct", "gemma4:12b"
+LARGE_PACK_MEMORY = 24 * GIB
+# This pack contains a helper model that guesses the next words. In Hebrew most
+# guesses are wrong, and writing takes half as long again as without it.
+PACK_OPTIONS = {PINS[LARGE_PACK]: {"draft_num_predict": 0}}
+# The time limits below were set with the small pack. Every word of a larger
+# model takes longer, in proportion to the weights that have to be read for it.
+PACED_BYTES = 2_500_000_000
+
+
+def suggested_pack(memory, hebrew):
+    return LARGE_PACK if hebrew and memory >= LARGE_PACK_MEMORY else SMALL_PACK
+
+
+def unprompted(name, memory):
+    """Whether this model may be suggested or chosen without the user."""
+    return name != LARGE_PACK or memory >= LARGE_PACK_MEMORY
+
+
 PART = r"[a-z0-9][a-z0-9_.-]{0,63}"
 TAG = re.compile(rf"(?:{PART}/)?{PART}:{PART}", re.ASCII)
 MEDIA = "application/vnd.ollama.image."
@@ -266,12 +322,26 @@ class Model:
     files: tuple
 
 
+def file_identity(meta):
+    return (meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns, meta.st_ctime_ns)
+
+
 def local_file(path, size=None):
     # Never let manifest content choose a filesystem path. Reject symlinked
     # parents, devices, directories and partially downloaded weights.
     meta = path.lstat()
     require(stat.S_ISREG(meta.st_mode) and (size is None or meta.st_size == size))
-    return (meta.st_dev, meta.st_ino, meta.st_size, meta.st_mtime_ns, meta.st_ctime_ns)
+    return file_identity(meta)
+
+
+def runtime_files():
+    """The programs that may run a model, each with its fixed digest."""
+    if not OWN:
+        return {OLLAMA.resolve(strict=True): BINARY}
+    # An added file, a missing one or a link refuses the whole copy.
+    found = {str(p.relative_to(OWN)) for p in OWN.rglob("*") if p.is_symlink() or not p.is_dir()}
+    require(stat.S_ISDIR(OWN.lstat().st_mode) and found == set(OWN_FILES), "Local runtime changed")
+    return {OWN / name: digest for name, digest in OWN_FILES.items()}
 
 
 def blob(layer):
@@ -281,19 +351,41 @@ def blob(layer):
     return path, local_file(path, size)
 
 
+def manifest_path(name):
+    canonical = name if "/" in name else "library/" + name
+    return STORE / "manifests/registry.ollama.ai" / canonical.replace(":", "/")
+
+
+def list_entry(name):
+    """The original entry of a model in Ollama's list, and the digest of the file that holds it.
+
+    Since version 0.40, Ollama writes the entry with one more layer, which names the original entry.
+    Everything else has to be equal, so this never leads to other files.
+    """
+    raw = manifest_path(name).read_bytes()
+    listed = hashlib.sha256(raw).hexdigest()
+    doc = json.loads(raw)
+    require(doc["layers"])
+    if doc["layers"][-1]["mediaType"] == "application/vnd.docker.distribution.manifest.v2+json":
+        require(json.dumps(doc, separators=(",", ":")).encode() == raw)
+        path, info = blob(doc["layers"].pop())
+        require(info[2] <= 65536)
+        raw = path.read_bytes()
+        require("sha256-" + hashlib.sha256(raw).hexdigest() == path.name and json.loads(raw) == doc)
+    return raw, doc, listed
+
+
 def local_model(name):
     if type(name) is not str or not TAG.fullmatch(name) or "cloud" in name or name.startswith("library/"):
         return None
-    canonical = name if "/" in name else "library/" + name
-    path = STORE / "manifests/registry.ollama.ai" / canonical.replace(":", "/")
+    path = manifest_path(name)
     try:
         require(path.resolve(strict=True) == path and (STORE / "blobs").resolve(strict=True) == STORE / "blobs")
         identity = local_file(path)
         require(identity[2] <= 65536)
-        raw = path.read_bytes()
+        raw, doc, _ = list_entry(name)
         digest = hashlib.sha256(raw).hexdigest()
         require(name not in PINS or PINS[name] == digest)
-        doc = json.loads(raw)
         require(doc["schemaVersion"] == 2 and 1 <= len(doc["layers"]) <= 32)
         config, meta = blob(doc["config"])
         require(meta[2] <= 262144)
@@ -322,9 +414,41 @@ def local_model(name):
                 require(info[2] <= 262144)
                 require(hashlib.sha256(file.read_bytes()).hexdigest() == layer["digest"][7:])
         require(weights == 1)
-        return Model(name, digest, sum(item[2] for item in files), cfg["file_type"], tuple(files))
+        return Model(name, digest, len(raw) + sum(item[2] for item in files[1:]), cfg["file_type"], tuple(files))
     except (Failure, AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
         return None
+
+
+def same_package(old, new):
+    return replace(new, files=()) == replace(old, files=()) and len(new.files) == len(old.files)
+
+
+def same_content(old, new):
+    """Whether files with a new identity still hold what this session has accepted.
+
+    Fetching a package again gives its files new times or new inodes. Every
+    such file is read once and compared with the digest that the unchanged
+    manifest pins for it. A file that changes meanwhile is refused.
+    """
+    try:
+        require(same_package(old, new))
+        path = manifest_path(new.name)
+        raw, doc, listed = list_entry(new.name)
+        require(hashlib.sha256(raw).hexdigest() == new.digest)
+        parts = [(path, listed)] + [
+            (STORE / "blobs" / part["digest"].replace(":", "-"), part["digest"][7:])
+            for part in (doc["config"], *doc["layers"])]
+        require(len(parts) == len(new.files))
+        for (path, digest), before, now in zip(parts, old.files, new.files):
+            if before == now:
+                continue
+            with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+                require(file_identity(os.fstat(stream.fileno())) == now)
+                require(hashlib.file_digest(stream, "sha256").hexdigest() == digest)
+                require(file_identity(os.fstat(stream.fileno())) == now)
+        return local_model(new.name) == new
+    except (Failure, AttributeError, KeyError, OSError, TypeError, ValueError):
+        return False
 
 
 def installed(model):
@@ -375,6 +499,10 @@ def library_answer_schema(messages):
 def generation(q):
     """Validate the product protocol and decide output constraints independently of the backend."""
     fields = {"op", "id", "model", "purpose", "messages"}
+    # The same start value would write the same broken character again.
+    again = q.get("retry") is True and q.get("op") == "generate" and q.get("purpose") in ("chat", "writing")
+    if again:
+        q = {key: value for key, value in q.items() if key != "retry"}
     require(set(q) == fields or
             (set(q) == fields | {"chatBudget"} and q["purpose"] == "chat"
              and q["chatBudget"] in ("compact", "recover")) or
@@ -439,6 +567,8 @@ def generation(q):
         schema = "json"
     elif purpose not in ("chat", "writing"):
         schema = record(**{k: STRING for k in SCOPES.get(purpose, APP)})
+    if again and seed is not None:
+        seed += 1
     ceiling = PREDICT[purpose]
     # A load recommendation can select only a bounded chat profile. Long
     # prompts and structured work keep their normal output allowance.
@@ -468,23 +598,36 @@ class OllamaAdapter:
         self.pins = {}
         self.contexts = {}
         self.active = None
+        self.batch = 0
         self.binary = None
 
     def trust_runtime(self):
-        identity = local_file(OLLAMA.resolve(strict=True))
+        files = runtime_files()
+        identity = [local_file(path) for path in files]
         if self.binary != identity:
-            with OLLAMA.open("rb") as stream:
-                require(hashlib.file_digest(stream, "sha256").hexdigest() == BINARY,
-                        "Local runtime changed")
+            for path, digest in files.items():
+                with path.open("rb") as stream:
+                    require(hashlib.file_digest(stream, "sha256").hexdigest() == digest,
+                            "Local runtime changed")
             self.binary = identity
 
     def resolve(self, name):
         profile = local_model(name)
-        require(profile is not None and self.pins.setdefault(name, profile) == profile,
-                "Local model files missing or changed")
+        if profile is not None:
+            known = self.pins.setdefault(name, profile)
+            if known != profile and same_content(known, profile):
+                known = self.pins[name] = profile
+        require(profile is not None and known == profile, "Local model files missing or changed")
         return profile
 
-    def discover(self, *, for_probe=False):
+    def listed(self, name):
+        # Discovery stays cheap. A package that was fetched again is listed,
+        # and resolve() reads its new files before anything runs with them.
+        profile = local_model(name)
+        require(profile is not None and same_package(self.pins.setdefault(name, profile), profile))
+        return profile
+
+    def discover(self, *, for_probe=False, hebrew=False):
         # No daemon, weight loads, prompts, user preferences or external
         # provider credentials are needed to inventory the local library.
         root = STORE / "manifests/registry.ollama.ai"
@@ -502,7 +645,7 @@ class OllamaAdapter:
                         continue
                     for tag in folder.iterdir():
                         try:
-                            item = self.resolve(prefix + folder.name + ":" + tag.name)
+                            item = self.listed(prefix + folder.name + ":" + tag.name)
                         except Failure:
                             continue
                         if not device.memory or item.size <= device.memory * 4 // 5:
@@ -510,9 +653,15 @@ class OllamaAdapter:
         except (OSError, Failure, RuntimeError):
             return []
 
+        best = suggested_pack(device.memory, hebrew)
+
         def priority(model):
+            # The pack for this Mac and language leads at every pressure level.
+            # Otherwise a new chat could get another model than the last one,
+            # only because memory was tight for a moment.
+            lead = (not unprompted(model.name, device.memory), model.name != best)
             if device.pressure >= 2:
-                return (model.size, model.name)
+                return (*lead, model.size, model.name)
             # Inventory checks files without loading them. On constrained
             # hosts, suggest a compact pinned model for an explicit reply
             # test first. Keep normal chat discovery and selection stable.
@@ -520,9 +669,10 @@ class OllamaAdapter:
             large_probe = (for_probe and device.pressure == 1 and
                            0 < device.memory <= 24 * GIB and
                            model.name in PINS and model.size * 4 >= device.memory)
-            return (device.capacity(model.size) < CONTEXT, model.name not in PINS,
+            return (*lead, device.capacity(model.size) < CONTEXT, model.name not in PINS,
                     large_probe, abs(model.size - target), model.name)
-        return [dict(name=model.name, bytes=model.size, recommended=index == 0,
+        return [dict(name=model.name, bytes=model.size, automatic=unprompted(model.name, device.memory),
+                     recommended=index == 0 and unprompted(model.name, device.memory),
                      maxContext=min(device.capacity(model.size), self.contexts.get(model.name, 32768)),
                      provider="ollama-local")
                 for index, model in enumerate(sorted(found, key=priority)[:128])]
@@ -585,6 +735,10 @@ class OllamaAdapter:
         require(estimate + 128 < context, "context_limit")
         batch = 32 if device.pressure >= 2 or device.cores < 4 else (
             128 if device.cores >= 8 and maximum >= 16384 else 64)
+        if self.active == (profile.name, context):
+            # Another batch size makes the runner load all weights again. A
+            # large model raises the pressure itself, so every answer would.
+            batch = max(batch, self.batch)
         keep = "30s" if device.pressure >= 2 else "5m"
         if strict:
             batch = 8 if device.pressure >= 2 or device.cores < 6 else 16
@@ -604,7 +758,8 @@ class OllamaAdapter:
             # Do not retain a note-bearing prefix after the call.
             keep = 0
         options = dict(num_ctx=context, num_batch=batch,
-                       num_predict=min(ceiling, context - estimate), temperature=request.temperature)
+                       num_predict=min(ceiling, context - estimate), temperature=request.temperature,
+                       **PACK_OPTIONS.get(profile.digest, {}))
         if cpu_terms:
             # Avoid another cold Metal/draft allocation for this short task.
             # Admit only the measured context and a normal initial pressure.
@@ -625,7 +780,9 @@ class OllamaAdapter:
         return data
 
     def confirm(self, profile, tags, details):
-        require(any(m["name"] == profile.name and m["digest"] == profile.digest for m in tags))
+        raw, _, listed = list_entry(profile.name)
+        require(hashlib.sha256(raw).hexdigest() == profile.digest)
+        require(any(m["name"] == profile.name and m["digest"] == listed for m in tags))
         for src in (details, details["details"]):
             require(not src.get("remote_host") and not src.get("remote_model"))
         require(details["details"]["quantization_level"] == profile.quant)
@@ -646,6 +803,7 @@ class OllamaAdapter:
             require(room >= opts["num_predict"], "context_limit")
         opts.update(num_ctx=context, num_predict=min(room, opts["num_predict"]))
         self.active = None if data.get("keep_alive") == 0 else (name, context)
+        self.batch = opts.get("num_batch", 0)
 
 
 def body(q):
@@ -656,6 +814,19 @@ def body(q):
 def emit(ident, kind, **values):
     print(json.dumps(dict(id=ident, type=kind, **values), ensure_ascii=False,
                      separators=(",", ":")), flush=True)
+
+
+def silence_before_text(size, tokens):
+    # Loading the weights and reading the prompt happen without a sign of life.
+    # An M4 Pro reads 250 tokens per second with 8 GB of weights, a Mac with a
+    # quarter of its memory bandwidth about 60. Allow half of that.
+    return min(900, 180 + tokens * size // 240_000_000_000)
+
+
+# Loading a large model can push a Mac with other programs open to critical
+# pressure until macOS has made room. On a full 24 GB Mac that took up to 5.4
+# seconds. It is no reason to end a request. Critical pressure that stays is.
+CRITICAL_SECONDS = 15
 
 
 class Job:
@@ -669,6 +840,9 @@ class Job:
         self.cancelled = threading.Event()
         self.failure = None
         self.socket = None
+        # Set for each generation, see Runtime.generate().
+        self.pace = 1.0
+        self.silence = 180
 
     def check(self):
         require(not self.cancelled.is_set(), "Stopped")
@@ -676,10 +850,15 @@ class Job:
             raise Failure(self.failure)
 
     def check_pressure(self):
+        """Wait for a peak to pass. Critical pressure that stays refuses the request."""
         self.check()
-        pressure = Hardware.current().pressure
-        if pressure >= 4 or (self.cpu_terms and pressure not in (1, 2)):
-            self.interrupt(pressure_error(self.analysis))
+        end = time.monotonic() + (0 if self.cpu_terms else CRITICAL_SECONDS)
+        while (pressure := Hardware.current().pressure) >= 4 or (
+                self.cpu_terms and pressure not in (1, 2)):
+            if time.monotonic() >= end:
+                self.interrupt(pressure_error(self.analysis))
+                self.check()
+            self.cancelled.wait(.25)
             self.check()
 
     def stop(self):
@@ -776,18 +955,24 @@ def close_terms_group(proc):
 
 
 class DataProgress:
-    """Stop local inference at critical pressure; also bound data progress."""
+    """Stop local inference when critical pressure stays; also bound data progress."""
     interval = 0.25
 
     def __init__(self, job):
         self.job = job
         self.start = time.monotonic()
         self.last = None
+        self.pieces = 0
+        self.critical = None
         self.finished = threading.Event()
         self.thread = threading.Thread(target=self.monitor, daemon=True)
 
     def expired(self, now, device):
-        if device.pressure >= 4:
+        if device.pressure < 4:
+            self.critical = None
+        elif self.critical is None:
+            self.critical = now
+        if self.critical is not None and now - self.critical >= CRITICAL_SECONDS:
             return pressure_error(self.job.analysis)
         if self.job.cpu_terms:
             if device.pressure not in (1, 2):
@@ -807,8 +992,12 @@ class DataProgress:
                 first = 60
         else:
             first, gap, total = (120, 45, 300) if slow else (90, 30, 240)
+        first, gap, total = (limit * self.job.pace for limit in (first, gap, total))
         elapsed, last = now - self.start, self.last
-        if elapsed >= total or (elapsed >= first if last is None else now - last >= gap):
+        # An answer that still grows by a piece of text per second may go on.
+        # The output budget ends it. Slower than that counts as hanging.
+        crawling = elapsed >= total and self.pieces < elapsed
+        if crawling or (elapsed >= first if last is None else now - last >= gap):
             return "data_model_pressure" if warning else "data_model_stalled"
 
     def check_terms(self, starting=False):
@@ -867,7 +1056,7 @@ class Runtime:
             except subprocess.TimeoutExpired:
                 continue
 
-    def info(self, job, path, data=None, wait=5):
+    def info(self, job, path, data=None, wait=30):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=wait)
         try:
             job.check()
@@ -886,12 +1075,21 @@ class Runtime:
 
     def start(self, job):
         self.adapter.trust_runtime()
+        # In an app that stays open, macOS deletes the empty folder in /private/tmp after three days.
+        try:
+            os.mkdir(self.home, 0o700)
+        except FileExistsError:
+            folder = os.lstat(self.home)
+            require(stat.S_ISDIR(folder.st_mode) and folder.st_uid == os.getuid(), "Local runtime failed to start")
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             self.port = sock.getsockname()[1]
         job.check()
-        env = dict(HOME=self.home, TMPDIR=self.home, PATH="/usr/bin:/bin:/opt/homebrew/bin",
+        # The app's own copy never looks for a helper in Homebrew's folder.
+        env = dict(HOME=self.home, TMPDIR=self.home, PATH="/usr/bin:/bin" + ("" if OWN else ":/opt/homebrew/bin"),
                    OLLAMA_MODELS=str(STORE), OLLAMA_HOST=f"127.0.0.1:{self.port}",
+                   # Without this Ollama deletes empty folders in its list of models, and ends if it may not.
+                   OLLAMA_NOPRUNE="1",
                    OLLAMA_NO_CLOUD="1", OLLAMA_NUM_PARALLEL="1", OLLAMA_MAX_LOADED_MODELS="1",
                    OLLAMA_CONTEXT_LENGTH=str(CONTEXT), OLLAMA_KEEP_ALIVE="5m", OLLAMA_DEBUG="0")
         # Serialize publishing the child with EOF shutdown. A cancelled call
@@ -941,6 +1139,10 @@ class Runtime:
         # Only prepare() supplies hardware options. Never inherit a previous
         # GPU session or let a later ordinary call reuse this CPU-only runner.
         job.cpu_terms = job.library and data.get("options", {}).get("num_gpu") == 0
+        profile = self.adapter.pins.get(data.get("model"))
+        if profile is not None:
+            job.pace = min(4., max(1., profile.size / PACED_BYTES))
+            job.silence = silence_before_text(profile.size, prompt_cost(data.get("messages", ())))
         watch = DataProgress(job)
         watch.thread.start()
         try:
@@ -972,7 +1174,7 @@ class Runtime:
             if (isinstance(exc, (OSError, ValueError, http.client.HTTPException)) or
                     isinstance(exc, Failure) and str(exc) in (
                         "Local generation request failed", "Local stream interrupted",
-                        "Local generation failed", "Local inference interrupted",
+                        "Local generation failed", "broken_model_output", "Local inference interrupted",
                         "Local runtime failed to start")):
                 raise Failure("data_model_interrupted") from None
             raise
@@ -987,7 +1189,7 @@ class Runtime:
         try:
             conn.connect()
             job.socket = conn.sock
-            conn.sock.settimeout(180)
+            conn.sock.settimeout(job.silence)
             job.check_pressure()
             if job.cpu_terms:
                 require(data["options"]["num_ctx"] == 2048, "context_limit")
@@ -1003,9 +1205,15 @@ class Runtime:
                 while True:
                     job.check()
                     line = res.readline(131073)
+                    if first is None and job.socket is not None:
+                        # The model is loaded and has read the prompt. From
+                        # now on a pause of this length is no slow Mac.
+                        job.socket.settimeout(180)
                     require(0 < len(line) <= 131072, "Local stream interrupted")
                     obj = json.loads(line)
                     message = obj.get("message", {})
+                    if "unparsed" in str(obj.get("error") or "").lower():
+                        raise BrokenOutput()
                     require(not obj.get("error") and not message.get("tool_calls"),
                             "Local generation failed")
                     text = message.get("content", "")
@@ -1016,6 +1224,7 @@ class Runtime:
                             if job.cpu_terms and watch.last is not None and now - watch.last >= 30:
                                 raise Failure("library_terms_stalled")
                             watch.last = now
+                            watch.pieces += 1
                         size += len(text.encode())
                         require(size <= 256 * 1024, "Local response too long")
                         if first is None:
@@ -1026,8 +1235,9 @@ class Runtime:
                         else:
                             receive(text)
                     if obj.get("done") is True:
-                        job.check_pressure()
+                        job.check()
                         if job.cpu_terms:
+                            job.check_pressure()
                             watch.check_terms()
                         require(self.proc.poll() is None, "Local inference interrupted")
                         if first is None:
@@ -1052,7 +1262,7 @@ class Server:
     def generate(self, job, data):
         try:
             if isinstance(data, Generation):
-                job.check()
+                job.check_pressure()
                 data = self.adapter.prepare(data)
                 job.check()
             values = self.runtime.generate(job, data)
@@ -1077,9 +1287,12 @@ class Server:
         ident = q.get("id") if type(q) is dict else None
         require(type(ident) is str and 1 <= len(ident) <= 128 and ident.isprintable(),
                 "Invalid request ID")
-        if q.get("op") == "models" and set(q) == {"id", "op"}:
-            profiles = self.adapter.discover()
-            emit(ident, "models", models=[item["name"] for item in profiles], profiles=profiles)
+        if q.get("op") == "models" and set(q) in ({"id", "op"}, {"id", "op", "locale"}):
+            require(q.get("locale", "en") in ("he", "en"), "Unknown operation")
+            profiles = self.adapter.discover(hebrew=q.get("locale") == "he")
+            # The first entry is the choice for someone who never made one.
+            chosen = profiles[0]["name"] if profiles and profiles[0]["automatic"] else ""
+            emit(ident, "models", models=[item["name"] for item in profiles], profiles=profiles, default=chosen)
         elif q.get("op") == "lend" and set(q) == {"id", "op", "model"}:
             require(not self.job and not self.lease)
             self.lease = InferenceLease(self.runtime, ident, q["model"], self.adapter)
@@ -1232,8 +1445,8 @@ class InferenceLease:
         # smuggle in provider options or raise the local hardware ceiling.
         call = replace(call, ceiling=min(3072, max(1, limit)), temperature=0., seed=42,
                        schema="json" if data.get("format") == "json" else None)
-        self.job.check()
         try:
+            self.job.check_pressure()
             request = self.adapter.prepare(call)
         except Failure as exc:
             if str(exc) == "model_pressure":
@@ -1397,6 +1610,6 @@ class InferenceRequest(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     os.umask(0o077)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-    with tempfile.TemporaryDirectory(prefix="souldex-chat-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="souldex-chat-", dir=program_folder()) as tmp:
         backend = OllamaAdapter()
         Server(Runtime(tmp, backend), backend).serve()

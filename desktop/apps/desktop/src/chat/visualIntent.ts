@@ -1,5 +1,6 @@
 import {allowedTopic} from './researchIntent'
 import type {Message} from './kinds'
+import {commonForms} from './hebrewForms.ts'
 
 const drawing=/^(?:(?:please|kindly)\s+|(?:can|could|would|will) you (?:please )?|(?:אפשר |בבקשה |אתה יכול |את יכולה ))*(?:(?:draw|paint|illustrate|sketch)\b|(?:לצייר|לאייר|לשרטט|צייר|תצייר|ציירי|תציירי|אייר|תאייר|איירי|שרטט|תשרטט)(?:ו|י)?(?:\s|$))/iu
 const make=/^(?:please |(?:can|could|would) you (?:please )?|אפשר |בבקשה |אתה יכול )*(?:(?:generate|make|create|design|render|produce|give me)\b|(?:ליצור|להכין|לעצב|לייצר|תיצור|תצרי|צור|צרי|תכין|תכיני|הכן|הכיני|עצב|תעצב|תייצר|ייצר)(?:ו)?\s)/iu
@@ -34,8 +35,8 @@ const restricted=/desnud[oa]s?\b|nudité|nackte?|обнаж|порн|عاري|إ
 const decline=/^(?:don't|do not|never|no need to|avoid|without|אל|לא|בלי|אין צורך)\s/iu
 
 function normalized(text:string){
-  return text.normalize('NFKC').replace(/[‘’]/gu,"'").replace(/\p{Cf}/gu,'').replace(/\s+/gu,' ').trim()
-    .replace(/(?:[, ]+(?:בבקשה|please|thanks|por favor|s'il vous plaît|תודה))?[.!?؟。！ ]*$/iu,'')
+  return commonForms(text.normalize('NFKC').replace(/[‘’]/gu,"'").replace(/\p{Cf}/gu,'').replace(/\s+/gu,' ').trim()
+    .replace(/(?:[, ]+(?:בבקשה|please|thanks|por favor|s'il vous plaît|תודה))?[.!?؟。！ ]*$/iu,''))
 }
 
 function subject(text:string,generated:boolean){

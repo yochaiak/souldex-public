@@ -1,12 +1,13 @@
 import type {Locale,Message} from './kinds'
+import {commonForms} from './hebrewForms.ts'
 
 // Only the user's own prose can set a preference. Never infer it from the
 // app chrome, assistant boilerplate, an attachment or a quoted instruction.
 function authored(text:string){
-  return text.replace(/```[\s\S]*?(?:```|$)|`[^`\n]+`|https?:\/\/\S+|^\s*>.*$/gm,' ')
+  return commonForms(text.replace(/```[\s\S]*?(?:```|$)|`[^`\n]+`|https?:\/\/\S+|^\s*>.*$/gm,' ')
     .replace(/["“][^"”\n]+["”]|(?:^|\s)'[^'\n]+'(?=\s|[,.?!]|$)/g,' ')
     .replace(/\b[\w.-]+@[\w.-]+|(?:[\w.-]+\/)+[\w.-]+|\b[\w.-]+\.(?:tsx?|jsx?|py|json|md|rs|html|css)\b/gi,' ')
-    .trim()
+    .trim())
 }
 
 const explicit=/(?:\b(?:reply|respond|answer|write|explain|speak)\s+(?:to me\s+)?(?:only\s+)?in\s+|(?:תענה|ענה|כתוב|תכתוב|תעני|השב|תסביר|תדבר)\s+(?:לי\s+)?(?:רק\s+)?ב)(english|hebrew|אנגלית|עברית)(?!\p{L})/iu

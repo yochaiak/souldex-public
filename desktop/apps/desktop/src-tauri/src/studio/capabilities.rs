@@ -34,6 +34,15 @@ fn executable(path: &str) -> bool {
     fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }
 
+/// Drawings come from the chat model. It runs with the app's own Ollama and only
+/// without such a folder with the one of this Mac, the same order as the worker.
+fn chat_runtime(own: Option<std::path::PathBuf>) -> bool {
+    match own.filter(|folder| folder.symlink_metadata().is_ok()) {
+        Some(folder) => folder.join("ollama").to_str().is_some_and(executable),
+        None => ["/opt/homebrew/bin/ollama", "/usr/local/bin/ollama"].into_iter().any(executable),
+    }
+}
+
 fn installed(path: &str, base: &str) -> bool {
     executable(path) && fs::canonicalize(path).is_ok_and(|p| p.starts_with(base))
 }
@@ -188,6 +197,11 @@ fn resource(_: &std::ffi::CStr) -> Option<u64> {
     None
 }
 
+/// Memory of this Mac in bytes, or 0 when it cannot be read.
+pub(super) fn memory() -> u64 {
+    resource(c"hw.memsize").unwrap_or(0)
+}
+
 pub(super) fn hardware() -> serde_json::Value {
     let logical = resource(c"hw.logicalcpu")
         .or_else(|| thread::available_parallelism().ok().map(|n| n.get() as u64));
@@ -275,7 +289,7 @@ pub(super) fn discover() -> Reply {
             "publicWeb": web,
             "commons": super::web::COMMONS && web && vision,
             "math": math,
-            "illustration": py && sandbox && executable("/opt/homebrew/bin/ollama"),
+            "illustration": py && sandbox && chat_runtime(super::runtime_assets::ollama()),
             "vision": vision,
             "imageEdit": vision && memory,
             "semantic": super::semantic::available(),
@@ -304,6 +318,22 @@ pub(super) fn discover() -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drawings_need_the_ollama_that_the_chat_uses() {
+        let scratch = super::super::tree::Scratch::new(Path::new("/private/tmp")).unwrap();
+        let own = scratch.0.join("ollama");
+        let mac = ["/opt/homebrew/bin/ollama", "/usr/local/bin/ollama"].into_iter().any(executable);
+        assert_eq!(chat_runtime(None), mac);
+        assert_eq!(chat_runtime(Some(own.clone())), mac);
+        // A folder of the app that lost its program never falls back to the Mac's.
+        fs::create_dir(&own).unwrap();
+        assert!(!chat_runtime(Some(own.clone())));
+        fs::write(own.join("ollama"), "fixture").unwrap();
+        assert!(!chat_runtime(Some(own.clone())));
+        fs::set_permissions(own.join("ollama"), fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(chat_runtime(Some(own)));
+    }
 
     #[test]
     fn discovery_reports_only_installed_runtime_flags() {

@@ -2,6 +2,7 @@ import type {Conversation,Locale,Message,Version,WebSource,Writing,WritingFormat
 import {mathIntent} from './math'
 import {workflowFor} from './workflowCheck'
 import {planResearch,researchOffline,type ResearchPlan} from './researchIntent'
+import {commonForms} from './hebrewForms.ts'
 
 export type DeliveryResearch=Extract<ResearchPlan,{kind:'search'|'read'}>
 export type ProjectDeliveryPlan={project:string,document:string,format:WritingFormat,math?:string,research?:string}
@@ -22,7 +23,7 @@ function formatOf(text:string):WritingFormat|undefined{
   if(/\b(?:xlsx|excel|spreadsheet|workbook)\b|אקסל|גיליון אלקטרוני/iu.test(text))formats.push('xlsx')
   return formats.length===1?formats[0]:undefined
 }
-const separators=/[.;!?]\s+(?:(?:then|also|and then)\s+|(?:ואז|אחר כך)\s+)?|\r?\n\s*(?:(?:then|ואז|אחר כך)\s+)?|(?:,\s*)?\s+(?:and then|and also|then|and|ואז|ואחר כך|בנוסף)\s+|\s+(?=ו(?:ת?כתוב|ת?כין|הכן|ת?צור|תיצור|תייצר|ת?שמור|ת?ייצא)(?![א-ת]))/giu
+const separators=/[.;!?]\s+(?:(?:then|also|and then)\s+|(?:ואז|אחר כך)\s+)?|\r?\n\s*(?:(?:then|ואז|אחר כך)\s+)?|(?:,\s*)?\s+(?:and then|and also|then|and|ואז|ואחר כך|בנוסף)\s+|\s+(?=ו(?:ת?כתוב|ת?כתב[יו]|ת?כין|תכינ[יו]|הכן|הכינ[יו]|ת?צור|תיצור|תיצר[יו]|צר[יו]|תייצר[יו]?|ת?שמור|ת?שמר[יו]|ת?ייצא[יו]?)(?![א-ת]))/giu
 
 function* divisions(text:string,reverse=false){
   const matches=[...text.matchAll(separators)]
@@ -31,13 +32,14 @@ function* divisions(text:string,reverse=false){
 }
 
 function includesFileStage(text:string){
-  for(const part of divisions(text))if(documentAction.test(part.after)&&formatOf(part.after))return true
+  for(const part of divisions(text))if(documentAction.test(commonForms(part.after))&&formatOf(part.after))return true
   return false
 }
 
 function inputStages(q:Message,before:string){
   const isMath=(value:string)=>mathIntent({...q,content:value})
-  const isProject=(value:string)=>softwareAction.test(value)&&(!!q.inputVersion||softwareNoun.test(value))
+  const isResearch=(value:string)=>researchAction.test(commonForms(value))
+  const isProject=(value:string)=>softwareAction.test(commonForms(value))&&(!!q.inputVersion||softwareNoun.test(value))
   if(isProject(before)){
     for(const part of divisions(before,true)){
       if(part.after.length>700)break
@@ -46,17 +48,17 @@ function inputStages(q:Message,before:string){
     return {project:before}
   }
   for(const part of divisions(before)){
-    if(researchAction.test(part.before)){
+    if(isResearch(part.before)){
       for(const remaining of divisions(part.after)){
         if(isProject(remaining.before)&&isMath(remaining.after))return {project:remaining.before,research:part.before,math:remaining.after}
       }
     }
     if(isProject(part.after)){
       for(const input of divisions(part.before)){
-        if(researchAction.test(input.before)&&isMath(input.after))return {project:part.after,research:input.before,math:input.after}
-        if(isMath(input.before)&&researchAction.test(input.after))return {project:part.after,research:input.after,math:input.before}
+        if(isResearch(input.before)&&isMath(input.after))return {project:part.after,research:input.before,math:input.after}
+        if(isMath(input.before)&&isResearch(input.after))return {project:part.after,research:input.after,math:input.before}
       }
-      if(researchAction.test(part.before))return {project:part.after,research:part.before}
+      if(isResearch(part.before))return {project:part.after,research:part.before}
       if(isMath(part.before))return {project:part.after,math:part.before}
     }
   }
@@ -68,7 +70,7 @@ export function authoredProjectDelivery(q:Message):ProjectDeliveryPlan|undefined
   if(q.role!=='user'||q.mode==='chat'||q.mode==='build'||q.undo||q.attachments?.length||q.datasets?.length||
     q.inputWriting||q.content.length>24000||!fileMention.test(q.content))return
   for(const {before,after:document} of divisions(q.content,true)){
-    const format=documentAction.test(document)?formatOf(document):undefined
+    const format=documentAction.test(commonForms(document))?formatOf(document):undefined
     if(!format)continue
     const inputs=inputStages(q,before)
     if(!inputs)continue

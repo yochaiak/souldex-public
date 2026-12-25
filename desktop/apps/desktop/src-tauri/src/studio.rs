@@ -16,6 +16,19 @@ pub(crate) fn local_only() -> bool {
     std::env::var("SOULDEX_LOCAL_ONLY").as_deref() == Ok("1")
 }
 
+/// The setup kit opens an app that looks nothing up. A model is the one thing
+/// that people can fetch there. They start it, and approve it in a macOS dialog.
+fn model_downloads() -> bool {
+    fetches_models(
+        local_only(),
+        std::env::var("SOULDEX_MODEL_DOWNLOADS").as_deref().ok(),
+    )
+}
+
+fn fetches_models(local_only: bool, allowed: Option<&str>) -> bool {
+    !local_only || allowed == Some("1")
+}
+
 pub(crate) mod data;
 mod documents;
 mod grouped_report_stage;

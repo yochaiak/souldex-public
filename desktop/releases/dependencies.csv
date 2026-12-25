@@ -87,8 +87,7 @@ Cargo,field-offset,0.3.6,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,htt
 Cargo,find-msvc-tools,0.1.18,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,flate2,1.1.11,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,fnv,1.0.7,apps/desktop/src-tauri/Cargo.lock,Apache-2.0 / MIT,cached manifest
-Cargo,foldhash,0.1.5,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,Zlib,cached manifest
-Cargo,foldhash,0.2.0,apps/desktop/src-tauri/Cargo.lock,Zlib,cached manifest
+Cargo,foldhash,0.2.0,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,Zlib,cached manifest
 Cargo,foreign-types,0.5.0,apps/desktop/src-tauri/Cargo.lock,MIT/Apache-2.0,cached manifest
 Cargo,foreign-types-macros,0.2.4,apps/desktop/src-tauri/Cargo.lock,MIT/Apache-2.0,cached manifest
 Cargo,foreign-types-shared,0.3.1,apps/desktop/src-tauri/Cargo.lock,MIT/Apache-2.0,cached manifest
@@ -121,9 +120,8 @@ Cargo,gobject-sys,0.22.9,apps/desktop/src-tauri/Cargo.lock,MIT,https://docs.rs/c
 Cargo,gtk,0.19.0,apps/desktop/src-tauri/Cargo.lock,MIT,https://docs.rs/crate/gtk/0.19.0/source/Cargo.toml
 Cargo,gtk-sys,0.19.0,apps/desktop/src-tauri/Cargo.lock,MIT,https://docs.rs/crate/gtk-sys/0.19.0/source/Cargo.toml
 Cargo,gtk3-macros,0.19.0,apps/desktop/src-tauri/Cargo.lock,MIT,https://docs.rs/crate/gtk3-macros/0.19.0/source/Cargo.toml
-Cargo,hashbrown,0.15.5,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT OR Apache-2.0,cached manifest
-Cargo,hashbrown,0.17.2,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
-Cargo,hashlink,0.10.0,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT OR Apache-2.0,cached manifest
+Cargo,hashbrown,0.17.2,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT OR Apache-2.0,cached manifest
+Cargo,hashlink,0.12.3,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,heck,0.5.0,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,html5ever,0.40.1,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,http,1.6.0,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
@@ -164,7 +162,7 @@ Cargo,libc,0.2.191,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workb
 Cargo,libdbus-sys,0.2.7,apps/desktop/src-tauri/Cargo.lock,Apache-2.0/MIT,https://docs.rs/crate/libdbus-sys/0.2.7/source/Cargo.toml
 Cargo,libloading,0.9.1,apps/desktop/src-tauri/Cargo.lock,ISC,https://docs.rs/crate/libloading/0.9.1/source/Cargo.toml
 Cargo,libredox,0.1.25,apps/desktop/src-tauri/Cargo.lock,MIT,https://docs.rs/crate/libredox/0.1.25/source/Cargo.toml
-Cargo,libsqlite3-sys,0.35.0,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT,cached manifest
+Cargo,libsqlite3-sys,0.39.1,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT,cached manifest
 Cargo,link-section,0.19.5,apps/desktop/src-tauri/Cargo.lock,Apache-2.0 OR MIT,https://docs.rs/crate/link-section/0.19.5/source/Cargo.toml
 Cargo,linux-raw-sys,0.12.1,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,cached manifest
 Cargo,litemap,0.8.3,apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,Unicode-3.0,cached manifest
@@ -235,7 +233,7 @@ Cargo,regex,1.13.2,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached ma
 Cargo,regex-automata,0.4.19,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,regex-syntax,0.8.12,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,reqwest,0.13.5,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,archived manifest
-Cargo,rusqlite,0.37.0,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT,cached manifest
+Cargo,rusqlite,0.41.1,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,MIT,cached manifest
 Cargo,rustc-hash,2.1.5,apps/desktop/src-tauri/Cargo.lock,Apache-2.0 OR MIT,cached manifest
 Cargo,rustc_version,0.4.1,apps/desktop/src-tauri/Cargo.lock,MIT OR Apache-2.0,cached manifest
 Cargo,rustix,1.1.6,Cargo.lock | apps/desktop/src-tauri/Cargo.lock | crates/workbench/Cargo.lock,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,cached manifest

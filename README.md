@@ -4,13 +4,13 @@
 
 **Your AI. Your machine. Your rules.**
 
-SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data on macOS and Windows. Inspect a selected project, work on a private copy, run supported checks and review the diff before exporting a patch. Bring a compatible local model for open-ended requests. The Desktop core runs offline after preparation and requires no cloud account, paid API or subscription.
+SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data on macOS and Windows. Inspect a selected project, work on a private copy, run supported checks and review the diff before exporting a patch. Download one of two local models in the app for letters and open questions, or bring your own. The Desktop core runs offline after preparation and requires no cloud account, paid API or subscription.
 
 [Product site](https://yochaiak.github.io/souldex-public/) · [Development walkthrough](https://yochaiak.github.io/souldex-public/#demo) · [Enterprise](https://yochaiak.github.io/souldex-public/enterprise/) · [עברית](https://yochaiak.github.io/souldex-public/he/)
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The public **0.75.0** release verifies the Apple silicon source setup. It has no Windows installer, and a Windows setup has not been verified yet. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for that work. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.75.0/SOULDEX-Desktop-0.75.0-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The public **0.76.0** release verifies the Apple silicon source setup. It has no Windows installer, and a Windows setup has not been verified yet. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for that work. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 
@@ -22,9 +22,21 @@ Download the guided source setup and verify the ZIP with the published SHA-256 f
 ./SOULDEX.command open
 ```
 
-Setup prepares the pinned toolchain inputs and builds locally. Use the [source build guide](desktop/docs/INSTALL.md) for operating system, toolchain and storage requirements. [Prepare a local model](desktop/docs/LOCAL-MODELS.md) separately for model-backed work.
+Setup prepares the pinned toolchain inputs and builds locally. Use the [source build guide](desktop/docs/INSTALL.md) for operating system, toolchain and storage requirements. Chat needs a model. [Choose one of two models in the app](desktop/docs/LOCAL-MODELS.md). macOS asks before the download. The guided setup brings the matching Ollama along.
 
-[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.75.0/SOULDEX-Desktop-0.75.0-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.75.0/SOULDEX-Desktop-0.75.0-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.75.0)
+[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.76.0)
+
+## Write a letter and correct it in one sentence
+
+Ask for a letter, a message or an invitation in English or Hebrew, then continue in your own words.
+
+> Write a letter of recommendation for Dana Levi. She was our babysitter for two years. I am Mark Stein.
+>
+> It is for Noa Cohen, not Dana Levi.
+>
+> Make it shorter.
+
+The text has no warnings or marks inside. One line below it names what is still missing and what was added. The second sentence changes the name everywhere in the letter, without a model, and SOULDEX says what it changed.
 
 ## Find the rows that do not add up
 

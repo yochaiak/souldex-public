@@ -2,11 +2,12 @@ import type {Conversation,Message} from './kinds'
 import {current} from './experience'
 import {editBoundary} from './editMemory'
 import {checkpointIndex} from './taskContinuity'
+import {commonForms} from './hebrewForms.ts'
 
 // A previous project can be reopened only from an empty composer on a
 // direct request. No model output or generated artifact can change scope.
 export function previousProject(chats:Conversation[],request:string){
-  const q=request.trim().normalize().toLowerCase()
+  const q=commonForms(request.trim().normalize().toLowerCase())
   if(q.length>420||/[\n\r`@]|:\/\//u.test(q))return
   const previous=/\b(?:previous|last|earlier) (?:project|application|app|workspace|repository)\b|(?:הפרויקט|האפליקציה|היישום|המיזם) (?:הקודם|הקודמת|האחרון|האחרונה)(?!\p{L})/iu
   const resume=/^(?:please |בבקשה )?(?:continue|resume|reopen|return to|pick up|go back to|תמשיך|המשך|חזור|תחזור|תמשיכי|המשיכי)(?=\s)/iu

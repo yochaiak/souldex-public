@@ -370,6 +370,23 @@ def replacements(edit):
     return [Replacement(item) for item in edit.get('replacements', [edit])]
 
 
+def unchanged_ends(find, value):
+    # Words that stay keep their own formatting: from "Dana is" to "Noa is"
+    # only the name changes, also when it is the only bold word.
+    limit = min(len(find), len(value))
+    head = 0
+    while head < limit and find[head] == value[head]:
+        head += 1
+    while head and find[head-1].isalnum():
+        head -= 1
+    tail = 0
+    while tail < limit - head and find[-1-tail] == value[-1-tail]:
+        tail += 1
+    while tail and find[-tail].isalnum():
+        tail -= 1
+    return (head, tail) if head + tail < len(find) else (0, 0)
+
+
 def replacement_spans(raw, edits, index, record=False):
     spans = []
     for change in edits:
@@ -390,7 +407,9 @@ def replacement_spans(raw, edits, index, record=False):
             sum(change.growth for change in edits) <= MIB, LIMIT)
     spans.sort(key=lambda span: span[0])
     require(all(a[1] <= b[0] for a, b in zip(spans, spans[1:])))
-    return spans
+    ends = {(change.find, change.value): unchanged_ends(change.find, change.value) for change in edits}
+    return [(start+head, end-tail, value[head:len(value)-tail])
+            for start, end, value in spans for head, tail in [ends[raw[start:end], value]]]
 
 
 def expected_text(raw, edits, index):
@@ -408,8 +427,8 @@ def replace_text(nodes, edits, index):
     spans = replacement_spans(raw, edits, index, record=True)
     if not spans:
         return False
-    # Each replacement inherits the initial run's formatting. Unmatched
-    # prefixes and suffixes keep their own runs, including the last one.
+    # Each replacement inherits the initial run's formatting. Prefixes and
+    # suffixes that stay keep their own runs, including the last one.
     offset = 0
     skip = 0
     at = 0

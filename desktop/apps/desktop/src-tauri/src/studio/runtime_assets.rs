@@ -189,6 +189,12 @@ impl Assets {
         ])
     }
 
+    // The setup kit puts the app's own Ollama here. The workers check every
+    // file of it, and a developer's build has none.
+    fn ollama(&self) -> Option<PathBuf> {
+        self.installed.then(|| self.tools.join("ollama"))
+    }
+
     fn browser_directory(&self) -> Result<PathBuf> {
         self.package("playwright", "index.js")?;
         self.package("playwright-core", "index.js")?;
@@ -271,6 +277,11 @@ pub(super) fn compiler_libraries() -> Result<[PathBuf; 3]> {
 
 pub(crate) fn browser_directory() -> Result<PathBuf> {
     assets()?.browser_directory()
+}
+
+/// The one argument of a worker that can start a chat model.
+pub(crate) fn ollama() -> Option<PathBuf> {
+    assets().ok()?.ollama()
 }
 
 #[cfg(test)]
@@ -360,6 +371,18 @@ mod tests {
         assert_eq!(installed.hebrew(), Err(UNAVAILABLE));
         fs::set_permissions(ocr, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(installed.hebrew(), Ok(Some(model)));
+    }
+
+    #[test]
+    fn only_the_installed_app_names_its_own_ollama() {
+        let dev = PathBuf::from("/private/tmp/checkout");
+        let app = resolve(Path::new("/private/tmp/Moved.app/Contents/MacOS/SOULDEX"), dev.clone()).unwrap();
+        assert_eq!(
+            app.ollama().unwrap(),
+            Path::new("/private/tmp/Moved.app/Contents/Resources/Runtime/ollama")
+        );
+        let developer = resolve(Path::new("/private/tmp/souldex-desktop"), dev).unwrap();
+        assert_eq!(developer.ollama(), None);
     }
 
     #[test]

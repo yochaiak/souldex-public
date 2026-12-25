@@ -15,7 +15,9 @@ import {imageEditIntent} from './imageEdit'
 import {mathIntent,mathTurn} from './math'
 import {directOffice,officeIntent} from './office'
 import {savedOfficeRevision,selectedWriting,simpleExport,verifyWriting,writingFormat,writingIntent} from './writingRun'
-import {aboutDocument,asksToBuild,briefChange,documentChange,mentionsSoftware,onlyPolite,onlyPraise,requestWords} from './requestWords'
+import {aboutDocument,asksToBuild,briefChange,documentChange,mentionsSoftware,requestWords} from './requestWords'
+import {correctsChatText} from './chatText'
+import {asksNoChange,leavesAsIs,polite,praised} from './noRequest'
 import {findPhoto,usablePhoto,type Photo} from './commons'
 import {recallForModel} from './knowledge'
 import type {RecallDecision} from './recallFeedback'
@@ -28,6 +30,8 @@ import {workflowFor} from './workflowCheck'
 import {authoredProjectDelivery,deliveryDestinations,deliveryPassages,deliveryResearch,deliverySourceAppendix,deliverySteps,hasDeliveryAppendix,
   pinnedProject,projectPin,softwareNoun,validDeliveryDocument,verifiedProjectDelivery,type ProjectDelivery} from './projectDelivery'
 import {fileHash} from './projectEvidence'
+import {commonForms} from './hebrewForms.ts'
+import {asksOwnText,changesChatText,ownTextTurn} from './ownText'
 
 type Step={tool:SoulTool,argument:string}
 type Plan={steps:Step[],format:WritingFormat|'none',scope:Scope}
@@ -107,7 +111,7 @@ function classify(runtime:Runtime,q:Message,network:ResearchPlan|undefined){
 export function oneWordReply(text:string){
   const request=text.trim()
   const target=/\s*[:—–]\s*["'`“”״]?([\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:['’-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*)["'`“”״]?[.!?]*$/u.exec(request)
-  const instruction=clean(request.slice(0,target?.index)).replace(/[.!?]+$/u,'')
+  const instruction=commonForms(clean(request.slice(0,target?.index)).replace(/[.!?]+$/u,''))
   if(/^(?:please[ ,]+)?(?:(?:answer|respond|reply)(?: to me)? (?:only )?(?:in|with|using) )?(?:(?:exactly|just|only) )?(?:one|1|(?:a )?single) word(?: only)?(?:,? please)?$/iu.test(instruction)||
     /^(?:בבקשה[ ,]+)?(?:(?:ענה|עני|ענו|תענה|תעני|תענו|השב|השיבי|השיבו|תגיב|תגיבי|כתוב|כתבי|תכתוב|תכתבי) (?:לי )?)?(?:(?:רק|בדיוק) )?ב?מילה אחת(?: בלבד)?(?:,? בבקשה)?$/u.test(instruction)){
     return {literal:target?.[1]}
@@ -217,9 +221,14 @@ export function plainRequest(c:Conversation,q:Message):'revise'|'write'|'chat'|u
   if(!projectFree(c,q)||q.mode==='chat'||q.attachments?.length)return
   const words=requestWords(q.content),document=selectedWriting(c)
   // "I like that" after a chat answer can accept what was offered there. The model sees it.
-  if(document&&(onlyPolite(q.content)||onlyPraise(q.content)&&c.messages.at(-2)?.writing?.id===document.id))return 'chat'
+  const before=c.messages.at(-2)
+  if(document&&(polite(q.content)||praised(q.content,before,document.id)||leavesAsIs(q.content)||asksNoChange(q.content)))return 'chat'
+  if(document&&correctsChatText(c,q.content,document))return 'chat'
+  if(document&&changesChatText(c.messages))return 'chat'
   // "Only one paragraph" is about the last reply, and that can also be a chat answer.
   if(document&&(documentChange(q.content)||briefChange(q.content)&&c.messages.at(-2)?.writing?.id===document.id))return 'revise'
+  // "Write a reminder for the book club" is a new text, not a change of the letter that is open.
+  if(document&&asksOwnText(q.content))return writingIntent(aboutDocument(q.content)||q.content)?'write':'chat'
   if(words?.software!=='none')return
   // "A summary of this letter" asks for a text. Only "this letter" names a document.
   if(words.text)return writingIntent(document&&aboutDocument(q.content)||q.content)?'write':'chat'
@@ -236,6 +245,16 @@ function besideDocument(runtime:Runtime,q:Message,network:ResearchPlan|undefined
     (documentChange(q.content)||requestWords(q.content)?.software!=='named'&&!asksToBuild(q.content))
 }
 
+// A letter to the landlord or an invitation needs nothing looked up, drawn,
+// calculated or built. In 90 recorded plans for such texts none changed the
+// answer, and the plan took a third of the waiting time.
+const beyondText=/\b(?:pictures?|photos?|images?|illustrat\w*|drawings?|logos?|icons?|calculate|compute|work out|spreadsheets?|slides?|presentations?|web ?sites?|web ?pages?|html|interactive|look up|search|online|sources?)\b|תמונ|תצלומ|תצלום|איור|ציור|לוגו|גיליון|מצגת|שקופי|אינטרנט|מקורות|(?<![א-ת])ו?(?:ת?חשב|לחשב|ת?חפש|לחפש)(?![א-ת])/iu
+function textAlone(runtime:Runtime,q:Message,network:ResearchPlan|undefined){
+  const c=runtime.c
+  return !network&&(runtime.kind==='auto'||runtime.kind==='writing')&&projectFree(c,q)&&!selectedWriting(c)&&!c.messages.at(-2)?.writing&&q.mode!=='chat'&&
+    !isContinuation(q.content)&&!simpleExport(q.content)&&!officeIntent(q.content)&&!beyondText.test(commonForms(q.content))&&ownTextTurn(c.messages)
+}
+
 function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,photoTopic?:string){
   const q=c.messages.at(-1)!
   // A document needs a file format. A local model often proposes one without
@@ -246,7 +265,7 @@ function approvalScope(c:Conversation,plan:Plan,network:ResearchPlan|undefined,p
   // only the document when the words name no software and no project exists.
   const documentOnly=plan.steps.some(s=>s.tool==='writing')&&!c.project&&!c.messages.some(m=>m.version)&&
     (writingIntent(q.content)||c.messages.some(m=>m.writing))&&
-    !softwareNoun.test(q.content)&&!/\b(?:build|code|develop|implement)\b|(?<![א-ת])ת?(?:בנה|פתח)(?![א-ת])/iu.test(q.content)
+    !softwareNoun.test(q.content)&&!/\b(?:build|code|develop|implement)\b|(?<![א-ת])ת?(?:בנה|פתח)(?![א-ת])/iu.test(commonForms(q.content))
   // The same model plans a program for a weekly plan or a unit conversion, often
   // with a drawing or a file next to it. Trust none of these in such a plan.
   const words=newRequest(c,q),document=writingIntent(q.content)
@@ -517,10 +536,15 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
     if(action)plan={steps:[step(action==='chat'?'chat':'writing')],scope:'structure',
       format:action==='chat'?'none':writingFormat(last.content,action==='revise'?selectedWriting(c):undefined)}
     semantic=!!action
+  }else if(!replyOnly&&!h.nativeResume&&textAlone(runtime,last,network)){
+    const file=writingIntent(last.content)
+    plan={steps:[step(file?'writing':'chat')],scope:'structure',format:file?writingFormat(last.content):'none'}
+    semantic=true
   }else if(!replyOnly&&!h.nativeResume&&classify(runtime,last,network)){
     phase(ui('Choosing tools','בחירת כלים'))
+    let raw=''
     try{
-      const raw=await h.call('orchestrate',[{role:'system',content:planner},{role:'user',content:last.content.slice(0,2400)}])
+      raw=await h.call('orchestrate',[{role:'system',content:planner},{role:'user',content:last.content.slice(0,2400)}])
       const parsed=validatePlan(raw)
       // The semantic classifier can spot missing facts even when lexical
       // intent recognition did not. It never sees conversation text, and
@@ -547,7 +571,16 @@ export async function orchestrate(runtime:Runtime,locale:Locale,h:Hooks):Promise
         plan=localPlan(runtime)
         semantic=false
       }
-    }catch{signal.throwIfAborted()}
+    }catch{
+      signal.throwIfAborted()
+      // "Write a small Python script …" was understood, but the plan had the same step
+      // four times. The words name a program too, so this one step is enough.
+      const tool=newRequest(c,last)?.software==='named'?raw.match(/"tool"\s*:\s*"(project|build)"/u)?.[1]:undefined
+      if(tool==='project'||tool==='build'){
+        plan=approvalScope(c,{steps:[step(tool)],format:'none',scope:'structure'},network)
+        semantic=true
+      }
+    }
   }
   if(!data&&h.nativeResume&&!editingImage)plan={steps:[step('project')],scope:'structure',format:'none'}
   if(!data&&!semantic&&last.mode==='build')plan={steps:[step('build')],format:'none',scope:'structure'}

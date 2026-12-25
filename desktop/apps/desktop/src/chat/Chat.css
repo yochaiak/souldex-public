@@ -222,3 +222,4 @@
 .sdFactualAudit{font-size:12px;color:var(--sd-muted);margin-block:8px;max-width:100%}
 .sdFactualAudit summary{cursor:pointer;width:fit-content}
 .sdFactualAudit small{display:block;margin-block-start:5px;line-height:1.5}
+.sdTextCheck{font-size:13px;line-height:1.5;color:var(--sd-muted);margin-block:10px 0;max-width:100%;overflow-wrap:anywhere}

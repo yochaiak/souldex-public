@@ -1,4 +1,4 @@
-import {classifyFactualRisk,factualAnswerRule,ordinaryStream,prefersRevision,reviewFactualAnswer,type FactualAudit,type FactualEvidence} from './factualReliability'
+import {classifyFactualRisk,factualAnswerRule,memoryNote,ordinaryStream,prefersRevision,reviewFactualAnswer,type FactualAudit,type FactualEvidence,withoutNotes} from './factualReliability'
 import {addressesCounterexamples,checkDraftIdentities,identityTurn,type IdentityAudit} from './identityLearning'
 import {sourceFieldIntent,sourceFieldTurn} from './documentFields'
 import {factualSources} from './knowledge'
@@ -31,6 +31,10 @@ import {projectBrief} from './projectMilestones'
 import {completeExamples} from './behavior'
 import {checkReferences,documentInputs,documentTurnsAsync,draftMention,imageHebrewOcrNote,projectMention,referencedAnswer,sourceNumbers,sourceRule,withoutDocuments} from './documentContext'
 import {documentVersions,exportSource,savedOfficeRevision,selectedWriting,writeDocument,writingIntent} from './writingRun'
+import {correctionTurn} from './correctionTurn'
+import {textBefore} from './undo'
+import {discountSums} from './discount'
+import {differentLines,onceMore,repetition,usable} from './repeats'
 import {resumable,type LearningHooks} from './projectWork'
 import type {CallUsage,CheckResult,ExecutionMemory,Writing,NativeDataProgress} from './kinds'
 import type {Experience} from './strategy'
@@ -39,6 +43,11 @@ import type {Conversation, Files, Locale, Message, Scope, Version} from './kinds
 import {briefApproval, context, checks, type Turn} from './pantheon'
 import {browserTool, digest, infer, RepeatedText, studio, uid, type Frame, type Purpose, type Result} from './tools'
 import {current, decide, learn, layer} from './experience'
+import {commonForms} from './hebrewForms.ts'
+import {finishedText,finishedTextRule,nameRule,onlyAnnounces,separateNote,wordRule} from './finishedText'
+import {asksOwnText,changesChatText,changesProtected,informingText,ownTextContext,ownTextTurn} from './ownText'
+import {checkText,datesAsGiven,needsMemoryNote} from './textCheck'
+import {smallRepairs} from './smallRepairs'
 import {canUndo, undoTarget, undoWriting} from './undo'
 import {editBoundary,scopeEdits} from './editMemory'
 import {checkRevision, cssText, receiptFor, scriptProblems, scriptText} from './artifacts'
@@ -48,7 +57,7 @@ type Steps=LearningHooks&{preferences?:Preference[],installed?:string[],signal:A
   checkpointProject?:(version:Version,data:ExecutionMemory)=>Promise<void>,
   usage?:(input:number,output:number)=>void,onCall?:(call:CallUsage)=>void,
   reject?:(scope:Scope)=>void,phase:(s:string,progress?:NativeDataProgress)=>void,delta:(s:string)=>void}
-export type Outcome={identityAudit?:IdentityAudit,factualAudit?:FactualAudit,webReused?:boolean,data?:Message['data'],datasetQuote?:Message['datasetQuote'],quoteReport?:Message['quoteReport'],datasetCitationUnavailable?:true,reportAbandoned?:true,schemaInspected?:boolean,libraryAnswer?:string,imageEdit?:Message['imageEdit'],mathVerified?:boolean,photo?:Message['photo'],web?:Message['web'],content:string,taskStatusOf?:string,illustration?:Message['illustration'],writing?:Writing,sources?:Message['sources'],activity?:string[],report?:CheckResult,version?:Version,restored?:string,restoredWriting?:string,inputTokens:number,outputTokens:number}
+export type Outcome={check?:string,identityAudit?:IdentityAudit,factualAudit?:FactualAudit,webReused?:boolean,data?:Message['data'],datasetQuote?:Message['datasetQuote'],quoteReport?:Message['quoteReport'],datasetCitationUnavailable?:true,reportAbandoned?:true,schemaInspected?:boolean,libraryAnswer?:string,imageEdit?:Message['imageEdit'],mathVerified?:boolean,photo?:Message['photo'],web?:Message['web'],content:string,taskStatusOf?:string,illustration?:Message['illustration'],writing?:Writing,sources?:Message['sources'],activity?:string[],report?:CheckResult,version?:Version,restored?:string,restoredWriting?:string,inputTokens:number,outputTokens:number}
 type Plan={action:'draw'|'photo'|'chat'|'build'|'project'|'write'|'revise'|'convert',scope:Scope,goal:string}
 const words=(he:boolean,a:string,b:string)=>he?b:a
 const system=(content:string):Turn=>({role:'system',content})
@@ -61,7 +70,7 @@ const fullSystem=constraints+' Provide title and a short summary for the user, a
 
 function routeNeeded(msg:Message,hasApp:boolean){
   if(msg.mode==='chat')return false
-  return hasApp || msg.mode==='build' || /\b(build|implement|code|develop|create|make|prototype|generate|program|app|website|game|html|webpage|cli|project|repository|library|module|files|scripts?|package)\b|(?:תבנה|בנה|בני|תכין|תצור|תיצור|לפתח|תפתח|תממש|ממשי|תכתוב|בוא נבנה|אתר|אפליקצי|דף נחיתה|משחק|פרויקט|מודול|קבצים|ספרייה|בנייה|בונים|לבנות|תעשה|קדימה|תתחיל)/iu.test(msg.content)
+  return hasApp || msg.mode==='build' || /\b(build|implement|code|develop|create|make|prototype|generate|program|app|website|game|html|webpage|cli|project|repository|library|module|files|scripts?|package)\b|(?:תבנה|בנה|בני|תכין|תצור|תיצור|לפתח|תפתח|תממש|ממשי|תכתוב|בוא נבנה|אתר|אפליקצי|דף נחיתה|משחק|פרויקט|מודול|קבצים|ספרייה|בנייה|בונים|לבנות|תעשה|קדימה|תתחיל)/iu.test(commonForms(msg.content))
 }
 
 function sources(raw:string,route:Scope,previous?:Pick<Version,'title'|'files'>) {
@@ -206,10 +215,16 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
     return {content,...(c.writingId?{restoredWriting:parent?.id}:{restored:parent?.id}),inputTokens:0,outputTokens:0}
   }
   if(!status&&!undo&&!preference&&!library){
+    // "Undo the last change" after a message in the chat was corrected. The letter next to it stays as it is.
+    const before=last.datasets?.length||(last.mode??'auto')!=='auto'?undefined:textBefore(c,last.content,last.attachments)
+    if(before!==undefined)return {content:before,inputTokens:0,outputTokens:0}
     const result=await identityTurn(c,responseLocale,h)
     if(result)return result
     const fields=sourceFieldTurn(c,conversation,responseLocale,h.signal)
     if(fields)return fields
+    // "It is for Noa Cohen, not Dana Levi." needs no model and no guessing.
+    const corrected=await correctionTurn(c,he,{signal:h.signal,phase:h.phase,ui})
+    if(corrected)return {...corrected,inputTokens:0,outputTokens:0}
   }
   const selected=current(c)
   if(selected?.report?.retained?.length&&(selected.owner!==c.id||selected.created<=(c.cutoff??0)))c=scopeEdits(c)
@@ -221,13 +236,15 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
   const model=c.model!
   let inputTokens=0,outputTokens=0
   let facts=''
-  const call=async(purpose:Purpose,prompt:Turn[],stream:boolean|((part:string)=>void)=false,chatBudget?:ToolPolicy['chatBudget'],dataRecovery=false,isolated=false)=>{
+  // "Give them a 10% discount." after an offer in the chat: the model gets the sums, as it does for a letter.
+  const offer=c.messages.at(-2),sums=offer?.role==='assistant'&&!offer.writing?discountSums(last.content,{title:'',body:offer.content}):''
+  const call=async(purpose:Purpose,prompt:Turn[],stream:boolean|((part:string)=>void)=false,chatBudget?:ToolPolicy['chatBudget'],dataRecovery=false,isolated=false,onRepeated?:()=>void)=>{
     if(!isolated&&!['data_terms','data_plan','data_step','data_conclude','data_review','data_select','public_terms','orchestrate','illustration','route','project_probe','project_roadmap','project_file','project_manifest','project_blueprint','project_dependencies','project_patch','project_css','project_extend','project_replan'].includes(purpose)){
       const [first,...rest]=prompt
       const hint=purpose==='chat'?chatLanguage.hint:''
       const end=rest.at(-1)
       if(hint&&end?.role==='user')rest[rest.length-1]={...end,content:end.content+'\n\n'+hint}
-      const rule=purpose==='chat'?chatLanguage.rule:replyRule(responseLocale,false,purpose==='writing')
+      const rule=purpose==='chat'?chatLanguage.rule+sums:replyRule(responseLocale,false,purpose==='writing')
       prompt=[system(first.content+' '+rule),...rest]
     }
     h.signal.throwIfAborted()
@@ -258,13 +275,38 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       h.onCall?.(row)
       if(completed||row.inputTokens!==undefined||row.outputTokens!==undefined)h.usage?.(inputTokens,outputTokens)
     }
+    if(purpose==='chat'||purpose==='writing')r={...r,text:smallRepairs(r.text,prompt)}
     if(r.truncated&&purpose==='project_probe'){
       const intact=completeExamples(r.text)
       if(intact)return intact
     }
     if(r.truncated && purpose!=='chat')throw r.repeated?new RepeatedText(r.text):Error('context_limit')
+    if(r.repeated&&onRepeated){onRepeated();return r.text}
     if(r.repeated)return r.text+'\n\n'+t('The local model began to repeat itself, so I stopped it here.','המודל המקומי התחיל לחזור על עצמו, ולכן עצרתי אותו כאן.')
     return r.text+(r.truncated?'\n\n'+t('Response reached its generation limit.','התשובה הגיעה למגבלת האורך.'):'')
+  }
+  // A small model can get stuck on one line. The reader never sees the copies. One
+  // more try asks for less, and if that fails too, the answer says what is missing.
+  async function chat(prompt:Turn[],stream:boolean|((part:string)=>void)=false,chatBudget?:ToolPolicy['chatBudget']):Promise<{text:string,note:string}>{
+    const tries:string[]=[]
+    for(let attempt=0;attempt<2;attempt++){
+      let stopped=false,text=''
+      try{text=await call('chat',attempt?onceMore(prompt,he):prompt,attempt?false:stream,chatBudget,false,false,()=>{stopped=true})}
+      catch(error){
+        h.signal.throwIfAborted()
+        if(!attempt)throw error
+        break
+      }
+      const found=stopped?undefined:repetition(text,prompt)
+      if(!stopped&&!found?.broken)return {text:found?.text??text,note:''}
+      tries.push(found?.text??text)
+      if(!attempt)h.phase(ui('The answer repeated itself. Trying once more','התשובה חזרה על עצמה. ניסיון נוסף'))
+    }
+    const best=tries.sort((a,b)=>differentLines(b)-differentLines(a))[0]
+    return !usable(best,prompt.at(-1)!.content)?{text:'',note:t('I could not write a usable answer. The local model only wrote the same line again and again, also on a second try. Ask for a shorter answer, or choose another model.',
+      'לא הצלחתי לכתוב תשובה שימושית. המודל המקומי כתב שוב ושוב את אותה שורה, גם בניסיון השני. אפשר לבקש תשובה קצרה יותר או לבחור מודל אחר.')}:
+      {text:best,note:t('This answer is not complete. The local model then wrote the same lines again and again, also on a second try, so I left that part out. Ask for a shorter answer, or choose another model.',
+        'התשובה לא שלמה. בהמשך המודל המקומי כתב שוב ושוב את אותן שורות, גם בניסיון השני, ולכן השמטתי את החלק הזה. אפשר לבקש תשובה קצרה יותר או לבחור מודל אחר.')}
   }
   async function checkedChat(prompt:Turn[],question:string,evidence:FactualEvidence[],chatBudget?:ToolPolicy['chatBudget'],
     unverifiedHebrewOcr?:Map<number,string>){
@@ -274,22 +316,24 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
     // Unknown-language fallback can still be an ordinary English/Hebrew
     // question. Preserve explicit other-language and bilingual requests.
     const ruleLanguage=chatLanguage.rule.match(/^Answer in (.+?) only\./u)?.[1]
-    const isEnglish=/\b(?:the|is|are|was|were|what|why|when|how|does|do|did|can|could|which|who|should|please|explain|compare)\b/iu.test(question)
+    const isEnglish=/\b(?:the|is|are|was|were|what|why|when|how|does|do|did|can|could|which|who|should|please|explain|compare)\b/iu.test(question)||/^[^\p{L}]*[a-z]/iu.test(question)&&informingText(question)
     const showNote=ruleLanguage==='Hebrew'||ruleLanguage==='English'||!ruleLanguage&&!chatLanguage.rule.startsWith('Honor the current language')&&(he||isEnglish)
     const options={risk,locale:responseLocale,evidence,question,showNote}
     const mathematicalQuestion=/\b(?:polynomial|algebra|identity|equation|expand|factor|prove|proof)\b|(?:פולינומ|אלגבר|זהות|משווא|פתיחת סוגריים|הוכח)/iu.test(question)
     const rule=risk==='ordinary'?' Keep ordinary conversation natural and concise.':(' '+factualAnswerRule+
       ' If the question lacks a necessary specification, explain what it depends on instead of inventing a value. Use natural short sentences and established terminology; preserve an original proper name if its rendering is uncertain.'+
       (mathematicalQuestion?' For a polynomial equality asserted to hold for every assignment, put a separate line labeled Polynomial identity for all values (or זהות פולינומית לכל ערכי המשתנים), followed by a colon and an exact expression with explicit multiplication. Use this only for an unconditional polynomial identity.':''))
-    const draft=await call('chat',[system(prompt[0].content+rule),...prompt.slice(1)],
+    const {text:draft,note:missing}=await chat([system(prompt[0].content+rule),...prompt.slice(1)],
       risk==='ordinary'&&!literal?ordinaryStream(h.delta):false,chatBudget)
+    if(!draft&&missing)return {content:missing,factualAudit:undefined}
     // An exact echo of the authored word introduces no factual claim.
     if(literal&&draft.trim()===literal){
       h.delta(literal)
       return {content:literal,factualAudit:undefined}
     }
     const verified=checkDraftIdentities(draft,responseLocale)
-    let reviewed=reviewFactualAnswer(draft,{...options,identities:verified})
+    const plain=withoutNotes(draft,true)
+    let reviewed=reviewFactualAnswer(plain.text,{...options,identities:verified})
     const counterexamples=verified.filter(x=>x.kind==='counterexample')
     // A second generation receives current independent evidence. Repeating
     // source-free model judgment cannot establish the missing facts.
@@ -303,7 +347,7 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
           evidence:evidence.slice(0,8).map(s=>({id:s.id,title:s.title,text:bounded(s.text,1400)}))}))],false,chatBudget,false,true)
         const checked=checkDraftIdentities(candidate,responseLocale)
         if(!counterexamples.length||addressesCounterexamples(candidate,checked,counterexamples)){
-          const revised=reviewFactualAnswer(candidate,{...options,revised:true,identities:checked})
+          const revised=reviewFactualAnswer(withoutNotes(candidate,true).text,{...options,revised:true,identities:checked})
           // The contrary calculation is independent evidence and survives an
           // accepted editorial change, even if the new identity is correct.
           for(const proof of counterexamples)if(!revised.content.includes(proof.content)){
@@ -314,6 +358,9 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
         }
       }catch{h.signal.throwIfAborted()}
     }
+    // The review adds no sentence to a mere change, "make it shorter". The text
+    // still informs about the world, so the sentence of the first answer stays.
+    if(reviewed.content&&!reviewed.note&&(plain.note||changesProtected(conversation)))reviewed.content=memoryNote(responseLocale)+'\n\n'+reviewed.content
     if(reviewed.content&&unverifiedHebrewOcr?.size){
       const cited=sourceNumbers(checkReferences(reviewed.content,evidence.length),evidence.length)
       const affected=new Set((cited.length?cited:[...unverifiedHebrewOcr.keys()])
@@ -323,8 +370,26 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
         if(!reviewed.content.startsWith(note))reviewed.content=note+'\n\n'+reviewed.content
       }
     }
+    if(missing&&reviewed.content)reviewed.content+='\n\n'+missing
     if((risk!=='ordinary'||literal)&&reviewed.content)h.delta(reviewed.content)
     return {content:reviewed.content,factualAudit:reviewed.audit}
+  }
+  // A letter or an invitation is copied and sent. Nothing is added to it, and
+  // details that nobody gave are named below it.
+  async function ownReply(prompt:Turn[],chatBudget?:ToolPolicy['chatBudget']){
+    const rule=finishedTextRule+nameRule(conversation)+wordRule(conversation)
+    let {text:draft,note:missing}=await chat([system(prompt[0].content+rule),...prompt.slice(1)],false,chatBudget)
+    // "The message is ready." is not the message.
+    const given=conversation.filter(m=>m.role==='user').map(m=>m.content).join('\n')
+    const announced=()=>onlyAnnounces(finishedText(draft,false,given),last.content)
+    if(announced())({text:draft,note:missing}=await chat([system(prompt[0].content+rule+' Do not say that the text is ready. Write the text itself now.'),
+      ...asksOwnText(last.content)?prompt.slice(-1):prompt.slice(1)],false,chatBudget))
+    if(announced())return {content:t('The local model only wrote that the text is ready, also on a second try, and not the text itself. Send the request again, or choose another model.',
+      'המודל המקומי כתב רק שהטקסט מוכן, גם בניסיון השני, ולא את הטקסט עצמו. אפשר לשלוח את הבקשה שוב או לבחור מודל אחר.')}
+    if(!draft&&missing)return {content:missing}
+    const {text,note}=separateNote(draft),content=datesAsGiven(finishedText(text,false,given),conversation),known=h.preferences?.map(p=>p.text)
+    h.delta(content)
+    return {content,check:[missing,note,needsMemoryNote(content,conversation,known)?memoryNote(responseLocale):undefined,checkText(content,conversation,known)].filter(Boolean).join(' ')||undefined}
   }
   if(library){
     runtime.stayOffline()
@@ -397,7 +462,7 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       runtime.select('writing')
       const input=transcript({...c,messages:c.messages.slice(0,at+1)}).conversation
       const result=await writeDocument({c,messages:input,action:'write',locale:responseLocale,
-        signal:h.signal,phase:h.phase,ui,write:messages=>call('writing',messages)})
+        known:h.preferences?.map(p=>p.text),signal:h.signal,phase:h.phase,ui,write:messages=>call('writing',messages)})
       return {...result,inputTokens,outputTokens}
     }
     if(tool==='data'){
@@ -497,8 +562,9 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
           goal:typeof chosen.goal==='string'?bounded(chosen.goal,800):last.content}
       }catch{
         // "The updated document is ready." is no decision, but it shows what the model understood.
-        // Anything else that is uncertain remains conversational.
-        if(writing&&onlyReports(route.trim()))plan.action='revise'
+        // More can follow it. Anything else that is uncertain remains conversational.
+        const said=route.trim(),first=last.content.trim().endsWith('?')?'':said.split(/\n|(?<=[.!?])\s/u)[0]
+        if(writing&&(onlyReports(said)||onlyReports(first)))plan.action='revise'
       }
       // A small model may choose a program or a file for a plain request. The
       // words must allow it. Otherwise the answer belongs in the chat.
@@ -519,7 +585,7 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
     }
     if(plan.action==='write'||plan.action==='revise'||plan.action==='convert'){
       const result=await writeDocument({c,messages:conversation,action:plan.action,locale:responseLocale,base,photo,
-        signal:h.signal,phase:h.phase,ui,write:messages=>call('writing',messages)})
+        known:h.preferences?.map(p=>p.text),signal:h.signal,phase:h.phase,ui,write:messages=>call('writing',messages)})
       return {...result,inputTokens,outputTokens}
     }
     if(plan.action==='build'&&!base&&(projectBrief(last.content)||/\b(?:server|backend|full[ -]?stack|database|terminal|command line|local(?:ly installed)? (?:AI|language )?model|filesystem)\b|שרת מקומי|מסד נתונים|מערכת קבצים/iu.test(last.content)))
@@ -529,14 +595,19 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       h.phase(ui('Writing','כתיבת תשובה'))
       // Untrusted project code and browser observations stay in quoted user data.
       const materials=[...(last.attachments??[])]
-      if(writing&&(!documents.length||draftMention(last.content))){
+      // Right before the request, a letter would be shortened instead of the message that is
+      // meant. For a text of one's own it stands in its place in the conversation, where the
+      // answer only said that the document is ready, or not at all.
+      const own=!documents.length&&!facts&&ownTextTurn(conversation)&&(!writing||asksOwnText(last.content)||changesChatText(conversation))
+      const seen=own?ownTextContext(conversation).map(m=>m.writing?{...m,content:m.writing.title+'\n\n'+m.writing.body}:m):conversation
+      if(writing&&!own&&(!documents.length||draftMention(last.content))){
         materials.push({name:writing.name,text:writing.title+'\n'+writing.body})
       }
       if(base&&(!writing&&!documents.length||projectMention(last.content))){
         materials.push({name:'preview-checks.txt',text:base.checks.join('\n')},
           ...Object.entries(base.files).map(([name,text])=>({name,text})))
       }
-      const chatMessages=[...conversation.slice(0,-1),{...last,attachments:materials}]
+      const chatMessages=[...seen.slice(0,-1),{...seen.at(-1)!,attachments:materials}]
       if(documents.length)h.phase(ui('Reading the documents','קריאת המסמכים'))
       const {turns,sources}=await documentTurnsAsync(chatMessages,documents,budget.contextBytes,h.signal,budget.documentFocus)
       if(documents.length&&!sources.length){
@@ -553,8 +624,8 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       }
       const ordinary=!facts&&!materials.length&&!documents.length&&!project&&!base&&!writing&&runtime.kind==='auto'
       if(webEvidence?.length){
-        const text=await call('chat',prompt,false,ordinary?budget.chatBudget:undefined)
-        return {content:text,inputTokens,outputTokens}
+        const {text,note}=await chat(prompt,false,ordinary?budget.chatBudget:undefined)
+        return {content:[text,note].filter(Boolean).join('\n\n'),inputTokens,outputTokens}
       }
       const saved=!sources.length&&!materials.length?factualSources(c,last.content):[]
       const evidence:FactualEvidence[]=sources.length?sources.map((s,i)=>({id:i+1,title:s.name,text:s.text})):
@@ -568,6 +639,8 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
       sources.forEach((source,i)=>{
         if(source.format==='image'&&source.hebrewOcr!==true)unverifiedHebrewOcr.set(i+1,source.message+':'+source.attachment)
       })
+      if(own&&!evidence.length)
+        return {...await ownReply(prompt,ordinary?budget.chatBudget:undefined),inputTokens,outputTokens}
       const checked=await checkedChat(prompt,last.content,evidence,ordinary?budget.chatBudget:undefined,unverifiedHebrewOcr)
       // The chat cannot change the document, but the local model sometimes says that it did.
       const parts=checked.content.split(/\n{2,}/u),claims=(part:string)=>onlyReports(part.trim())

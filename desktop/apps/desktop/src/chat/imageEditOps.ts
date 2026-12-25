@@ -1,3 +1,5 @@
+import {commonForms} from './hebrewForms.ts'
+
 export type Operation=
   | {kind:'rotate',degrees:90|180|270}
   | {kind:'mirror',vertical:boolean}
@@ -53,7 +55,7 @@ function parseOperation(raw:string):Operation|undefined{
 
 export function editRequest(text:string):Operation[]|undefined{
   if(!text||text.length>900)return
-  const q=text.normalize('NFKC').toLowerCase().replace(/[־–—]/gu,'-').replace(/\s+/gu,' ').trim()
+  const q=commonForms(text.normalize('NFKC').toLowerCase().replace(/[־–—]/gu,'-').replace(/\s+/gu,' ').trim())
     .replace(/^(?:(?:please|kindly|can you|could you|would you|now|also|אנא|בבקשה|אפשר|תוכל|תוכלי|האם תוכל|אתה יכול|עכשיו)[ ,]+)*/u,'')
     .replace(/(?:[, ]+(?:please|thanks|תודה|בבקשה))?[!?. ]*$/u,'')
     .replace(/(\d)\s*[×x]\s*(?=\d)/gu,'$1x')

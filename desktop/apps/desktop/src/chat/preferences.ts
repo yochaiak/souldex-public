@@ -1,5 +1,6 @@
 import type {Conversation,Message} from './kinds'
 import {privateLibraryTurn} from './libraryAnswer'
+import {commonForms} from './hebrewForms.ts'
 
 // Only the user-facing pin action or an explicit request to remember a
 // preference can write this marker. Text stays on the original message.
@@ -7,8 +8,8 @@ import {privateLibraryTurn} from './libraryAnswer'
 export type Pin={owner:string,turn:string,at:number}
 export type Preference=Pin&{text:string,local?:true}
 export const maxPreferences=12
-const instruction=/^(?:please )?(?:remember (?:for (?:all )?future (?:chats|conversations)|across chats)\s*[:,]?\s+|remember (?:that )?(?=I (?:prefer|like|usually|always)\s)|(?:בבקשה )?(?:זכור|תזכור|תזכרי|זכרי) (?:לשיחות (?:הבאות|עתידיות)\s*[:,]?\s*|ש(?=אני מעדיפ[ה]?\s|אני מעדיף\s)))/iu
-const localInstruction=/^(?:please )?remember (?:for|in) (?:this|the current) (?:chat|conversation|project)(?:\s*[:,]\s*|\s+)(?:that\s+)?|^(?:בבקשה )?(?:זכור|תזכור|תזכרי|זכרי) (?:לשיחה (?:הזו|הזאת)|בשיחה (?:הזו|הזאת)|לפרויקט הזה|בפרויקט הזה)(?:\s*[:,]\s*|\s+)/iu
+const instruction=/^(?:please )?(?:remember (?:for (?:all )?future (?:chats|conversations)|across chats)\s*[:,]?\s+|remember (?:that )?(?=I (?:prefer|like|usually|always)\s)|(?:בבקשה )?(?:זכור|תזכור|תזכרי|זכרי|תזכרו|זכרו) (?:לשיחות (?:הבאות|עתידיות)\s*[:,]?\s*|ש(?=אני מעדיפ[ה]?\s|אני מעדיף\s)))/iu
+const localInstruction=/^(?:please )?remember (?:for|in) (?:this|the current) (?:chat|conversation|project)(?:\s*[:,]\s*|\s+)(?:that\s+)?|^(?:בבקשה )?(?:זכור|תזכור|תזכרי|זכרי|תזכרו|זכרו) (?:לשיחה (?:הזו|הזאת)|בשיחה (?:הזו|הזאת)|לפרויקט הזה|בפרויקט הזה)(?:\s*[:,]\s*|\s+)/iu
 const list=/^(?:what (?:preferences (?:have you saved|do you remember)|do you remember about me)|(?:show|list)(?: me)? (?:my )?(?:saved )?preferences|מה את[ה]? זוכר[ת]? עליי?|(?:הצג|תציג|תראה)(?: לי)? את ההעדפות (?:שלי|השמורות))[?.! ]*$/iu
 const privateData=/[\p{C}<>@\x60{}]|https?:|(?:^|\s)[.\/\\~]|\d{6,}|(?:\d[ -]?){8}|\S{48}|\b(?:password|passcode|secret|api[ _-]?key|token|bearer|credit card|private key)\b|סיסמ[אה]|מספר אשראי|מפתח גישה/iu
 export const localPreference=(m:Message)=>localInstruction.test(m.content.trim())
@@ -16,12 +17,12 @@ const textOf=(m:Message)=>m.content.trim().replace(localInstruction,'').replace(
 export const preferenceCount=(items:Preference[],m:Message)=>items.filter(item=>!!item.local===localPreference(m)).length
 export function canPin(m:Message){
   return !privateLibraryTurn(m)&&!m.datasets?.length&&m.role==='user'&&typeof m.content==='string'&&!m.undo&&!m.attachments?.length&&m.content.length<=280&&
-    !privateData.test(m.content)&&!list.test(m.content.trim())&&textOf(m).length>=3
+    !privateData.test(m.content)&&!list.test(commonForms(m.content.trim()))&&textOf(m).length>=3
 }
 export function preferenceAction(m:Message){
   if(privateLibraryTurn(m)||m.datasets?.length||m.role!=='user'||m.mode==='build'||m.attachments?.length||m.undo)return
   const text=m.content.trim()
-  if(list.test(text))return 'list'
+  if(list.test(commonForms(text)))return 'list'
   if(instruction.test(text)||localPreference(m))return canPin(m)?'save':'reject'
 }
 export function pinned(chats:Conversation[],owner?:string):Preference[]{

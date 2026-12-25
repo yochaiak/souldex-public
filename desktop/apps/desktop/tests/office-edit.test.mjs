@@ -247,6 +247,22 @@ assert text.count('Demo')==3 and 'Corrected update' in text
   edit('docx',source,{find:'update',value:'modified',paragraph:2},20)
 })
 
+test('words next to a corrected name keep their own formatting',{skip:!ready},()=>{
+  // "Demo " is bold and "update" is italic.
+  for(const [find,value,runs] of [
+    ['Demo update','Trial update',[['Trial ',true,false],['update',false,true]]],
+    ['Demo update','Demo change',[['Demo ',true,false],['change',false,true]]],
+    // Half a word is no reason to split it: the new word takes the formatting of the old one.
+    ['Demo update','Demonstration',[['Demonstration',true,false],['',false,true]]],
+    ['Demo update','A demo',[['A demo',true,false],['',false,true]]]
+  ])assert.deepEqual(JSON.parse(check(String.raw`
+document=ET.fromstring(unpack(raw)['word/document.xml'])
+w=document.tag[:-len('document')]
+found=[p for p in document.iter(w+'p') if any(r.find(w+'rPr/'+w+'i') is not None for r in p.iter(w+'r'))]
+print(json.dumps([[''.join(t.text or '' for t in r.iter(w+'t')),r.find(w+'rPr/'+w+'b') is not None,r.find(w+'rPr/'+w+'i') is not None] for r in found[0].iter(w+'r')]))
+`,edit('docx',generated('docx'),{find,value})).toString()),runs,value)
+})
+
 test('Word and PowerPoint apply disjoint text replacements atomically to original contents',{skip:!ready},()=>{
   for(const kind of ['docx','pptx']){
     const source=generated(kind)

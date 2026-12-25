@@ -1,5 +1,8 @@
+import {earlierText,namesDocument} from './chatText'
+import {unquoted} from './correctionRequest'
 import type {Attachment, Conversation} from './kinds'
 import {digest, verifyFiles} from './tools'
+import {commonForms} from './hebrewForms.ts'
 import {documentVersions,selectedWriting,verifyWriting} from './writingRun'
 
 // Match the whole user turn only. Explanations, questions, quoted examples,
@@ -14,14 +17,26 @@ const earlierDraft=new RegExp('^(?:(?:undo|revert) (?:that|this|it)|go back|(?:s
   'ת?בטל[יו]? (?:את )?(?:זה|השינוי(?: הזה)?)|(?:תחזור|תחזרי|תחזרו|חזור|חזרי|תחזיר[יו]?|החזר[יו]?|ת?שחזר[יו]?|הראה|הראי|תראה|תראי|הצג|הציגי|תציג|תציגי|פתח|פתחי|תפתח|תפתחי|העדפתי|אהבתי יותר)(?: לי)?(?: את)? [הל]'+hebrewVersion+' (?:הקודמ(?:ת)?|הקודם|המקורי(?:ת)?|הראשו(?:ן|נה))|'+
   'ה'+hebrewVersion+' (?:הקודמת|הקודם|המקורי(?:ת)?|הראשו(?:ן|נה)) (?:היה|הייתה|היתה) (?:הרבה )?(?:טוב|טובה|יפה|מוצלח|מוצלחת) יותר)$','iu')
 const firstDraft=/\b(?:original|first)\b|(?<![א-ת])ה(?:מקורית?|ראשון|ראשונה)(?![א-ת])/iu
-const commandOf=(content:string)=>content.trim().replace(/[.!]+$/u,'').replace(/\s+/gu,' ')
-  .replace(/^(?:please|בבקשה),? /iu,'').replace(/,? (?:please|בבקשה)$/iu,'')
+// "Cancel" right after a change means this change. After a question it means the question.
+const bareUndo=/^(?:back|revert|restore|cancel(?: that| it)?|take (?:that|it) back|ת?בטל[יו]?|ביטול|ת?חזור|ת?חזר[יו]|חזרה|אחורה|תחזיר[יו]?|החזר[יו]?)$/iu
+const justChanged=(c:Conversation)=>{const id=c.writingId;return !!id&&c.messages.at(c.messages.at(-1)?.role==='user'?-2:-1)?.writing?.id===id}
+const commandOf=(content:string)=>commonForms(unquoted(content).trim().replace(/[.!]+$/u,'').replace(/\s+/gu,' ')
+  .replace(/^(?:please|בבקשה),? /iu,'').replace(/,? (?:please|בבקשה)$/iu,''))
 
 export function canUndo(c:Conversation|undefined,content:string,attachments:Attachment[]){
   const draft=c&&selectedWriting(c)
   if(!c||(c.writingId?!draft:!c.selected)||attachments.length||content.trim().length>160)return false
   const command=commandOf(content)
-  return lastEdit.test(command)||previousVersion.test(command)||!!draft&&earlierDraft.test(command)
+  return (lastEdit.test(command)||previousVersion.test(command)||!!draft&&(earlierDraft.test(command)||bareUndo.test(command)&&!!draft.parent&&justChanged(c)))&&textBefore(c,content)===undefined
+}
+/** The text in the chat as it was before its last change, when this is what "undo" means and not the document next to it. */
+export function textBefore(c:Conversation,content:string,attachments:Attachment[]=[]):string|undefined{
+  const command=commandOf(content),{messages}=c
+  if(c.project||attachments.length||content.trim().length>160||selectedWriting(c)&&namesDocument.test(content)||
+    !lastEdit.test(command)&&!previousVersion.test(command)&&!earlierDraft.test(command))return
+  let at=earlierText(messages,messages.length-(messages.at(-1)?.role==='user'?2:1))
+  for(let next=at;next!==undefined&&firstDraft.test(command);next=earlierText(messages,next))at=next
+  return at===undefined?undefined:messages[at].content
 }
 
 // Every version of a document has its own file. Going back selects the earlier

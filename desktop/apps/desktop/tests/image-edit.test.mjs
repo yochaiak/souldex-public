@@ -25,6 +25,7 @@ test('original pixels, ordered edits, bounded previews, a single verified PNG an
   const modules=new Map(['files','canvasPng','imageEdit','imageEditCanvas','imageEditOps','imageEditSource','selectionExclusion',
     'pdfRead','officeImport','ocrTableRead'].map(module=>
     ['/'+module,stripTypeScriptTypes(readFileSync(new URL('../src/chat/'+module+'.ts',import.meta.url),'utf8'))]))
+  modules.set('/hebrewForms.ts',stripTypeScriptTypes(readFileSync(new URL('../src/chat/hebrewForms.ts',import.meta.url),'utf8')))
   modules.set('/tools','export const studio=q=>window.request(q),uid=()=>crypto.randomUUID().replaceAll("-","")')
   const unexpected=[]
   await page.route('**/*',route=>{

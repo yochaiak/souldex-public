@@ -2,6 +2,7 @@ import {verifiedPrefix,workflowFor} from './workflowCheck'
 import {editBoundary} from './editMemory'
 import {savedSources} from './webEvidence'
 import {planResearch,type ResearchPlan} from './researchIntent'
+import {commonForms} from './hebrewForms.ts'
 import type {Attachment,Conversation,Locale,Message} from './kinds'
 import {authoredProjectDelivery,deliveryResearch,deliverySteps,hasDeliveryAppendix,pinnedProject,sameDeliveryPlan,validDeliveryDocument,verifiedProjectDelivery,type ProjectPin} from './projectDelivery'
 
@@ -9,7 +10,7 @@ import {authoredProjectDelivery,deliveryResearch,deliverySteps,hasDeliveryAppend
 // instructions or an acknowledgement which also asks for an edit.
 const status=/^(?:(?:please )?(?:status(?: update)?|progress(?: update)?|update me|any (?:news|updates?|progress)|where (?:are we|did we (?:leave off|stop))|what(?:'s| is) (?:the |our |your )?(?:current )?(?:status|progress)|how(?:'s| is) it going|how (?:far (?:along )?are (?:we|you)|much (?:is (?:done|left)|have you (?:done|completed)))|are you (?:done|still working)|is it (?:done|still running))(?: (?:on|with|of) (?:the |this )?(?:build|task|project))?(?: please)?|(?:נו[ ,]+)?(?:סטטוס|עדכון(?: מצב| סטטוס)?|מה (?:ה?סטטוס|המצב|עם (?:הפרויקט|המשימה)|ההתקדמות|קורה עם (?:הפרויקט|המשימה))|כמה (?:נשאר|הושלם|התקדמת|סיימת)|איך (?:זה )?מתקדם|איפה (?:אנחנו|עצרנו|זה עומד)|סיימת|אתה עדיין עובד|זה עדיין רץ|תן לי (?:עדכון|סטטוס))(?: (?:עכשיו|כרגע|רגע|בבקשה|של (?:הפרויקט|המשימה)|על (?:הפרויקט|המשימה)))?)$/iu
 const continuation=/^(?:(?:please )?(?:continue|resume|go ahead|proceed|try again)(?: (?:the (?:project|build|task)|where (?:you|we) (?:stopped|left off)|from (?:where (?:you|we) (?:left off|stopped)|the last checkpoint)))?|(?:בבקשה )?(?:המשך|תמשיך|תמשיכי|קדימה|להמשיך|נסה שוב)(?: (?:את (?:הפרויקט|המשימה)|מאיפה ש(?:עצרת|עצרנו|הפסקת|הפסקנו)|מהנקודה שבה (?:עצרנו|הפסקנו)|בבקשה))?)$/iu
-const normalize=(value:string)=>value.trim().replace(/[’‘]/g,"'").replace(/\s+/gu,' ')
+const normalize=(value:string)=>commonForms(value.trim().replace(/[’‘]/g,"'").replace(/\s+/gu,' '))
 export const isStatusQuestion=(text:string)=>text.length<=160&&status.test(normalize(text).replace(/[.!?… ]+$/u,''))
 export const isContinuation=(text:string)=>text.length<=160&&continuation.test(normalize(text).replace(/[.!… ]+$/u,''))
 export const isResearchContinuation=(text:string)=>isContinuation(text)||

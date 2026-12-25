@@ -1,5 +1,19 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.76.0
+
+- Letters, messages, invitations, notices and lists come without warnings or marks inside the text, in English and Hebrew. One line below the text names what is still missing and what was added. It is not part of what you copy or export. Texts and answers about the world still say that details are not verified.
+- Correct a finished text in one sentence: “It is for Noa Cohen, not Dana Levi.”, “My new phone is 0507654321.”, “Give them a 10% discount.” or “זה בשביל נועה כהן, לא דנה לוי.” SOULDEX changes it without a model and says what it changed. When it is not clear which place is meant, nothing changes and the places are shown.
+- “I like it.”, a question or “Leave it as it is.” no longer changes a document.
+- “Save the letter as a PDF.” makes the file from your letter at once, without a model.
+- Two chat models can be downloaded in the app, Qwen3 4B and Gemma 4 12B, which writes much better Hebrew. **Local models** compares them and recommends one for your Mac and language. macOS asks before every download. A stopped download continues where it was. [See both models](docs/LOCAL-MODELS.md).
+- Chat with a local model works in the installed app. In 0.75.0, Ollama, the program that runs the model, ended right after its start there, and a newer Ollama from Homebrew was refused. The guided setup now brings the matching version along. You do not need to install one, and your own is not used or changed.
+- A refusal of the model, or an answer about something else, is no longer saved as the new version of a document.
+- An answer that repeats the same line is stopped early and asked for once more.
+- When the memory is full, SOULDEX waits up to 15 seconds before it ends an answer.
+- After an update, the language of the menus and the chosen model stay as they were. Documents that lost “Undo the last edit” and “Show in Finder” in the update from 0.73.1 to 0.74.0 get them back.
+- SQLite 3.54.1 fixes [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459). The flaw could not be reached through a file that you open.
+
 ## Desktop and Workbench 0.75.0
 
 - Attach a CSV or Excel table and ask “Check this table for rows that don't add up” or “בדוק אם יש בטבלה שורות שלא מסתדרות”. SOULDEX finds the exact rule that connects the columns, for example `Total = Net + VAT`, and lists the rows that do not follow it, with the row number in your file and the difference. You do not have to write the rule, and no language model is used. [See what is checked](docs/DATA.md#finding-rows-that-disagree-with-a-rule).

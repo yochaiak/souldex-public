@@ -1,6 +1,7 @@
 import { Channel, invoke } from '@tauri-apps/api/core'
-import type { CallUsage, Files, Version } from './kinds'
+import type { CallUsage, Files, Locale, Version } from './kinds'
 import type { Turn } from './pantheon'
+import { stuckAnswer } from './repeats'
 import { asksRepetition } from './requestWords'
 
 export const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
@@ -14,7 +15,7 @@ export async function browserTool(request:Record<string,unknown>):Promise<Frame>
   if(!frame?.ok) throw Error('preview_failed')
   return frame
 }
-export type Result={localOnly?:boolean,type:string,text:string,models?:string[],error?:string,inputTokens:number,outputTokens:number,truncated:boolean,
+export type Result={localOnly?:boolean,type:string,text:string,models?:string[],default?:string,error?:string,inputTokens:number,outputTokens:number,truncated:boolean,
   firstMs?:number|null,elapsedMs?:number|null,repeated?:boolean}
 function model(message:object, receive:(text:string)=>void=()=>{}){
   const events=new Channel<string>()
@@ -29,10 +30,12 @@ export async function modelLease(id:string,name?:string):Promise<CallUsage[]>{
   if(r.type!==(name?'leased':'released'))throw Error('runtime_inference')
   return (r.calls??[]).map(row=>({...row,purpose:'application'}))
 }
-export async function models(policy?:(locked:boolean)=>void,checked?:(known:boolean)=>void){
-  const result=await model({id:uid(),op:'models'})
+// The second value for `checked` is the model for someone who never chose one.
+// It is empty if the only installed model needs more memory than this Mac has.
+export async function models(policy?:(locked:boolean)=>void,checked?:(known:boolean,first:string)=>void,locale:Locale='en'){
+  const result=await model({id:uid(),op:'models',locale})
   policy?.(result.localOnly===true)
-  checked?.(!result.error&&Array.isArray(result.models))
+  checked?.(!result.error&&Array.isArray(result.models),result.default??result.models?.[0]??'')
   return result.models??[]
 }
 export type Purpose='data_terms'|'data_plan'|'data_step'|'data_conclude'|'data_select'|'data_review'|'public_terms'|'library_terms'|'library_answer'|'orchestrate'|'illustration'|'chat'|'writing'|'route'|'build'|'repair'|'style'|'logic'|'project_plan'|'project_probe'|'project_edit'|'project_roadmap'|'project_manifest'|'project_blueprint'|'project_file'|'project_dependencies'|'project_patch'|'project_css'|'project_extend'|'project_replan'|'application'
@@ -61,7 +64,7 @@ export class RepeatedText extends Error{
   constructor(text:string){super('context_limit');this.text=text}
 }
 export async function infer(name:string,purpose:Purpose,messages:Turn[],signal:AbortSignal,delta?:(text:string)=>void,
-  onResult?:(value:Result)=>void,chatBudget?:'compact'|'recover',dataRecovery=false){
+  onResult?:(value:Result)=>void,chatBudget?:'compact'|'recover',dataRecovery=false,again=false):Promise<Result&{text:string}>{
   signal.throwIfAborted()
   const id=uid()
   const cancel=()=>void model({op:'stop',id}).catch(()=>{})
@@ -71,22 +74,29 @@ export async function infer(name:string,purpose:Purpose,messages:Turn[],signal:A
     const hint=dataRecovery&&purpose.startsWith('data_')?{dataRecovery:true}:purpose==='chat'&&chatBudget?{chatBudget}:{}
     const watched=(purpose==='chat'||purpose==='writing')&&!asksRepetition(messages.at(-1)?.content.slice(-2000)??'')
     let text='',seen=0,sound:string|undefined
-    let value=await model({id,op:'generate',model:name,purpose,messages,...hint},s=>{
+    let shown=false
+    let value=await model({id,op:'generate',model:name,purpose,messages,...hint,...(again?{retry:true}:{})},s=>{
       if(signal.aborted||finished||sound!==undefined)return
+      shown=true
       delta?.(s)
       if(!watched)return
       text+=s
-      if(text.length-seen<200)return
+      if(text.length-seen<(purpose==='chat'?80:200))return
       seen=text.length
-      sound=beforeRepetition(text)
+      sound=(purpose==='chat'?stuckAnswer(text,messages):undefined)??beforeRepetition(text)
       if(sound!==undefined)cancel()
     })
     if(sound!==undefined)value={...value,type:'done',text:sound,truncated:true,repeated:true}
     // Preserve returned counters even if a stop arrived during the request.
     onResult?.(value)
     signal.throwIfAborted()
+    // Half a character at one place must not cost the whole answer. What the
+    // first try showed is replaced when the second one is complete.
+    if(value.type!=='done'&&value.error==='broken_model_output'&&!again&&(purpose==='chat'||purpose==='writing'))
+      return await infer(name,purpose,messages,signal,shown?undefined:delta,onResult,chatBudget,dataRecovery,true)
     if(value.type!=='done') throw Error(value.error||'inference_failed')
-    if(!value.text.trim()) throw Error('empty_model_output')
+    // An answer of nothing but copies is empty too. The chat then tries once more.
+    if(!value.text.trim()&&!(value.repeated&&purpose==='chat')) throw Error('empty_model_output')
     return value
   } finally {
     finished=true

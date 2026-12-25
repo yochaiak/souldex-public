@@ -14,6 +14,7 @@ import {videoReadFor} from './videoAttachment'
 import {validPptxBodyEnds} from './officeImport'
 import {parseStamp,stamp,transcriptReadFor} from './recordingDraft'
 import {foreignEvidenceWarning} from './dataKeyDiscovery'
+import {commonForms} from './hebrewForms.ts'
 import {projectivePole,projectiveTable,projectiveText,projectiveWarning,verifiedProjective} from './dataProjectiveProof'
 import {fractionalLawTable,fractionalLawText,fractionalLawWarning,hasFractionalLaw,verifiedFractionalLaw} from './dataFractionalLawProof'
 import {crossSourcePole,crossSourceTable,crossSourceText,hasSourceLaw,sourceLawText,sourceLawWarning,verifiedCrossSourceLaw,verifiedSourceLaw} from './dataSourceLawProof'
@@ -110,7 +111,7 @@ export function documentInputs(messages:Message[]):DocumentInput[]{
   if(referred.test(q))return active
   if(!answer?.sources?.length||answer.writing||answer.version)return []
   const topic=terms(q)
-  if(follow.test(q)||overlap(topic,terms(messages.at(-3)?.content??''))||
+  if(follow.test(commonForms(q))||overlap(topic,terms(messages.at(-3)?.content??''))||
     answer.sources.some(s=>overlap(topic,terms(s.text))>0))return prior
   return []
 }
@@ -209,7 +210,7 @@ export async function documentTurnsAsync(messages:Message[],inputs:DocumentInput
   if(timed!==undefined)return assemble(messages,inputs,limit,allowance,requested,timed)
   let selections=await selectPassagesAsync(query,documents,budget,localSimilarity,signal)
   signal.throwIfAborted()
-  if(focus&&follow.test(query)&&!compare.test(query)&&!referred.test(query))
+  if(focus&&follow.test(commonForms(query))&&!compare.test(query)&&!referred.test(query))
     selections=focusedSelection(selections,inputs,budget,messages,focus)
   return assemble(messages,inputs,limit,allowance,requested,selections)
 }

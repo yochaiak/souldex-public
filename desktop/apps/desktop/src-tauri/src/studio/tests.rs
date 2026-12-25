@@ -899,3 +899,12 @@ fn original_pdf_is_verified_and_never_replaced() {
     let _serial = ISOLATION_TEST.lock().unwrap();
     exercise_document("pdf");
 }
+
+#[test]
+fn the_offline_app_fetches_a_model_only_when_the_kit_allows_it() {
+    assert!(fetches_models(false, None));
+    assert!(fetches_models(true, Some("1")));
+    for allowed in [None, Some(""), Some("0"), Some("true")] {
+        assert!(!fetches_models(true, allowed));
+    }
+}

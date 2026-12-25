@@ -448,6 +448,7 @@ export function Chat({tools}:{tools?:(c:Controller,locale:Locale)=>ReactNode}={}
                       <Play size={14} aria-hidden/>{locale==='he'?'המשך מהמקורות שנשמרו':'Continue from saved sources'}
                     </button>}
                     {m.writing && <WritingCard doc={m.writing} controller={reader?{...c,showWriting:id=>{read(undefined);c.showWriting(id)}}:c} locale={locale}/>}
+                    {m.state==='done'&&m.check&&<p className="sdTextCheck" role="note" dir="auto">{m.check}</p>}
                     {version&&!planned && <button className="sdProject" disabled={locked} onClick={()=>{read(undefined);c.chooseVersion(version.id)}}>
                       <PanelsTopLeft size={19}/>
                       <span><bdi>{version.title}</bdi><small>{t.openBuild} · {locale==='he'?'גרסה':'Version'} {chat!.versions.indexOf(version)+1}</small></span>

@@ -24,13 +24,9 @@ HOSTS = frozenset(('huggingface.co','cas-bridge.xethub.hf.co','cas-bridge.xethub
                    'us.aws.cdn.hf.co','us.gcp.cdn.hf.co','cdn-lfs-us-1.hf.co',
                    'cdn-lfs-eu-1.hf.co','cdn-lfs.hf.co'))
 PART = '.whisper-small.download'
-CHAT_NAME = 'qwen3:4b-instruct'
-CHAT_SHA = '0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0'
-CHAT_BYTES = 2497294662
-CHAT_FOLDER = '.qwen3-4b-instruct-download'
-CHAT_BASE = 'https://registry.ollama.ai/v2/library/qwen3/'
+# The chat packs come from CHAT_PACKS in model_manager.py. Both are delivered by
+# these two hosts, and a redirect to any other host ends the transfer.
 CHAT_HOSTS = frozenset(('registry.ollama.ai','dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com'))
-CHAT_MANIFEST = Path('manifests/registry.ollama.ai/library/qwen3/4b-instruct')
 CHAT_MARKER = 'download-pack.json'
 CHAT_MARKER_PART = '.download-pack.part'
 CHAT_MANIFEST_PART = '.manifest.download'
@@ -79,14 +75,14 @@ def response(start):
 
 
 @contextmanager
-def chat_response(blob, start=0):
+def chat_response(pack, blob, start=0):
     if blob is None:
-        url = CHAT_BASE+'manifests/4b-instruct'
+        url = pack.source+'manifests/'+pack.manifest.name
         accept = 'application/vnd.docker.distribution.manifest.v2+json'
     else:
         if not re.fullmatch(r'[a-f0-9]{64}',blob):
             raise TransferError()
-        url = CHAT_BASE+'blobs/sha256:'+blob
+        url = pack.source+'blobs/sha256:'+blob
         accept = None
     with request(url,start,CHAT_HOSTS,accept) as r:
         yield r
@@ -179,12 +175,15 @@ def install(m, folder):
     return install_file(m,folder,m.VOICE,PART,m.VOICE_BYTES,m.VOICE_SHA,response,before_publish=local)
 
 
-def chat_pin(m, adapter):
-    m.check(adapter.PINS.get(CHAT_NAME)==CHAT_SHA and m.PACK_BYTES.get(CHAT_NAME)==CHAT_BYTES,'not_approved')
+def chat_pin(m, adapter, name):
+    """The one way from a name to a pack. Unknown names end here, before any file or address is used."""
+    pack = m.CHAT_PACKS.get(name) if isinstance(name,str) else None
+    m.check(pack is not None and adapter.PINS.get(name)==pack.sha and m.PACK_BYTES.get(name)==pack.bytes,'not_approved')
+    return pack
 
 
-def marker_bytes():
-    return json.dumps({'name':CHAT_NAME,'sha256':CHAT_SHA,'bytes':CHAT_BYTES},sort_keys=True).encode()
+def marker_bytes(pack):
+    return json.dumps({'name':pack.name,'sha256':pack.sha,'bytes':pack.bytes},sort_keys=True).encode()
 
 
 def small_file(m,path,limit,private=True):
@@ -224,13 +223,13 @@ def publish_small(m,part,target):
     m.private(target)
 
 
-def owned_stage(m,folder,create=False):
-    m.check(folder.name==CHAT_FOLDER,'storage')
+def owned_stage(m,pack,folder,create=False):
+    m.check(folder.name==pack.folder,'storage')
     if create:
         m.directory(folder)
     m.private(folder,folder=True)
     marker,part=folder/CHAT_MARKER,folder/CHAT_MARKER_PART
-    expected=marker_bytes()
+    expected=marker_bytes(pack)
     if os.path.lexists(marker):
         info=marker.lstat()
         if os.path.lexists(part):
@@ -267,8 +266,8 @@ def stage_directory(m,folder,relative,create):
     return folder
 
 
-def manifest_files(m, adapter, raw):
-    m.check(len(raw)<=MANIFEST_LIMIT and hashlib.sha256(raw).hexdigest()==CHAT_SHA)
+def manifest_files(m, adapter, pack, raw):
+    m.check(len(raw)<=MANIFEST_LIMIT and hashlib.sha256(raw).hexdigest()==pack.sha)
     try:
         doc=json.loads(raw)
         layers=doc['layers']
@@ -281,7 +280,7 @@ def manifest_files(m, adapter, raw):
         weights=0
         for i,item in enumerate([config,*layers]):
             digest,size=item['digest'],item['size']
-            m.check(type(size) is int and 0<=size<=CHAT_BYTES and
+            m.check(type(size) is int and 0<=size<=pack.bytes and
                     isinstance(digest,str) and re.fullmatch(r'sha256:[a-f0-9]{64}',digest))
             if i:
                 media=item['mediaType']
@@ -293,24 +292,24 @@ def manifest_files(m, adapter, raw):
                     m.check(size<=262144)
             files.append((digest[7:],size))
         m.check(weights==1 and len({sha for sha,_ in files})==len(files)
-                and len(raw)+sum(size for _,size in files)==CHAT_BYTES)
+                and len(raw)+sum(size for _,size in files)==pack.bytes)
         return files
     except (AttributeError,KeyError,TypeError,ValueError) as error:
         raise m.Problem('integrity') from error
 
 
-def manifest(m,adapter,folder,network):
-    parent=stage_directory(m,folder,CHAT_MANIFEST.parent,network)
-    target,part=parent/CHAT_MANIFEST.name,parent/CHAT_MANIFEST_PART
+def manifest(m,adapter,pack,folder,network):
+    parent=stage_directory(m,folder,pack.manifest.parent,network)
+    target,part=parent/pack.manifest.name,parent/CHAT_MANIFEST_PART
     if os.path.lexists(target):
         info=target.lstat()
         # A crash after publishing a verified manifest may leave both names.
         if (info.st_nlink==2 and os.path.lexists(part) and os.path.samestat(info,part.lstat())):
             raw=small_file(m,target,MANIFEST_LIMIT,private=False)
-            manifest_files(m,adapter,raw)
+            manifest_files(m,adapter,pack,raw)
             part.unlink()
         raw=small_file(m,target,MANIFEST_LIMIT)
-        return raw,manifest_files(m,adapter,raw)
+        return raw,manifest_files(m,adapter,pack,raw)
     m.check(network)
     raw=None
     if os.path.lexists(part):
@@ -318,13 +317,13 @@ def manifest(m,adapter,folder,network):
         m.check(info.st_size<=MANIFEST_LIMIT)
         if info.st_size:
             candidate=small_file(m,part,MANIFEST_LIMIT)
-            if hashlib.sha256(candidate).hexdigest()==CHAT_SHA:
+            if hashlib.sha256(candidate).hexdigest()==pack.sha:
                 raw=candidate
         if raw is None:
             part.unlink()
     if raw is None:
         m.capacity(folder,MANIFEST_LIMIT)
-        with chat_response(None) as reply:
+        with chat_response(pack,None) as reply:
             if (reply.status!=200 or reply.getheader('Content-Range') is not None
                     or reply.getheader('Content-Encoding','identity')!='identity'):
                 raise TransferError()
@@ -334,11 +333,11 @@ def manifest(m,adapter,folder,network):
             raw=reply.read(MANIFEST_LIMIT+1)
             if len(raw)>MANIFEST_LIMIT or length is not None and len(raw)!=int(length):
                 raise TransferError()
-        files=manifest_files(m,adapter,raw)
+        files=manifest_files(m,adapter,pack,raw)
         write_small(m,part,raw)
     else:
-        files=manifest_files(m,adapter,raw)
-    m.hash_checked(part,CHAT_SHA,len(raw))
+        files=manifest_files(m,adapter,pack,raw)
+    m.hash_checked(part,pack.sha,len(raw))
     publish_small(m,part,target)
     return raw,files
 
@@ -350,22 +349,22 @@ def destination_parent(m,path):
     return path
 
 
-def destination_root(m,adapter):
+def destination_root(m,adapter,pack):
     # The existing importer rejects linked destination directories. Check
     # those paths before any transfer rather than downloading a pack that
     # could never be published there.
     root=destination_parent(m,adapter.STORE)
     destination_parent(m,adapter.STORE/'blobs')
-    destination_parent(m,adapter.STORE/CHAT_MANIFEST.parent)
+    destination_parent(m,adapter.STORE/pack.manifest.parent)
     return root
 
 
-def already_installed(m,adapter):
-    target=adapter.STORE/CHAT_MANIFEST
+def already_installed(m,adapter,pack):
+    target=adapter.STORE/pack.manifest
     if not os.path.lexists(target):
         return False
     raw=small_file(m,target,MANIFEST_LIMIT,private=False)
-    m.check(hashlib.sha256(raw).hexdigest()==CHAT_SHA,'exists')
+    m.check(hashlib.sha256(raw).hexdigest()==pack.sha,'exists')
     return True
 
 
@@ -402,23 +401,24 @@ def installation_needed(m,adapter,raw,files):
     return needed
 
 
-def download_chat(m,adapter,folder):
-    chat_pin(m,adapter)
-    dest=destination_root(m,adapter)
+def download_chat(m,adapter,pack,folder):
+    m.check(adapter.unprompted(pack.name,adapter.Hardware.current().memory),'memory')
+    dest=destination_root(m,adapter,pack)
     # A previously finished install can be checked offline in phase two.
     # A different manifest at this exact tag is never replaced.
-    if already_installed(m,adapter):
+    if already_installed(m,adapter,pack):
         return
     m.capacity(folder.parent,0)
     m.capacity(dest,0)
-    owned_stage(m,folder,create=True)
+    owned_stage(m,pack,folder,create=True)
     blobs=stage_directory(m,folder,Path('blobs'),True)
-    raw,files=manifest(m,adapter,folder,True)
+    raw,files=manifest(m,adapter,pack,folder,True)
     missing=installation_needed(m,adapter,raw,files)
     stage=[stage_needed(m,blobs,sha,size) for sha,size in files]
     remaining=sum(stage)
     same_volume=dest.stat().st_dev==folder.stat().st_dev
-    install_space=missing if same_volume else 0
+    # On one APFS volume the library gets clones of the checked files.
+    install_space=missing if same_volume and not m.shares_blocks(folder,dest) else 0
     m.capacity(folder,remaining+install_space)
     if not same_volume:
         m.capacity(dest,missing)
@@ -426,18 +426,18 @@ def download_chat(m,adapter,folder):
         target,part=blob_paths(blobs,sha)
         remaining-=needed
         install_file(m,blobs,target.name,part.name,size,sha,
-                     lambda start:chat_response(sha,start),remaining+install_space)
+                     lambda start:chat_response(pack,sha,start),remaining+install_space)
     # The offline import phase independently validates the complete pack.
-    owned_stage(m,folder)
+    owned_stage(m,pack,folder)
 
 
-def clean_stage(m,folder,files):
+def clean_stage(m,pack,folder,files):
     # Remove only known artifacts of this exact marked private download.
     # Unexpected entries are never removed, even in the staging directory.
-    owned_stage(m,folder)
+    owned_stage(m,pack,folder)
     blobs=stage_directory(m,folder,Path('blobs'),False)
-    parent=stage_directory(m,folder,CHAT_MANIFEST.parent,False)
-    paths=[parent/CHAT_MANIFEST.name,parent/CHAT_MANIFEST_PART]
+    parent=stage_directory(m,folder,pack.manifest.parent,False)
+    paths=[parent/pack.manifest.name,parent/CHAT_MANIFEST_PART]
     for sha,_ in files:
         paths.extend(blob_paths(blobs,sha))
     for path in paths:
@@ -453,26 +453,48 @@ def clean_stage(m,folder,files):
         folder.rmdir()
 
 
-def import_chat(m,adapter,folder):
+def discard_chat(m,pack,folder):
+    # The person gives up a stopped download. This removes the names that a
+    # download creates in its own marked folder, and never touches the library.
+    if not os.path.lexists(folder):
+        return
+    owned_stage(m,pack,folder)
+    blobs=stage_directory(m,folder,Path('blobs'),True)
+    stage_directory(m,folder,pack.manifest.parent,True)
+    arrived={found[1] or found[2] for path in blobs.iterdir() if (found:=m.STAGED.fullmatch(path.name))}
+    for sha in arrived:
+        target,part=blob_paths(blobs,sha)
+        if os.path.lexists(target) and os.path.lexists(part):
+            # The transfer ended between the link and the removal of the first name.
+            m.check(os.path.samestat(target.lstat(),part.lstat()),'storage')
+            part.unlink()
+    try:
+        clean_stage(m,pack,folder,[(sha,None) for sha in arrived])
+    except OSError as error:
+        # Something that no download put there. It stays.
+        raise m.Problem('storage') from error
+
+
+def import_chat(m,adapter,pack,folder):
     # No connection is ever made by this phase. It runs behind the same
     # native analysis reservation as an ordinary local pack import.
-    chat_pin(m,adapter)
-    if already_installed(m,adapter):
-        result=m.chat_pack(adapter,CHAT_NAME)
+    if already_installed(m,adapter,pack):
+        result=m.chat_pack(adapter,pack.name)
         if not os.path.lexists(folder):
             return result
         try:
-            owned_stage(m,folder)
-            _,files=manifest(m,adapter,folder,False)
-            clean_stage(m,folder,files)
+            owned_stage(m,pack,folder)
+            _,files=manifest(m,adapter,pack,folder,False)
+            clean_stage(m,pack,folder,files)
         except (OSError,m.Problem):
             pass
         return result
-    owned_stage(m,folder)
-    _,files=manifest(m,adapter,folder,False)
-    result=m.chat_pack(adapter,CHAT_NAME,folder)
+    owned_stage(m,pack,folder)
+    _,files=manifest(m,adapter,pack,folder,False)
+    share=m.shares_blocks(folder,destination_root(m,adapter,pack))
+    result=m.chat_pack(adapter,pack.name,folder,share)
     try:
-        clean_stage(m,folder,files)
+        clean_stage(m,pack,folder,files)
     except (OSError,m.Problem):
         # The published pack has already been fully checked; a leftover
         # staging directory cannot invalidate it or authorize deletion.
@@ -514,15 +536,19 @@ if __name__=='__main__':
         if phase=='speech':
             copied=install(manager,folder)
             result=dict(bytes=copied,sha256=manager.VOICE_SHA)
-        elif phase in ('download_chat','import_chat'):
+        elif phase in ('download_chat','import_chat','discard_chat'):
             adapter=types.ModuleType('local_adapter')
             sys.modules[adapter.__name__]=adapter
             exec(compile(payload['adapter'],'<adapter>','exec'),adapter.__dict__)
+            pack=chat_pin(manager,adapter,payload.get('pack'))
             if phase=='download_chat':
-                download_chat(manager,adapter,folder)
-                result=dict(ready=True,sha256=CHAT_SHA)
+                download_chat(manager,adapter,pack,folder)
+                result=dict(ready=True,sha256=pack.sha)
+            elif phase=='discard_chat':
+                discard_chat(manager,pack,folder)
+                result=dict(bytes=0,sha256=pack.sha)
             else:
-                result=import_chat(manager,adapter,folder)
+                result=import_chat(manager,adapter,pack,folder)
         else:
             raise TransferError()
     except Cancelled:

@@ -25,6 +25,7 @@ Use a private, writable, local directory on Apple silicon. Allow at least 22 GiB
 | Homebrew Python 3.11 and 3.14 under `/opt/homebrew`, including `/opt/homebrew/bin/python3` | Data reader, preparation tools and Mac helpers |
 | Google Chrome or a local Chromium executable selected with `CHROMIUM_BIN` | Offline renderer check for literal document references and journal reopening |
 | uv 0.11.26 | Installs pinned Python packages under `.private/` |
+| Ollama 0.30.10, made for macOS 26 and newer | Runs the chat models. The guided setup brings it along. A build by hand needs [exactly this version](LOCAL-MODELS.md#a-build-without-the-setup-kit) |
 
 Use `node --version`, `npm --version`, `rustc --version`, `uv --version` and `xcrun --sdk macosx --show-sdk-version` to compare your setup. This is one tested development environment. Other host combinations and distribution to another Mac need their own qualification.
 

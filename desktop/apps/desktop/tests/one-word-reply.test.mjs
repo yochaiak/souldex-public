@@ -119,14 +119,16 @@ test('a document proposed without a file format is answered in the chat unless t
   let output
   const calls=installModel(t,()=>output,'writing'),options=()=>({signal:abort(),phase(){},delta(){}})
   // With a real local model each of these ended as "I couldn't finish the document".
-  for(const [text,locale,reply] of [
-    ['What is the capital of France? One short sentence.','en','The capital of France is Paris.'],
+  // A text of one's own needs no plan, so no document can be proposed for it.
+  for(const [text,locale,reply,purposes=['chat']] of [
+    ['What is the capital of France? One short sentence.','en','The capital of France is Paris.',['orchestrate','chat']],
+    ['Write two sentences about the history of Paris.','en','Paris grew around an island in the Seine.',['orchestrate','chat']],
     ['Write a polite two-sentence email asking to move a meeting to Thursday.','en','Dear Dana, could we move our meeting to Thursday? Thank you for your flexibility.'],
     ['כתוב אימייל מנומס בשני משפטים שמבקש להעביר פגישה ליום חמישי.','he','שלום דנה, אפשר להעביר את הפגישה ליום חמישי? תודה על הגמישות.']
   ]){
     output=reply;calls.length=0
     const result=await execute(conversation([message(text)]),locale,options())
-    assert.deepEqual(calls.map(call=>call.purpose),['orchestrate','chat'],text)
+    assert.deepEqual(calls.map(call=>call.purpose),purposes,text)
     assert.ok(result.content.includes(reply),text)
     assert.equal(result.writing,undefined,text)
   }
@@ -154,10 +156,15 @@ test('a program proposed next to a plain document is left out, and a request for
   }
   // With a real local model each of these ended as "The project exceeded the local context".
   for(const messages of [
-    [message('Write a short letter to my landlord about a broken heater.')],
-    [message('צור מסמך Word עם רשימת ציוד לטיול בגשם.')],
+    [message('Write a short letter to my class about head lice and how to treat them.')],
+    [message('צור מסמך Word עם הסבר על חרקים בגינה.')],
     [{id:'first',role:'user',content:'Write a letter to my landlord.'},draft,message('Make it a little shorter and warmer.')]
   ])assert.deepEqual(await purposes(messages),['orchestrate','writing'],messages.at(-1).content)
+  // These are texts of one's own. Nothing is planned for them.
+  for(const messages of [
+    [message('Write a short letter to my landlord about a broken heater.')],
+    [message('צור מסמך Word עם רשימת ציוד לטיול בגשם.')]
+  ])assert.deepEqual(await purposes(messages),['writing'],messages.at(-1).content)
   for(const [text,extra] of [
     ['Build a habit tracker and write a report about it.'],
     ['Create a website for my bakery and write a letter that announces it.'],

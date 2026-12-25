@@ -1,5 +1,6 @@
 import type {Locale} from './kinds'
 import type {DraftIdentity} from './identityLearning'
+import {commonForms} from './hebrewForms.ts'
 
 export type FactualRisk='ordinary'|'factual'|'complex'
 export type FactualEvidence={id:number,text:string,title?:string}
@@ -7,7 +8,8 @@ type ClaimKind='explanation'|'attribution'|'quantity'|'implication'|'reference'|
 type ClaimStatus='source'|'computed'|'provisional'|'omitted'
 export type FactualAudit={version:1,risk:FactualRisk,revised:boolean,claims:{kind:ClaimKind,status:ClaimStatus}[],
   counts:Record<ClaimStatus,number>}
-type Options={risk:FactualRisk,locale:Locale,evidence?:FactualEvidence[],revised?:boolean,question?:string,showNote?:boolean,identities?:DraftIdentity[]}
+type Options={risk:FactualRisk,locale:Locale,evidence?:FactualEvidence[],revised?:boolean,question?:string,showNote?:boolean,identities?:DraftIdentity[],
+  apart?:boolean} // The caller shows the sentence next to a document, not inside it.
 
 const segmenter=new Intl.Segmenter('und',{granularity:'sentence'})
 const refs=/\[S\d{1,5}(?:\s*[,;]\s*S?\d{1,5})*\]/giu
@@ -21,8 +23,11 @@ const nonFactualTask=/^(?:please\s+)?(?:translate|rewrite|rephrase|proofread|cor
 const casual=/^(?:hi|hello|hey|good (?:morning|evening|night)|thanks(?: a lot)?|thank you|okay|ok|yes|no|sounds good|how are you|שלום|היי|הי|בוקר טוב|ערב טוב|לילה טוב|תודה(?: רבה)?|בסדר|אוקיי|כן|לא|מה שלומך)[!?.\s]*$/iu
 const creative=/^(?:please\s+)?(?:write|tell|make up|invent|compose|draft)\s+(?:me\s+)?(?:a\s+)?(?:fictional|imaginary|poem|joke|fairy tale|short story)\b|^(?:כתוב|כתבי|תכתוב|תכתבי|ספר|ספרי|תמציא)\s+(?:לי\s+)?(?:שיר|בדיחה|סיפור דמיוני|אגדה)(?:\s|$)/iu
 
+// The same request from a woman or a group.
+const plainTask=(question:string)=>{const asked=commonForms(question);return creative.test(asked)||nonFactualTask.test(asked)}
+
 export function classifyFactualRisk(question:string,hasEvidence=false):FactualRisk{
-  if((creative.test(question.trim())||nonFactualTask.test(question.trim()))&&!/\b(?:fact.check|verify accuracy)\b|בדוק את העובדות|אמת את העובדות/iu.test(question))return 'ordinary'
+  if(plainTask(question.trim())&&!/\b(?:fact.check|verify accuracy)\b|בדוק את העובדות|אמת את העובדות/iu.test(question))return 'ordinary'
   if(hasEvidence||requestComplex.test(question)||attribution.test(question)||mathematical.test(question))return 'complex'
   if(casual.test(question.trim()))return 'ordinary'
   return 'factual'
@@ -189,6 +194,24 @@ function arithmetic(line:string){
 }
 function sourceRefs(s:string){return [...s.matchAll(refs)].flatMap(m=>(m[0].match(/\d+/gu)??[]).map(Number))}
 
+// One of these sentences stands above an answer about the world.
+const notes={he:{source:'התייחסתי לקטעים שיכולתי לבדוק. פרטים נוספים בתשובה הם הסבר כללי שטרם אומת באופן עצמאי.',memory:'זהו הסבר לפי הידע הזמין לי במצב מקומי. לא הצלחתי לאמת את הפרטים באופן עצמאי.'},
+  en:{source:'I checked the available passages. Other details are a general explanation that I could not independently verify.',memory:'This is my best explanation from the available local knowledge. I could not independently verify the details.'}}
+const marks={he:' (פרט שלא אומת)',en:' (unverified detail)'}
+export const provisional=(audit?:FactualAudit)=>!!audit&&audit.risk!=='ordinary'&&(audit.counts.provisional>0||audit.counts.omitted>0)
+export const memoryNote=(locale:Locale)=>notes[locale].memory
+/** The local model copies the sentence and the mark from earlier answers.
+ * A text without them can be reviewed again and then carries each only once. */
+export function withoutNotes(text:string,keepMarks=false){
+  let note:string|undefined
+  for(const sentence of [...Object.values(notes.he),...Object.values(notes.en)])if(text.includes(sentence)){
+    note??=sentence
+    text=text.split(sentence).map((part,i)=>i?part.replace(/^[ \t]*\n{0,2}/u,''):part).join('')
+  }
+  if(!keepMarks)for(const mark of Object.values(marks))text=text.split(mark).join('').split(mark.trim()).join('')
+  return {text,note}
+}
+
 export function reviewFactualAnswer(text:string,options:Options){
   const {risk,locale,evidence=[],revised=false,question='',showNote=true,identities=[]}=options
   const he=locale==='he', index=evidenceIndex(evidence), sourced=sourcedAbsence(index)
@@ -197,7 +220,7 @@ export function reviewFactualAnswer(text:string,options:Options){
   // Only ordinary exchanges and explicitly requested labels are exempt.
   // A short factual answer can still identify a place, entity or mechanism.
   if(!evidence.length&&(risk==='ordinary'||labelRequest.test(question.trim()))&&!detailRequest.test(question)&&/^[\p{L}\p{M}]+(?:\s+[\p{L}\p{M}]+)?$/u.test(text.trim())&&!/^(?:yes|no|true|false|כן|לא|נכון|שגוי)$/iu.test(text.trim())&&claimKind(text)==='explanation')return {content:text,audit,needsReview:false}
-  if(risk==='ordinary'&&(creative.test(question)||nonFactualTask.test(question)))return {content:text,audit,needsReview:false}
+  if(risk==='ordinary'&&plainTask(question))return {content:text,audit,needsReview:false}
   let needsReview=false,fence=false,codeFence=false,formula=false,removed=0,markedDetail=false,markedAbsence=false
   const quoted=new Set<number>()
   const quotedText=new Set<string>()
@@ -244,12 +267,17 @@ export function reviewFactualAnswer(text:string,options:Options){
     }
     // Keep citation suffixes bound to the preceding sentence even if ICU
     // treats the bracket as a new sentence after punctuation.
-    const clauses:string[]=[]
+    // It also separates the closing ** after "?" and "!" from its sentence.
+    const clauses:{part:string,close:string}[]=[]
     for(const part of pieces(line)){
-      if(clauses.length&&bareCitation.test(part))clauses[clauses.length-1]+=part
-      else clauses.push(part)
+      const before=clauses.at(-1),close=before&&/[?!.…]$/u.test(before.part)?/^(?:\*{1,3}|_{1,3})(?=\s|$)/u.exec(part)?.[0]??'':''
+      if(before&&bareCitation.test(part))before.part+=part
+      else if(before&&close){
+        before.close+=close
+        if(part.length>close.length)clauses.push({part:part.slice(close.length),close:''})
+      }else clauses.push({part,close:''})
     }
-    return clauses.map(part=>{
+    const judged=(part:string)=>{
       const kind=claimKind(part), refIds=sourceRefs(part)
       const witnesses=index.get(normalized(part))??[]
       if(witnesses.length&&!selfVerification.test(part)){
@@ -291,11 +319,12 @@ export function reviewFactualAnswer(text:string,options:Options){
       for(const figure of figures(substantive))pendingFigures.add(figure)
       if(!markedDetail&&!displayed&&risk!=='ordinary'&&showNote&&!evidence.length&&(kind==='attribution'||kind==='quantity')&&!uncertain.test(substantive)){
         markedDetail=true
-        const suffix=he?' (פרט שלא אומת)':' (unverified detail)'
+        const suffix=he?marks.he:marks.en
         return cleaned.trimEnd()+suffix+(cleaned.endsWith(' ')?' ':'')
       }
       return cleaned
-    }).join('')
+    }
+    return clauses.map(({part,close})=>{const kept=judged(part);return kept?kept+close:''}).join('')
   })
   let content=lines.join('\n').replace(/\n{3,}/gu,'\n\n').trim()
   if(evidence.length&&(audit.counts.provisional||removed)&&(!audit.counts.source||pendingFigures.size)){
@@ -319,14 +348,14 @@ export function reviewFactualAnswer(text:string,options:Options){
     }
     if(snippets.length)content+=(content?'\n\n':'')+(he?'**קטעים מהמקור**':'**Source passages**')+'\n\n'+snippets.join('\n\n')
   }
+  let note:string|undefined
   if(audit.counts.provisional||removed){
-    const note=he?(evidence.length?'התייחסתי לקטעים שיכולתי לבדוק. פרטים נוספים בתשובה הם הסבר כללי שטרם אומת באופן עצמאי.':'זהו הסבר לפי הידע הזמין לי במצב מקומי. לא הצלחתי לאמת את הפרטים באופן עצמאי.'):
-      (evidence.length?'I checked the available passages. Other details are a general explanation that I could not independently verify.':'This is my best explanation from the available local knowledge. I could not independently verify the details.')
+    note=notes[he?'he':'en'][evidence.length?'source':'memory']
     if(!content){
       content=he?'אין לי כרגע בסיס מספיק לתשובה מדויקת.':'I don’t have enough evidence here for a precise answer.'
-    }else if(showNote)content=note+'\n\n'+content
+    }else if(showNote&&!options.apart)content=note+'\n\n'+content
   }
-  return {content,audit,needsReview}
+  return {content,audit,needsReview,note:showNote?note:undefined}
 }
 
 // Only short, explicitly ordinary exchanges stream tokens directly. The

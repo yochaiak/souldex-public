@@ -1,3 +1,4 @@
+import {wantsShorter} from './requestWords.ts'
 import {unified} from 'unified'
 import markdown from 'remark-parse'
 import gfm from 'remark-gfm'
@@ -202,22 +203,101 @@ export function changedNumbers(before:string,after:string,request:string){
 }
 
 // Sometimes the local model only reports that it is done, as in "The revised
-// document is ready." That sentence is no replacement for the document.
+// document is ready." or "המסמך נשמר כ-PDF." That sentence is no replacement for the document.
+const madeFile=/\b(?:document|draft|version|file|letter|text|message)\b.{0,60}\b(?:is|are|was|were|has been|have been)\b.{0,30}\b(?:created|generated|converted|exported|produced)\b.{0,40}\b(?:pdf|word|docx)\b|(?:המסמך|הגרסה|הקובץ|המכתב|הטקסט|ההודעה|הטיוטה).{0,60}(?:נשמרה?|נוצרה?|הופקה?|הומרה?|יוצאה?)(?!\p{L}).{0,40}(?:pdf|word|docx|וורד|קובץ)/iu
 const doneReport=/^(?:done|finished|all set)\b|\b(?:document|draft|version|file|letter|text|changes?|revision)\b.{0,60}\b(?:is|are|was|were|has been|have been)\b.{0,30}\b(?:ready|done|completed?|updated|revised|shortened|applied|made|changed|edited|rewritten|saved)\b|^(?:here is|here[’']s|this is) (?:the|your)\b.{0,60}\b(?:document|draft|version|file|letter|text)\b|^i(?:[’']ve| have)? (?:updated|revised|shortened|changed|edited|rewritten|rewrote|added|made)\b|(?:המסמך|הגרסה|הקובץ|המכתב|הטקסט|הטיוטה|השינוי|השינויים|העדכון).{0,60}(?:מוכן|מוכנה|מוכנים|עודכנה?|בוצעו?|קוצרה?|תוקנה?|שונתה|שונה)(?!\p{L})|^(?:הנה|להלן) .{0,40}(?:הגרסה|המסמך|הטקסט|המכתב)(?!\p{L})|^(?:עדכנתי|קיצרתי|שיניתי|תיקנתי|הוספתי|ערכתי)(?!\p{L})/iu
-export const onlyReports=(body:string)=>body.length<=160&&!body.includes('\n')&&doneReport.test(body)
+export const onlyReports=(body:string)=>body.length<=160&&!body.includes('\n')&&(doneReport.test(body)||madeFile.test(body))
+
+/** What SOULDEX itself says about a document. After "I like it." and "Save the
+ * letter as a PDF." the small model copied "I haven’t changed the document. Tell me
+ * what to change in it" from the conversation, once as "haven-’t", and the PDF held only this. */
+export const ownSentence=(text:string)=>/^\s*(?:I have(?: not|n\P{L}{0,3}t) changed the document|Restored version \d|(?:Good\. )?The document stays as it is|לא שיניתי את המסמך|חזרתי לגרסה \d|(?:מצוין\. )?המסמך נשאר כמו שהוא)/iu.test(text)
+/** A paragraph of an answer that only reports on the document. The chat answered "I like it." with "The letter has
+ * been saved as a Word document and is now stored in your local workspace. You can access it from your project
+ * folder.", and the model repeated that too when it was asked for a PDF. */
+export const onlyOfDocument=(part:string)=>ownSentence(part)||part.length<=400&&!part.trim().includes('\n')&&onlyReports(part.trim().split(/(?<=[.!?])\s/u)[0])
+/** Also "I did not change anything, because I cannot tell which place you mean". The model may see that question, but it is no letter. */
+export const noLetter=(line:string)=>onlyReports(line)||ownSentence(line)||/^\s*(?:I did(?: not|n\P{L}{0,3}t) change anything|לא שיניתי כלום)[,.]/iu.test(line)
 
 // When the request names a format, the local model likes to end the text with a
 // note about the file: "The speech is ready to be shown in Word." Or it
 // describes its own version. Neither belongs in the document.
-const fileNote=/^[^\p{L}\p{N}]*(?:(?:this|the|your) (?:document|letter|speech|text|proposal|invitation|version|file|draft|sheet)\b (?:is ready|is formatted|has been (?:created|formatted|saved)|can be (?:converted|copied|pasted))\b[\s\S]{0,160}\b(?:word|pdf|docx|google docs)\b|(?:המסמך|הנאום|המכתב|ההזמנה|ההצעה|הטקסט|הקובץ|הגרסה|הדף)(?: הזה| הזו| הזאת)? (?:מוכן|מוכנה|נוצרה?|יוגדר|תוגדר|יי?ראה|תי?ראה|יוכנס|תוכנס|(?:ניתן|ניתנת) ל(?:הפוך|המיר|העביר|המרה|העברה))(?!\p{L})[\s\S]{0,160}(?:\b(?:word|pdf|docx|google docs)\b|(?<!\p{L})[בכל]?קובץ)|(?:this (?:version|revision)|הגרסה הזו)(?!\p{L})[\s\S]{0,400}(?:let me know|if you(?:[’']d| would) like|אם תרצ|אשמח ל))/iu
-export function withoutFileNote(text:string){
+const fileNote=/^[^\p{L}\p{N}]*(?:(?:please )?note\s*:\s*|(?:הערה|לתשומת לב(?:ך|כם))\s*:\s*)?(?:(?:this|the|your) (?:document|letter|speech|text|proposal|invitation|version|file|draft|sheet|message|notice|offer)\b (?:is ready|is formatted|is intended|has been (?:written|prepared|created|generated|formatted|saved)|can be (?:converted|copied|pasted))\b[\s\S]{0,160}\b(?:word|pdf|docx|google docs)\b|(?:המסמך|הנאום|המכתב|ההזמנה|ההצעה|הטקסט|הקובץ|הגרסה|הדף|ההודעה)(?: ה?זה| ה?זו| ה?זאת)? (?:מוכן|מוכנה|נוצרה?|נשמרה?|יוגדר|תוגדר|יי?ראה|תי?ראה|יוכנס|תוכנס|(?:ניתן|ניתנת) ל(?:הפוך|המיר|העביר|המרה|העברה))(?!\p{L})[\s\S]{0,160}(?:\b(?:word|pdf|docx|google docs)\b|(?<!\p{L})[בכל]?קובץ)|(?:this (?:version|revision)|הגרסה הזו)(?!\p{L})[\s\S]{0,400}(?:let me know|if you(?:[’']d| would) like|אם תרצ|אשמח ל))/iu
+function withoutLastParts(text:string,drop:(part:string)=>boolean){
   const parts=text.trimEnd().split(/\n{2,}/u),count=parts.length
-  while(parts.length>2&&parts.at(-1)!.length<=500&&fileNote.test(parts.at(-1)!)){
+  while(parts.length>2&&parts.at(-1)!.length<=500&&drop(parts.at(-1)!)){
     parts.pop()
     if(/^\s*[-*_]{3,}\s*$/u.test(parts.at(-1)!))parts.pop()
   }
   return parts.length<count?parts.join('\n\n'):text
 }
+// "Note: This letter is intended for official communication and should be delivered via email."
+// "This invitation is intended for adults only" and "The document is ready for collection" stay.
+const useNote=/^[^\p{L}\p{N}]*(?:(?:please )?note\s*:\s*(?:this|the|your) (?:document|letter|message|text|e-?mail|invitation|notice|offer|speech) (?:is (?:ready|intended|formatted) (?:to be (?:saved|sent|delivered|printed|copied|exported|used)|for (?:(?:official|formal|professional|written) (?:communication|correspondence|records?|submission|delivery)|delivery|sending|printing|saving|export|download))|(?:should|can|may) be (?:saved|delivered|sent|printed|copied))\b|(?:הערה|לתשומת לב(?:ך|כם))\s*:\s*(?:המסמך|המכתב|ההודעה|הטקסט|ההזמנה|ההצעה)(?: ה?זה| ה?זו| ה?זאת)? (?:(?:מוכ(?:ן|נה)|מיועדת?) ל(?:שליחה|הדפסה|שמירה|הצגה|הורדה|העתקה|תיעוד|תקשורת רשמית|שימוש רשמי)|(?:ניתן|אפשר) ל(?:שלוח|הדפיס|העתיק|שמור))(?!\p{L}))(?![\s\S]*(?:\d|\bonly\b|(?<!\p{L})(?:בלבד|רק)(?!\p{L})))/iu
+// Only a change that adds something about the file itself may end with such a sentence. "Shorten it and save it as a Word document" may not.
+const saving=/\b(?:save|export|download|convert|create|make|send|give|turn|need|want)\b[^.!?\n]{0,40}?\b(?:as|to|into|in)\b (?:an? )?(?:new )?(?:word|pdf|docx)\b(?: (?:file|document|format|version))?|(?<!\p{L})(?:ו?ת?שמ(?:ו?ר|ר[יו])|ו?ת?ייצא[יו]?|ו?ת?מיר[יו]?|ו?המר|ו?ת?(?:הפוך|הפכ[יו])|ו?ת?(?:כין|כינ[יו])|ו?ת?(?:שלח|שלח[יו])|ו?תנ?[ןיו]?)(?!\p{L})[^.!?\n]{0,40}?(?<!\p{L})[כבל][־-]? ?(?:(?:קובץ|מסמך|פורמט) ?)?(?:word|pdf|docx|וורד)(?!\p{L})|(?<!\p{L})ו?ת?שמ(?:ו?ר|ר[יו])(?!\p{L})[^.!?\n]{0,40}?(?<!\p{L})כ(?:קובץ|מסמך)(?!\p{L})/giu
+const adding=/\b(?:add|write|mention|say|state|include|note)\b|וסי?[פף]|(?<!מ)כתו?ב|ציי?[ןנ]|זכי?ר/iu
+const aboutFile=(request:string)=>adding.test(request)&&/\b(?:word|pdf|docx|file)\b|קובץ|מסמך|וורד/iu.test(request.replace(saving,' '))
+/** `request` is given for a change of a text. */
+export const withoutFileNote=(text:string,request='')=>aboutFile(request)?text:withoutLastParts(text,part=>fileNote.test(part)||useNote.test(part))
+// Under the letter it explained why it did not do what was asked: "Note: The
+// request to change the price does not apply to this letter."
+const requestNote=/^[^\p{L}\p{N}]*(?:(?:please )?note\b|הערה(?!\p{L})|שימו לב(?!\p{L}))[\s\S]*?(?:\b(?:the|your|this) request\b|\b(?:the|this) (?:letter|document|text|message) (?:is|was) (?:written|phrased|worded)\b|(?<!\p{L})(?:הבקשה|בקשתך)(?!\p{L})|(?:המכתב|המסמך|הטקסט) (?:מנוסח|נוסח|נכתב|כתוב)(?!\p{L}))[\s\S]{0,160}?(?:\bnot\b|n[’']t\b|(?<!\p{L})ו?(?:לא|אינו|אינה|אין)(?!\p{L}))/iu
+export const withoutRequestNote=(text:string,before:string)=>withoutLastParts(text,part=>requestNote.test(part)&&!before.includes(part.trim()))
+
+// The local model may also refuse, and that is no document either. After "Save
+// the letter as a PDF" it wrote "I cannot save files or generate PDFs directly."
+const refusal=/^[^\p{L}\p{N}]*(?:(?:(?:i am|i[’']m) (?:very |so |really )?sorry|sorry|unfortunately|i apologi[sz]e)[,.]?\s+(?:but )?)?i(?: can(?:not|[’']t| not)| will not| won[’']t| am (?:unable|not able) to|[’']m (?:unable|not able) to| (?:do not|don[’']t) have the (?:capability|ability|option|functionality|tools?) to) (?:directly )?(?:assist|help|support|fulfil+|comply|create|generate|write|provide|produce|draft|suggest|recommend|do (?:this|that)|make (?:this|that)|(?:save|export|convert|modify|process|edit|access)\b[^.\n]{0,60}\b(?:files?|pdfs?|docx))\b|^[^\p{L}\p{N}]*(?:(?:אני )?מצטערת?[,.]?\s+(?:אבל |אך )?|לצערי,?\s+)?(?:אני )?(?:לא (?:יכולה?|אוכל|ניתן)|אינ?ני יכולה?|איני יכולה?|אין באפשרותי|אין לי (?:את )?ה?(?:אפשרות|יכולת|כלים)|אסור לי) (?:לייצר|לעזור|לסייע|לספק|ליצור|לכתוב|להציע|לבצע|למלא|להעניק|להמליץ|לתמוך|להכין|(?:לתרום|להפיק|לשתף)(?=[^.\n]{0,40}(?:תוכן|הודע|טקסט|כתיב))|(?:לשמור|לייצא|להמיר|להפיק)(?=[^.\n]{0,60}(?:קובץ|קבצים|קובצי|pdf)))(?!\p{L})/iu
+const declines=/can[’']?t|cannot|can not|won[’']?t|will not|unable|not able|(?:not|n[’']?t) have the (?:capability|ability|option|functionality|tools?)|refus|declin|reject|sorry|apolog|(?<!\p{L})(?:לא (?:יכולה?|יכולים|אוכל|נוכל|ניתן)|מצטער|[א-ת]{0,2}(?:סירוב|סרב|התנצל)|ש?אין (?:ל[א-ת"'-]+ (?:את )?ה?(?:אפשרות|יכולת|כלים)|ב?אפשרות))/iu
+// "To save the letter as a PDF, copy the text into Word" is no version of the letter either.
+// There are many ways to ask for a file, so it is enough that the request names one.
+const namesFile=/\b(?:pdfs?|docx|word|files?)\b|(?<!\p{L})[והבלכמ]{0,2}(?:קובץ|קבצים|קובצי|וורד)(?!\p{L})/iu
+// "I would like to file a complaint" and "not a word from you" are no talk about files.
+const talksOfFiles=/\b(?:pdfs?|docx|word (?:documents?|files?|processors?|format)|files?(?! (?:an?|the|this|my|our|for|suit|charges|complaints?)\b))\b|(?<!\p{L})[והבלכמ]{0,2}(?:קובץ|קבצים|קובצי|וורד)(?!\p{L})/iu
+const speaksOfFiles=(text:string)=>talksOfFiles.test(text)||/\bWord\b/u.test(text)
+// Only a file was asked for, so most of the letter cannot be missing, also when the letter itself speaks of a file.
+const namesSize=/\b(?:versions?|lines?|sentences?|summar\p{L}*|only|just|half|words|paragraphs?|points?)\b|גרסה|שור(?:ה|ות)|משפט|סיכו?ם|תמצי?ת|(?<!\p{L})רק(?!\p{L})|חצי|מילים|פסק(?:ה|ת|אות)/iu
+const explainsSaving=(text:string,request:string,before:string)=>namesFile.test(request)&&!aboutFile(request)&&speaksOfFiles(text)&&
+  (keptWords(before,text)<.34&&(!speaksOfFiles(before)||otherText(before,text))||text.length<before.length*.4&&!wantsShorter(request)&&!namesSize.test(request))
+// The larger model says it and then writes the whole letter, so the PDF began with "I do not have the capability to
+// generate PDFs. You can copy the text." Above a letter that nobody wants to refuse anything with, this is not part of it.
+const cannotSave=/\b(?:can(?:not|[’']t| not)|unable|not able|do(?:es)? not have|don[’']t have|not (?:possible|supported)|you (?:can|could|may|need to)(?: then| simply)? (?:copy|paste|save)|copy (?:it|this|and (?:paste|save)))\b|(?<!\p{L})(?:אין לי|אין באפשרותי|לא (?:יכולה?|אוכל|ניתן|אפשר)|אינ?ני|להעתיק|תעתיקי?|העתיקו?)(?!\p{L})/iu
+const saves=/\b(?:save|export|download)\b|(?<!\p{L})(?:לשמור|לייצא|להוריד|להורדה)(?!\p{L})/iu
+export function withoutSavingTalk(text:string,request:string,before:string){
+  const first=before.split('\n').find(line=>line.trim())?.trim()??'',from=/^\s*#\s[^\n]*\n\s*/u.exec(text)?.[0].length??0
+  const title=from?0:/^#\s+\S/mu.exec(text)?.index??0,at=title||(first.length>3?text.indexOf('\n'+first,Math.max(0,from-1))+1:0),talk=text.slice(from,at).trim()
+  return talk&&namesFile.test(request)&&(speaksOfFiles(talk)||saves.test(talk))&&cannotSave.test(talk)&&!declines.test(request)&&!before.includes(talk.split('\n')[0])
+    ?text.slice(0,from)+text.slice(at):text
+}
+
+// Such an answer can also look like a letter. Asked for a letter to a landlord,
+// it wrote "Hello Mr. Novak, ... I cannot prepare an exact letter for your
+// request. If you give me more details ... Regards, the system". A real letter
+// may say "I cannot write to everybody", but it does not talk about the request.
+const textKind=/letter|message|text|e-?mail|invitation|speech|greeting|מכתב|הודעה|טקסט|מייל|הזמנה|נאום|ברכה/iu
+const cannotWrite=/\bi(?: can(?:not|[’']t| not)| am (?:unable|not able) to|[’']m (?:unable|not able) to) (?:write|prepare|draft|compose|create|generate|produce)\b[^.!?\n]{0,40}\b(letter|message|text|e-?mail|invitation|speech|greeting)\b|(?<!\p{L})(?:אני )?(?:לא (?:יכולה?|אוכל|ניתן)|אינ?ני יכולה?|אין באפשרותי) (?:להכין|לכתוב|ליצור|לנסח|לחבר)(?!\p{L})[^.!?\n]{0,40}(?<!\p{L})ה?(מכתב|הודעה|טקסט|מייל|הזמנה|נאום|ברכה)(?!\p{L})/iu
+const aboutRequest=/\b(?:your|this|the) request\b|\b(?:more|further|additional|specific|exact|enough|no|the) (?:information|details)\b|\b(?:language model|ai assistant)\b|(?<!\p{L})[לב]?ה?(?:בקשה (?:שלך|שלכם|הזו|הזאת)|בקשתך|בקשתכם)(?!\p{L})|(?<!\p{L})(?:אין לי|ללא|בלי) (?:מספיק )?(?:מידע|פרטים|גישה)(?!\p{L})|(?<!\p{L})(?:פרטים|מידע) (?:נוספים|נוסף|מדויקים|מדויק)(?!\p{L})|(?<!\p{L})(?:מודל שפה|בינה מלאכותית)(?!\p{L})/iu
+// "Dana, I can't write the speech without more details" is a real message. The request names the speech too, after the message.
+const hiddenRefusal=(text:string,request:string)=>{
+  const found=cannotWrite.exec(text),kind=(found?.[1]??found?.[2])?.toLowerCase()
+  return !!kind&&aboutRequest.test(text)&&request.toLowerCase().indexOf(kind)<=Math.max(0,request.search(textKind))
+}
+/** The text refuses the request. A letter that is meant to say no does not count.
+ * `before` is the version that is changed, and empty for a new text and for a translation. */
+export const refuses=(text:string,request:string,before='')=>(refusal.test(text)||hiddenRefusal(text,request))&&!declines.test(request)||!!before&&explainsSaving(text,request,before)
+
+// Asked to raise a rent that the letter does not mention, it wrote about the
+// request: "The rent has been adjusted." In 126 measured changes at least a
+// third of the words were in both texts, in such replies never more than 28%.
+const common=new Set('the and for has have had been was were are that this with you your not but can will would from any all our their its they him her she who what when please let know may could should there here into about more than also only then them these those הוא היא אני שלי שלך זאת אבל אשר כדי יותר רק עוד הם הן לנו לכם'.split(' '))
+export function otherText(before:string,after:string){
+  const words=(text:string)=>new Set((text.toLowerCase().match(/\p{L}{3,}/gu)??[]).filter(word=>!common.has(word)))
+  const was=words(before),now=words(after)
+  return was.size>=12&&[...was].filter(word=>now.has(word)).length<Math.min(was.size,Math.max(1,now.size))/3
+}
+
+/** One line in the place of a whole letter, with hardly a word of it or of the request, is an answer and no letter. */
+export const onlyAnswers=(before:string,after:string,request:string)=>!after.trim().includes('\n')&&before.split('\n').filter(line=>line.trim()).length>2&&otherText(before+'\n'+request,after)
 
 // The local model may only write a quotation mark differently: ש\"ח for ש"ח.
 const spelled=(text:string)=>text.replace(/\\(?=["'“”״׳])/gu,'').replace(/[^\S\n]+$/gmu,'').trim()
@@ -275,11 +355,14 @@ export function withoutRepeatedLines(text:string,most:number,given=''){
 }
 
 // A reply that should be one title: `# "Thank you, friends"`, `Title: Thank you`.
-export function givenTitle(raw:string){
+export function givenTitle(raw:string,text=''){
   const line=raw.split('\n').map(part=>part.trim()).find(Boolean)??''
   const title=line.replace(/^#+\s*/u,'').replace(/\*\*|__|\x60/gu,'').replace(/^(?:(?:new |suggested )?title|ה?כותרת(?: ה?חדשה)?)\s*:\s*/iu,'')
     .replace(/^.*(?:→|->)\s*/u,'').replace(/^["“”„״«']+|["“”״»']+\.?$/gu,'').trim()
-  return title.length<=120&&!/[\p{C}]/u.test(title)&&!onlyReports(title)?title:''
+  // "Hello Noa,", "Today, 5 April 2025" and "I am ill today." are the first line of the letter.
+  const first=text.trim().split('\n')[0].trim(),flat=(part:string)=>(part.toLowerCase().match(/[\p{L}\p{N}]+/gu)??[]).join(' ')
+  const opens=!!first&&flat(first).startsWith(flat(title))&&/[,.:!]$|(?<!\d)20\d\d(?!\d)/u.test(first)
+  return title.length<=120&&!/[\p{C}]|,$/u.test(title)&&!opens&&!onlyReports(title)?title:''
 }
 
 // Check numbers at the same positions, including sign, decimals and units

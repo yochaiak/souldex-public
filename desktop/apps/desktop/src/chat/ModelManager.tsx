@@ -8,27 +8,39 @@ import {voice} from './voice'
 import {modelIssue,modelIssueText} from './modelNotice'
 import {SpeechTranscript,type RecordingText,type SpeechCue,type TranscriptMode} from './SpeechTranscript'
 import {captureMicrophone,recordingLimit} from './microphone'
+import {ModelAdvice,ModelCard,memory,size,type Offer,type OfferedPack} from './ModelChoice'
 import './ModelManager.css'
 
-type Profile={name:string, bytes:number, maxContext:number, recommended:boolean, quant:string, sha256:string}
-type Pack={name:string, bytes?:number|null, installed:boolean, sha256:string, external?:boolean}
+type Profile={name:string, bytes:number, maxContext:number, automatic?:boolean, quant:string, sha256:string}
+type Pack={name:string, bytes?:number|null, installed:boolean, sha256:string, external?:boolean, offer?:Offer|null}
 type ImagePack={name:string,bytes:number,sha256:string,installed:boolean,runtime:boolean,minimumRam:number,ready?:boolean,plan?:'sequential'|'streaming'}
 type Inventory={profiles:Profile[], packs:Pack[], missing:number, ram:number, pressure:number, free:number,
-  reserve:number, cores:number, ollama:boolean, cliSha256?:string, image?:ImagePack}
+  reserve:number, cores:number, ollama:boolean, downloads:boolean, cliSha256?:string, image?:ImagePack}
 type Reply={error?:string, cancelled?:boolean, bytes?:number, probed?:boolean, text?:string, cues?:SpeechCue[], sha256?:string}
-type Action='download_speech'|'download_chat'|'download_status'|'cancel_download'|'inventory'|'verify'|'import'|'speech_probe'|'transcribe'|'mic_transcribe'|'speech_cancel'|'speech_external'|'speech_internal'|'image_import'|'image_probe'|'image_cancel'
-const size=(bytes:number)=> (bytes/2**30).toFixed(1)+' GiB'
+type Action='download_speech'|'download_chat'|'discard_chat'|'download_status'|'cancel_download'|'inventory'|'verify'|'import'|'speech_probe'|'transcribe'|'mic_transcribe'|'speech_cancel'|'speech_external'|'speech_internal'|'image_import'|'image_probe'|'image_cancel'
 const VOICE='ggml-small.bin'
-const COMPACT='qwen3:4b-instruct'
-const COMPACT_BYTES=2497294662
-const COMPACT_SHA='0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0'
-const compactDownload=(pack:Pack)=>pack.name===COMPACT&&pack.bytes===COMPACT_BYTES&&pack.sha256===COMPACT_SHA
+// The program decides which chat models can be downloaded and describes them.
+const offered=(pack:Pack):pack is OfferedPack=>!!pack.offer&&!!pack.bytes
 const sources:Record<string,string[]>={
   'gemma4:12b':['https://huggingface.co/google/gemma-4-12B-it','https://ollama.com/library/gemma4:12b'],
   'qwen3:14b':['https://huggingface.co/Qwen/Qwen3-14B','https://ollama.com/library/qwen3:14b'],
-  [COMPACT]:['https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507','https://ollama.com/library/qwen3:4b-instruct'],
+  'qwen3:4b-instruct':['https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507','https://ollama.com/library/qwen3:4b-instruct'],
   [VOICE]:['https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small.bin',
     'https://github.com/ggml-org/whisper.cpp#memory-usage'],
+}
+
+function PackTerms({name,locale}:{name:string,locale:Locale}){
+  const t=(en:string,iw:string)=>locale==='he'?iw:en
+  const voice=name===VOICE
+  const license=voice?'https://github.com/openai/whisper/blob/main/LICENSE':'https://www.apache.org/licenses/LICENSE-2.0'
+  return <>
+    <p>{voice?t('MIT permits commercial use. Include the copyright and license notices with copies or substantial portions.',
+      'רישיון MIT מתיר שימוש מסחרי. יש לצרף את הודעות זכויות היוצרים והרישיון לעותקים או לחלקים מהותיים.'):
+      t('Apache 2.0 permits commercial use. When redistributing, include the license, keep required notices and attributions, and mark changed files. Trademark rights are separate.',
+        'רישיון Apache 2.0 מתיר שימוש מסחרי. בהפצה יש לצרף את הרישיון, לשמור הודעות ומתן קרדיט כנדרש ולסמן קבצים ששונו. זכויות בסימני מסחר הן נפרדות.')}</p>
+    <small>{t('Model references and full license','מקורות המודל והרישיון המלא')}</small>
+    {[...sources[name]??[],license].map(url=><code key={url} dir="ltr">{url}</code>)}
+  </>
 }
 
 function PackReview({pack,locale}:{pack:Pack,locale:Locale}){
@@ -36,21 +48,15 @@ function PackReview({pack,locale}:{pack:Pack,locale:Locale}){
   const voice=pack.name===VOICE, bytes=pack.bytes
   const known=typeof bytes==='number'&&Number.isSafeInteger(bytes)&&bytes>0
   const unknown=t('Unknown','לא ידוע')
-  const license=voice?'https://github.com/openai/whisper/blob/main/LICENSE':'https://www.apache.org/licenses/LICENSE-2.0'
   return <div className="sdPackReview">
     <strong><bdi>{pack.name}</bdi></strong>
-    <p>{compactDownload(pack)?t('Download and installed size','גודל ההורדה וההתקנה'):t('Full pack size','גודל החבילה המלאה')} · {known?<><bdi>{bytes.toLocaleString('en-US')}</bdi> {t('bytes','בתים')}</>:unknown}</p>
-    <p>{t('Estimated working RAM','אומדן זיכרון RAM להפעלה')} · <bdi>{voice?'~852 MB':known?'~'+size(bytes+2**31):unknown}</bdi></p>
+    <p>{t('Full pack size','גודל החבילה המלאה')} · {known?<><bdi>{bytes.toLocaleString('en-US')}</bdi> {t('bytes','בתים')}</>:unknown}</p>
+    <p>{t('Estimated working RAM','אומדן זיכרון RAM להפעלה')} · <bdi>{voice?'~852 MB':known?'~'+size(bytes+2e9):unknown}</bdi></p>
     <small>{voice?t('Estimate from whisper.cpp. Actual use varies with audio and hardware.',
       'אומדן של whisper.cpp. השימוש בפועל תלוי בשמע ובחומרה.'):
-      t('For planning, we add 2 GiB to the pack size for running the model. Longer chats and different hardware can require more.',
-        'לתכנון, הוספנו 2 GiB לגודל החבילה להפעלת המודל. שיחות ארוכות וחומרה שונה עשויות לדרוש יותר זיכרון.')}</small>
-    <p>{voice?t('MIT permits commercial use. Include the copyright and license notices with copies or substantial portions.',
-      'רישיון MIT מתיר שימוש מסחרי. יש לצרף את הודעות זכויות היוצרים והרישיון לעותקים או לחלקים מהותיים.'):
-      t('Apache 2.0 permits commercial use. When redistributing, include the license, keep required notices and attributions, and mark changed files. Trademark rights are separate.',
-        'רישיון Apache 2.0 מתיר שימוש מסחרי. בהפצה יש לצרף את הרישיון, לשמור הודעות ומתן קרדיט כנדרש ולסמן קבצים ששונו. זכויות בסימני מסחר הן נפרדות.')}</p>
-    <small>{t('Model references and full license','מקורות המודל והרישיון המלא')}</small>
-    {[...sources[pack.name],license].map(url=><code key={url} dir="ltr">{url}</code>)}
+      t('For planning, we add 2 GB to the pack size for running the model. Longer chats and different hardware can require more.',
+        'לתכנון, הוספנו 2 GB לגודל החבילה להפעלת המודל. שיחות ארוכות וחומרה שונה עשויות לדרוש יותר זיכרון.')}</small>
+    <PackTerms name={pack.name} locale={locale}/>
   </div>
 }
 
@@ -70,6 +76,14 @@ export async function probeChat(profile:Profile,locale:Locale,signal:AbortSignal
     signal,undefined,undefined,'compact')
   if(reply.type!=='done'||!reply.text.trim()||!(reply.outputTokens>0))throw Error('probe')
   return reply.elapsedMs
+}
+
+// Minutes until the rest has arrived, as soon as the speed is known.
+function remaining({bytes,total,from=0,since}:{bytes:number,total:number,from?:number,since?:number},locale:Locale){
+  const seconds=since?(Date.now()-since)/1000:0
+  if(seconds<10||bytes<=from)return null
+  const minutes=Math.ceil((total-bytes)/((bytes-from)/seconds)/60)
+  return ' · '+(locale!=='he'?`about ${minutes} min left`:minutes===1?'עוד כדקה':`עוד כ־${minutes} דקות`)
 }
 
 export function ModelManager({c,locale,disabled,open,setOpen,recordingMode=false,onTranscript}:{
@@ -98,7 +112,7 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
   const cancelTest=useRef<HTMLButtonElement>(null)
   const returnTestFocus=useRef(false)
   const stoppingFocus=useRef<Element|null>(null)
-  const [transfer,track]=useState<{id:string,bytes:number,total:number}>()
+  const [transfer,track]=useState<{id:string,title:string,bytes:number,total:number,from?:number,since?:number}>()
   const [message,notify]=useState('')
   const [verified,check]=useState<Record<string,string>>({})
   const [speech,setSpeech]=useState(false)
@@ -116,6 +130,16 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
   const [generated,setGenerated]=useState<{png:string,elapsedMs:number,peakRss:number,peakFootprint:number,prompt:string}>()
   const active=useRef<AbortController|null>(null)
   const voicePack=info?.packs.find(p=>p.name===VOICE)
+  const offers=(info?.packs??[]).filter(offered)
+  // A model that needs more memory than this Mac has is never offered. If it
+  // is installed, it stays in the list below and only the user can choose it.
+  // The recommended one comes first.
+  const cards=offers.filter(p=>p.offer.available).sort((a,b)=>Number(b.offer.suggested)-Number(a.offer.suggested))
+  const packs=(info?.packs??[]).filter(p=>!offered(p))
+  const others=(info?.profiles??[]).filter(p=>!cards.some(card=>card.name===p.name))
+  const automatic=(info?.profiles??[]).filter(p=>p.automatic!==false)
+  const tested=(p?:Profile)=>p&&verified[p.name]===p.sha256?t('Local reply tested here','תשובה מקומית נבדקה כאן'):
+    p&&verified[p.name]===''?t('Check incomplete','הבדיקה לא הושלמה'):t('Installed · not checked here','מותקן · טרם נבדק כאן')
   const blocked=!!job||c.busy
   const restricted=!!info&&info.pressure>=4
   useLayoutEffect(()=>{
@@ -149,7 +173,9 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
     return key==='transfer'?t('Transfer interrupted. Try again to resume or choose a local copy.',
       'ההעברה נעצרה. אפשר לנסות שוב להמשיך בהורדה או לבחור עותק מקומי.'):
       key==='offline'?t('Downloads are unavailable in offline mode.','אין אפשרות להוריד במצב לא מקוון.'):
-      key==='disk'?t('Keep at least 20 GiB free on this Mac.','יש להשאיר במחשב לפחות 20 GiB פנויים.'):
+      key==='disk'?t('There is not enough free space. At least 21.5 GB have to stay free on this Mac. What has arrived is kept, and you can continue later.',
+        'אין מספיק מקום פנוי. לפחות 21.5 GB צריכים להישאר פנויים במחשב. מה שכבר ירד נשמר, ואפשר להמשיך אחר כך.'):
+      key==='memory'?t('This model needs more memory than this Mac has.','המודל הזה צריך יותר זיכרון ממה שיש במחשב הזה.'):
       key==='timeout'?t('The local test exceeded its time budget.','הבדיקה המקומית חרגה ממגבלת הזמן.'):
       key==='external'||key==='storage'?t('Check that the external disk is connected and the chosen folder supports private storage.',
         'בדקו שהכונן החיצוני מחובר והתיקייה שנבחרה תומכת באחסון פרטי.'):
@@ -181,6 +207,15 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
     const next=await call<Inventory>(locale,'inventory')
     if(!signal.aborted){setInfo(next);return next}
   }
+  // After a stop the card has to say how much is here, and the free space has
+  // changed. The rest of the page stays as it is.
+  async function measure(signal:AbortSignal){
+    if(signal.aborted)return
+    try{
+      const next=await call<Inventory>(locale,'inventory')
+      if(!signal.aborted)setInfo(next)
+    }catch{ /* The page keeps what it knew. */ }
+  }
   const reload=()=>run(t('Checking local storage…','בודק אחסון מקומי…'),async signal=>{await refresh(signal)})
   useEffect(()=>{
     void reload()
@@ -190,7 +225,7 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
     await run(t('Checking files and testing a short local reply…','בודק קבצים ומנסה תשובה קצרה במכשיר…'),async signal=>{
       testOrigin.current=origin
       setChatTest('testing')
-      const candidates=profile?[profile]:(info?.profiles??[])
+      const candidates=profile?[profile]:automatic
       try{
         for(const item of candidates){
           try{
@@ -199,7 +234,7 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
             await c.configureModel?.(item.name,!profile,signal)
             signal.throwIfAborted()
             check(prev=>({...prev,[item.name]:item.sha256}))
-            notify(t('Local reply received','התקבלה תשובה מקומית')+(ms?' · '+(ms/1000).toFixed(1)+' s':''))
+            notify(t('Local reply received','התקבלה תשובה מקומית')+(ms?' · '+(ms/1000).toFixed(1)+t(' s',' שניות'):''))
             return
           }catch(error){
             if(signal.aborted)return
@@ -219,13 +254,12 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
     })
   }
   function download(pack:Pack){
-    const total=pack.bytes,chat=compactDownload(pack)
-    if(c.localOnly||pack.installed||pack.external||(!chat&&pack.name!==VOICE)||!total||blocked||restricted)return
-    const label=chat?t('Waiting for approval or downloading Qwen3 4B…','ממתין לאישור או מוריד את Qwen3 4B…'):
-      t('Waiting for approval or downloading Whisper…','ממתין לאישור או מוריד את Whisper…')
-    void run(label,async signal=>{
+    const total=pack.bytes,chat=offered(pack)&&pack.offer.available
+    if(!info?.downloads||pack.installed||pack.external||(chat?!info.ollama:pack.name!==VOICE)||!total||blocked||restricted)return
+    const title=chat?pack.offer.title:'Whisper'
+    void run(t(`Waiting for your approval to download ${title}…`,`ממתין לאישור להורדה של ${title}…`),async signal=>{
       const job=uid()
-      track({id:job,bytes:0,total})
+      track({id:job,title,bytes:0,total})
       const cancel=()=>{void call(locale,'cancel_download',{job}).catch(()=>{})}
       signal.addEventListener('abort',cancel,{once:true})
       let waiting=false
@@ -235,7 +269,9 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
         try{
           const frame=await call<{active:boolean,bytes:number}>(locale,'download_status',{job})
           if(frame.active&&!signal.aborted&&Number.isSafeInteger(frame.bytes)&&frame.bytes>=0&&frame.bytes<=total)
-            track(current=>current?.id===job?{...current,bytes:frame.bytes}:current)
+            track(current=>current?.id!==job?current:{...current,bytes:frame.bytes,
+              // Bytes from an earlier transfer say nothing about the speed.
+              from:current.from??frame.bytes,since:frame.bytes>(current.from??frame.bytes)?current.since??Date.now():undefined})
         }catch{ /* The final response determines success. */ }
         finally{waiting=false}
       },750)
@@ -243,6 +279,7 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
         const result=await call(locale,chat?'download_chat':'download_speech',{job,name:pack.name,sha256:pack.sha256})
         if(signal.aborted)return
         if(result.cancelled){
+          await measure(signal)
           notify(t('Download cancelled. A partial transfer can be resumed with approval.',
             'ההורדה בוטלה. ניתן להמשיך הורדה חלקית לאחר אישור.'))
           return
@@ -253,16 +290,30 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
           !Number.isSafeInteger(result.bytes)||result.bytes<0||result.bytes>total))throw Error('integrity')
         const updated=await refresh(signal)
         if(signal.aborted)return
-        if(chat&&!updated?.packs.some(p=>compactDownload(p)&&p.installed))throw Error('integrity')
-        notify(chat?t('Chat model pack verified. A local reply has not been tested yet.',
-          'חבילת מודל השיחה אומתה. טרם נבדקה תשובה מקומית.'):
+        if(chat&&!updated?.packs.some(p=>p.name===pack.name&&p.sha256===pack.sha256&&p.installed))throw Error('integrity')
+        notify(chat?t(`${title} is installed. Choose “Test & use” to chat with it.`,
+          `${title} מותקן. כדי לשוחח איתו בוחרים "בדיקה ושימוש".`)+(c.model?' '+
+          t('Until then your current model stays.','עד אז נשאר המודל הנוכחי.'):''):
           t('Whisper verified. Test the speech engine before transcribing.',
             'המודל אומת. בדקו את מנוע התמלול לפני השימוש.'))
+      }catch(error){
+        await measure(signal)
+        throw error
       }finally{
         clearInterval(poll)
         signal.removeEventListener('abort',cancel)
         track(undefined)
       }
+    })
+  }
+  function discard(pack:OfferedPack){
+    void run(t('Deleting the started download…','מוחק את ההורדה שהתחילה…'),async signal=>{
+      const result=await call(locale,'discard_chat',{job:uid(),name:pack.name,sha256:pack.sha256}).catch(()=>undefined)
+      await measure(signal)
+      if(signal.aborted)return
+      notify(result?.sha256===pack.sha256&&result.bytes===0?
+        t('Deleted. The next download starts from zero.','נמחק. ההורדה הבאה תתחיל מההתחלה.'):
+        t('Not everything could be deleted. Open SOULDEX again and try once more.','לא הכול נמחק. כדאי לפתוח מחדש את SOULDEX ולנסות שוב.'))
     })
   }
   function install(pack:Pack){
@@ -373,13 +424,17 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
   return <Modal t={voice[locale]} title={title} kind="sdModels" close={close}>
     <p className="sdModelIntro">{t('Uses files on this Mac. Checks run locally. Nothing downloads automatically.',
       'הבדיקות פועלות במחשב הזה על קבצים מקומיים. אין הורדות אוטומטיות.')}</p>
-    <div className="sdModelNotice" role="status" aria-live="polite">{job||message}
+    <div className="sdModelNotice" role="status" aria-live="polite">{transfer?.since?
+      t(`Downloading ${transfer.title}…`,`מוריד את ${transfer.title}…`):job||message}
       {chatTest&&<button type="button" ref={cancelTest} className="sdCancelModelTest" disabled={chatTest==='stopping'}
         onClick={stopChatTest}>{t('Cancel model test','ביטול בדיקת המודל')}</button>}
       {transfer&&<div className="sdModelTransfer">
         <progress max={transfer.total} value={transfer.bytes} aria-label={t('Download progress','התקדמות ההורדה')}/>
         <bdi>{Math.floor(100*transfer.bytes/transfer.total)}%</bdi>
-        {transfer.bytes===transfer.total&&<small>{t('All bytes staged. Verification is pending.','כל הבתים נשמרו זמנית. האימות עדיין בעיצומו.')}</small>}
+        <small>{transfer.bytes===transfer.total?t('Everything is here. Checking the files…','הכול ירד. הקבצים נבדקים עכשיו…'):<>
+          <bdi>{size(transfer.bytes)} / {size(transfer.total)}</bdi>{remaining(transfer,locale)}
+          {' · '}{t('Keep this window open. If you close it, the download stops and you can continue it later.',
+            'צריך להשאיר את החלון הזה פתוח. אם סוגרים אותו ההורדה נעצרת, ואפשר להמשיך אותה אחר כך.')}</>}</small>
         <button type="button" onClick={()=>void call(locale,'cancel_download',{job:transfer.id}).catch(()=>{})}>
           {t('Cancel download','ביטול הורדה')}</button>
       </div>}
@@ -392,34 +447,44 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
     </div>
     {info&&<>
       <div className="sdModelFacts">
-        <div>{t('Memory','זיכרון')}<bdi>{size(info.ram)}</bdi></div>
+        <div>{t('Memory','זיכרון')}<bdi>{memory(info.ram)}</bdi></div>
         <div>{t('Free storage','אחסון פנוי')}<bdi>{size(info.free)}</bdi></div>
         <div>{t('Memory pressure','עומס זיכרון')}<b>{restricted?t('Critical','קריטי'):info.pressure===2?
           t('High','גבוה'):info.pressure===1?t('Normal','תקין'):t('Unknown','לא ידוע')}</b></div>
       </div>
       <div className="sdModelShelf">
         <strong>{t('Chat','שיחה')}</strong>
-        <button type="button" disabled={blocked||restricted||!info.profiles.length}
+        <button type="button" disabled={blocked||restricted||!automatic.length}
           onClick={e=>void select(e.currentTarget)}>{t('Test and choose automatically','בדיקה ובחירה אוטומטית')}</button>
       </div>
-      {!info.ollama&&<p>{t('The approved Ollama runtime is missing or changed.',
-        'מנוע Ollama המאושר חסר או השתנה.')}</p>}
-      {info.ollama&&!info.profiles.length&&<p>{t('No compatible local chat models found.','לא נמצאו מודלים מקומיים מתאימים לשיחה.')}</p>}
+      {!info.ollama&&<p role="note">{t('SOULDEX needs its own copy of the program Ollama for chats. The copy is missing or was changed, so no chat model can answer. Close SOULDEX and run ',
+        'לשיחות צריך SOULDEX עותק משלו של התוכנה Ollama. העותק חסר או השתנה, ולכן אף מודל שיחה לא יכול לענות. צריך לסגור את SOULDEX ולהריץ את הפקודה ')}
+        <code dir="ltr" className="sdModelCommand">./SOULDEX.command setup</code>{t(' in the folder of the setup kit. Your chats and models stay, and an Ollama that you installed yourself stays as it is.',
+        ' בתיקייה של ערכת ההתקנה. השיחות והמודלים נשארים, וגם Ollama שהתקנתם בעצמכם נשאר כמו שהוא.')}</p>}
+      {info.ollama&&!info.profiles.length&&<p>{t('No local chat model is installed yet.','עדיין לא מותקן מודל שיחה מקומי.')}</p>}
       {restricted&&<p>{t('Memory pressure is critical. Refresh when memory is available before testing a model.',
         'עומס הזיכרון קריטי. רעננו כשהזיכרון יתפנה לפני בדיקת מודל.')}</p>}
-      {info.profiles.map(p=><div className="sdModelRow" key={p.name}>
+      {info.ollama&&<ModelAdvice packs={offers} ram={info.ram} locale={locale}/>}
+      {!!cards.length&&<div className="sdModelCards">{cards.map(p=>{
+        const profile=info.profiles.find(item=>item.name===p.name)
+        return <ModelCard key={p.name} pack={p} locale={locale} selected={p.name===c.model} state={tested(profile)}
+          free={info.free} reserve={info.reserve} runtime={info.ollama} offline={!info.downloads} blocked={blocked||restricted}
+          use={profile&&(origin=>void select(origin,profile))} download={()=>download(p)} discard={()=>discard(p)} load={()=>install(p)}>
+          <PackTerms name={p.name} locale={locale}/>
+        </ModelCard>})}</div>}
+      {others.map(p=><div className="sdModelRow" key={p.name}>
         <div><bdi>{p.name}</bdi>{p.name===c.model&&<em>{t('Selected','נבחר')}</em>}
-          {p.recommended&&<em>{t('Suggested','מומלץ')}</em>}
           <small><bdi>{size(p.bytes)} · {p.quant} · {p.maxContext}</bdi> {t('token budget','תקציב אסימונים')}</small>
-          <small>{verified[p.name]===p.sha256?t('Local reply tested here','תשובה מקומית נבדקה כאן'):
-            verified[p.name]===''?t('Check incomplete','הבדיקה לא הושלמה'):t('Installed · not checked here','מותקן · טרם נבדק כאן')}</small></div>
+          {p.automatic===false&&<small>{t('Needs more memory than this Mac has. It is only used if you choose it.',
+            'צריך יותר זיכרון ממה שיש במחשב הזה. הוא פועל רק אם בוחרים בו.')}</small>}
+          <small>{tested(p)}</small></div>
         <button type="button" disabled={blocked||restricted} onClick={e=>void select(e.currentTarget,p)}>
           {t('Test & use','בדיקה ושימוש')}</button>
       </div>)}
       {info.image&&<>
         <div className="sdModelShelf"><strong>{t('Image generation','יצירת תמונות')}</strong></div>
         <div className="sdModelRow"><div><bdi>{info.image.name}</bdi>
-          <small>{size(info.image.bytes)} · Apache 2.0</small>
+          <small><bdi>{size(info.image.bytes)} · Apache 2.0</bdi></small>
           <small>{info.image.installed?t('Pack present','החבילה קיימת'):t('Local pack required','נדרשת חבילה מקומית')}</small>
           {info.image.plan==='sequential'&&<small>{t('Sequential MLX component loading','טעינת רכיבי MLX בשלבים')}</small>}
           {info.image.plan==='streaming'&&<small>{t('Streaming MLX layer loading','טעינת שכבות MLX בהזרמה')}</small>}
@@ -453,40 +518,28 @@ function Manager({c,locale,title,close,recordingMode,onTranscript}:{c:Controller
         </div>}
       </>}
       <div className="sdModelShelf"><strong>{t('Optional packs','חבילות לבחירה')}</strong>
-        <small>{t('Missing','חסרות')} · {info.missing}</small></div>
-      <p>{t('Choose a local Ollama models folder or the speech file below. Imports keep existing files and leave 20 GiB free.',
-        'בחרו תיקיית models של Ollama או את קובץ התמלול שלמטה. הייבוא שומר קבצים קיימים ומשאיר 20 GiB פנויים.')}</p>
-      {info.packs.map(p=><div key={p.name}>
+        <small>{t('Missing','חסרות')} · {packs.filter(p=>!p.installed).length}</small></div>
+      <p>{info.ollama?t('Choose a local Ollama models folder or the speech file below. Imports keep existing files and leave 21.5 GB free.',
+        'בחרו תיקיית models של Ollama או את קובץ התמלול שלמטה. הייבוא שומר קבצים קיימים ומשאיר 21.5 GB פנויים.'):
+        t('You can import the speech file below. That keeps existing files and leaves 21.5 GB free.',
+          'אפשר לייבא את קובץ התמלול שלמטה. הייבוא שומר קבצים קיימים ומשאיר 21.5 GB פנויים.')}</p>
+      {packs.map(p=><div key={p.name}>
         <div className="sdModelRow">
           <div><bdi>{p.name}</bdi><small>{p.name===VOICE?t('Whisper multilingual','Whisper רב־לשוני'):
-            p.name===COMPACT?t('Compact local chat model','מודל שיחה מקומי קומפקטי'):t('Ollama chat','שיחת Ollama')} · <bdi>{p.bytes?size(p.bytes):t('Size unknown','הגודל לא ידוע')}</bdi></small>
+            t('Ollama chat','שיחת Ollama')} · <bdi>{p.bytes?size(p.bytes):t('Size unknown','הגודל לא ידוע')}</bdi></small>
             <details><summary>SHA-256</summary><code dir="ltr">{p.sha256}</code></details></div>
           {p.installed?<em>{t('Present','קיים')}</em>:p.external?<em>{t('Unavailable','לא זמין')}</em>:
-            Object.hasOwn(sources,p.name)&&<button type="button" disabled={blocked} aria-expanded={review===p.name}
-              onClick={()=>setReview(review===p.name?'':p.name)}>{review===p.name?t('Cancel','ביטול'):
-                p.name===COMPACT?t('Review pack…','בדיקת פרטי החבילה…'):t('Import…','ייבוא…')}</button>}
+            (info.ollama||p.name===VOICE)&&Object.hasOwn(sources,p.name)&&<button type="button" disabled={blocked} aria-expanded={review===p.name}
+              onClick={()=>setReview(review===p.name?'':p.name)}>{review===p.name?t('Cancel','ביטול'):t('Import…','ייבוא…')}</button>}
         </div>
         {review===p.name&&<div className="sdPackPanel">
           <PackReview pack={p} locale={locale}/>
           <button type="button" disabled={blocked||info.free<=info.reserve} onClick={()=>install(p)}>
             {t('Choose local source…','בחירת מקור מקומי…')}</button>
-          {p.name===COMPACT&&!p.installed&&!p.external&&(compactDownload(p)?<>
-            <p>{t('Download the pinned Qwen3 4B instruction model from the official Ollama registry and its delivery servers. Verify a local reply with Test & use after installation.',
-              'הורידו את מודל ההוראות Qwen3 4B המקובע ממאגר Ollama הרשמי ומשרתי ההפצה שלו. לאחר ההתקנה אמתו תשובה מקומית באמצעות בדיקה ושימוש.')}</p>
-            <small>{t('The temporary files and installation can require up to ','הקבצים הזמניים וההתקנה עשויים לדרוש עד ')}<bdi>{size(2*COMPACT_BYTES)}</bdi>
-              {t(' beyond the 20 GiB storage reserve. Remaining space is checked before transfer.',' מעבר ל־20 GiB שנשמרים פנויים. המקום הנותר נבדק לפני ההעברה.')}</small>
-            {c.localOnly?<small>{t('Local import only in offline mode.','במצב לא מקוון אפשר לייבא קבצים מקומיים בלבד.')}</small>:<>
-              <small>{t('Each download or resume requires confirmation on this Mac. Closing this window cancels the transfer.',
-                'כל הורדה או המשך דורשים אישור במחשב. סגירת החלון מבטלת את ההעברה.')}</small>
-              <button type="button" disabled={blocked||restricted||info.free<=info.reserve}
-                onClick={()=>download(p)}>{t('Download and verify…','הורדה ואימות…')}</button>
-            </>}
-          </>:<small>{t('Download unavailable for this pack’s reported size or integrity pin. Local import is still available.',
-            'ההורדה אינה זמינה עבור הגודל או טביעת האימות שדווחו לחבילה זו. אפשר עדיין לייבא ממקור מקומי.')}</small>)}
           {p.name===VOICE&&!p.installed&&!p.external&&p.bytes!=null&&<>
             <p>{t('Download and installed size are the same. Audio stays on this Mac. A verified whisper-cli installation is also required.',
               'גודל ההורדה זהה לגודל ההתקנה. ההקלטות נשארות במחשב. נדרשת גם התקנה מאומתת של whisper-cli.')}</p>
-            {c.localOnly?<small>{t('Local import only in offline mode.','במצב לא מקוון אפשר לייבא קבצים מקומיים בלבד.')}</small>:<>
+            {!info.downloads?<small>{t('Local import only in offline mode.','במצב לא מקוון אפשר לייבא קבצים מקומיים בלבד.')}</small>:<>
               <small>{t('Each transfer from Hugging Face requires confirmation on this Mac. Closing this window stops the transfer.',
                 'כל הורדה מ־Hugging Face דורשת אישור במחשב. סגירת החלון עוצרת את ההורדה.')}</small>
               <button type="button" disabled={blocked||restricted||info.free<info.reserve+p.bytes+2**21}

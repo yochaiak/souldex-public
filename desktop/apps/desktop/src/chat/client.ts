@@ -56,13 +56,12 @@ function fork(c:Conversation,index:number,request?:Message){
     cutoff:c.cutoff,editBoundary:boundary,project:selected?.project,selected:selected?.id})
 }
 
-// Keep the last tested choice while it is still installed. An explicit
-// automatic model test may select a different available profile.
-function availableModel(names:string[],previous?:string){
-  for(const name of [previous,localStorage.getItem('local_model')]){
-    if(name&&names.includes(name))return name
-  }
-  return names[0]??''
+// A conversation keeps its model. A new one gets the model that was chosen on
+// the models page, or else the one that was used last. A suggestion for this
+// Mac and language only counts for someone who has neither, so an update or a
+// download never changes the model by itself.
+function availableModel(names:string[],suggested:string,chats:Conversation[],current?:string){
+  return [current,localStorage.getItem('local_model'),...chats.map(c=>c.model),suggested].find(name=>name&&names.includes(name))??''
 }
 
 export function useAssistant(locale:Locale):Controller {
@@ -75,6 +74,7 @@ export function useAssistant(locale:Locale):Controller {
   const [launch]=useState(next)
   const [models,setModels]=useState<string[]>([])
   const [modelInventory,setInventory]=useState<ModelInventory>('checking')
+  const suggested=useRef('')
   const [model,pick]=useState(()=>localStorage.getItem('local_model')||'')
   const [busy,setBusy]=useState(false)
   const [runningId,setRunningId]=useState<string>()
@@ -107,6 +107,8 @@ export function useAssistant(locale:Locale):Controller {
     if(message==='writing_too_long')return t('This draft is too long to revise in one pass. The original is safe.','הטיוטה ארוכה מדי לעדכון אחד. המקור נשמר.')
     if(message==='writing_model_limit')return t('The local model could not finish this text and repeated itself. Nothing was changed. Ask for a shorter text, or for one part at a time.','המודל המקומי לא הצליח לסיים את הטקסט וחזר על עצמו. לא נעשה שינוי. אפשר לבקש טקסט קצר יותר, או חלק אחד בכל פעם.')
     if(message==='writing_same')return t('The local model returned the same text, so nothing was changed. Say more exactly what should be different.','המודל המקומי החזיר את אותו טקסט, ולכן לא נעשה שינוי. כדאי לכתוב בצורה מדויקת יותר מה צריך להשתנות.')
+    if(message==='writing_refused')return t('The local model refused to write this, so nothing was saved or changed. Try saying it differently.','המודל המקומי סירב לכתוב את זה, ולכן לא נשמר ולא שונה דבר. אפשר לנסות לנסח את הבקשה אחרת.')
+    if(message==='writing_other')return t('The local model wrote about your request and did not change the document, so nothing was changed. Say where it belongs, for example “Add a sentence about the rent at the end.”','המודל המקומי כתב על הבקשה ולא שינה את המסמך, ולכן לא נעשה שינוי. כדאי לכתוב איפה זה שייך, למשל "הוסף בסוף משפט על שכר הדירה".')
     if(message==='writing_office_original')return t('Reattach the original Excel workbook to apply all requested cells together.','יש לצרף מחדש את חוברת ה־Excel המקורית כדי לעדכן את כל התאים יחד.')
     if(message==='writing_office_batch')return t('This workbook does not support the exact multi-cell edit while preserving its layout and formulas.','חוברת זו אינה תומכת בעדכון המדויק של כמה תאים תוך שמירה על העיצוב והנוסחאות.')
     if(message==='writing_office_text_original')return t('Reattach the original Word or PowerPoint file to apply all text changes together.','יש לצרף מחדש את קובץ ה־Word או ה־PowerPoint המקורי כדי להחיל את כל שינויי הטקסט יחד.')
@@ -121,6 +123,7 @@ export function useAssistant(locale:Locale):Controller {
     if(message.startsWith('project_')||message==='studio_files')return t('Check the project paths, file types and size limits.','בדקו את הנתיבים, סוגי הקבצים ומגבלות הגודל.')
     if(message==='studio_check')return t('Project verification is unavailable.','בדיקות הפרויקט אינן זמינות.')
     if(message.startsWith('studio_'))return t('Unable to save locally. Check available storage.','השמירה המקומית נכשלה. בדקו את המקום הפנוי.')
+    if(message==='broken_model_output')return t('The local model wrote a broken character, also on a second try, and the whole answer was lost. Nothing was changed. Send the request again, or choose another model.','המודל המקומי כתב תו פגום, גם בניסיון השני, וכל התשובה אבדה. שום דבר לא השתנה. אפשר לשלוח את הבקשה שוב או לבחור מודל אחר.')
     if(message.includes('context_limit'))return t('The project exceeded the local context. The previous version is safe.','הפרויקט חרג ממגבלת ההקשר המקומי. הגרסה הקודמת נשמרה.')
     if(message.includes('illustration_'))return t('I couldn’t finish this illustration.','לא הצלחתי להשלים את האיור.')
     if(message.includes('preview'))return t('The local browser check failed. No changes were published.','בדיקת הדפדפן נכשלה. הגרסה הקודמת נשמרה.')
@@ -129,7 +132,7 @@ export function useAssistant(locale:Locale):Controller {
   useEffect(()=>{
     let live=true
     let known=false
-    const discovery=installed(locked=>{if(live)lock(locked)},checked=>{known=checked}).catch(()=>[] as string[])
+    const discovery=installed(locked=>{if(live)lock(locked)},(checked,first)=>{known=checked;suggested.current=first},locale).catch(()=>[] as string[])
     void Promise.all([history(),discovery]).then(([list,available])=>{
       if(!live)return
       setChats(list.map(scopeEdits))
@@ -137,7 +140,7 @@ export function useAssistant(locale:Locale):Controller {
       setInventory(known?'checked':'unverified')
       const previous=list.find(c=>c.id===localStorage.getItem('conversation'))
       if(previous){viewing.current=previous.id;setId(previous.id);setRestored(previous.id)}
-      pick(availableModel(available,previous?.model))
+      pick(availableModel(available,suggested.current,list,previous?.model))
       ready.current=true
       if((window as Window&{__souldexProbe?:boolean}).__souldexProbe)void studio({op:'release_ready'}).catch(()=>{})
     }).catch(e=>{if(live)fail(e)})
@@ -152,7 +155,7 @@ export function useAssistant(locale:Locale):Controller {
     if(!c&&viewing.current)setNext(uid())
     viewing.current=c?.id
     setId(c?.id); setPreview(false); setError('')
-    pick(availableModel(models,c?.model))
+    pick(availableModel(models,suggested.current,chats,c?.model))
     if(c)localStorage.setItem('conversation',c.id)
     else localStorage.removeItem('conversation')
   }
@@ -327,7 +330,7 @@ export function useAssistant(locale:Locale):Controller {
         // Completed messages can refer to the selected version on continuation.
         // Keep the second source tree only in interrupted checkpoints.
         const done=withAnswer({...answer,plannedFrom:undefined,draftFiles:undefined,
-          buildProgress:answer.buildProgress?{...answer.buildProgress,base:undefined}:undefined,issues,activity,content:result.content,factualAudit:result.factualAudit,identityAudit:result.identityAudit,data:result.data,pendingQuoteReport:undefined,quoteReport:result.quoteReport,datasetQuote:result.datasetQuote,datasetCitationUnavailable:result.datasetCitationUnavailable,reportAbandoned:result.reportAbandoned,libraryAnswer:result.libraryAnswer,taskStatusOf:result.taskStatusOf,state:'done',version:result.restored??result.version?.id,writing:result.writing,inputWriting:result.restoredWriting,illustration:result.illustration,imageEdit:result.imageEdit,photo:result.photo,sources:result.sources,web:result.web,
+          buildProgress:answer.buildProgress?{...answer.buildProgress,base:undefined}:undefined,issues,activity,content:result.content,check:result.check,factualAudit:result.factualAudit,identityAudit:result.identityAudit,data:result.data,pendingQuoteReport:undefined,quoteReport:result.quoteReport,datasetQuote:result.datasetQuote,datasetCitationUnavailable:result.datasetCitationUnavailable,reportAbandoned:result.reportAbandoned,libraryAnswer:result.libraryAnswer,taskStatusOf:result.taskStatusOf,state:'done',version:result.restored??result.version?.id,writing:result.writing,inputWriting:result.restoredWriting,illustration:result.illustration,imageEdit:result.imageEdit,photo:result.photo,sources:result.sources,web:result.web,
           inputTokens:result.inputTokens,outputTokens:result.outputTokens,elapsedMs:Math.round(performance.now()-began)})
         if(result.illustration||result.photo||result.imageEdit)done.writingId=undefined
         if(result.writing){

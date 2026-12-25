@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 import types
+from typing import NamedTuple
 import wave
 
 MIB = 1 << 20
@@ -29,12 +30,35 @@ VOICE = "ggml-small.bin"
 VOICE_BYTES = 487601967
 GRANT = "whisper-location.json"
 EXTERNAL_FOLDER = "SOULDEX Whisper"
-# Total logical bytes of each pinned manifest, config and all referenced layers.
-PACK_BYTES = {
-    "gemma4:12b": 8021620240,
-    "qwen3:14b": 9276199424,
-    "qwen3:4b-instruct": 2497294662,
-}
+
+
+class ChatPack(NamedTuple):
+    """One chat model that people can download. The page names an entry and never supplies a value."""
+    name: str
+    title: str
+    sha: str        # digest of the manifest, which pins every file
+    bytes: int      # manifest, config and all referenced layers
+    folder: str     # private folder of an unfinished download
+    source: str     # address of this library on the fixed registry
+    manifest: Path  # below the models folder
+    memory: int     # bytes held while it works, measured
+    seconds: int    # for a letter, measured on a Mac with an M4 Pro and 24 GB
+
+
+# Small pack first. The native table in download.rs holds the same entries.
+# A new digest needs a new download folder too: the old one keeps the record of the old digest.
+CHAT_PACKS = {pack.name: pack for pack in (
+    ChatPack("qwen3:4b-instruct", "Qwen3 4B",
+             "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0", 2497294662,
+             ".qwen3-4b-instruct-download", "https://registry.ollama.ai/v2/library/qwen3/",
+             Path("manifests/registry.ollama.ai/library/qwen3/4b-instruct"), 3_900_000_000, 7),
+    ChatPack("gemma4:12b", "Gemma 4 12B",
+             "6114515d63c17436a7c0417d82820ac65ad643e2806c5a3c89cb62846436ed0b", 8021620240,
+             ".gemma4-12b-download", "https://registry.ollama.ai/v2/library/gemma4/",
+             Path("manifests/registry.ollama.ai/library/gemma4/12b"), 9_000_000_000, 30),
+)}
+# Every pack that can be imported from a local folder.
+PACK_BYTES = {**{pack.name: pack.bytes for pack in CHAT_PACKS.values()}, "qwen3:14b": 9276199424}
 IMAGE_NAME = "x/flux2-klein:4b"
 # Registry metadata, 2026-12-18. The exact manifest pins every tensor,
 # tokenizer, configuration and Apache 2.0 license in this local pack.
@@ -135,22 +159,55 @@ def hash_checked(path, expected="", size=None, out=None):
     return digest
 
 
-def publish(src, target, digest, size, *, parent=None):
+class VolumeInfo(ctypes.Structure):
+    # Darwin struct statfs. Only the name of the file system is used.
+    _fields_ = [("sizes", ctypes.c_uint8 * 72), ("kind", ctypes.c_char * 16), ("rest", ctypes.c_uint8 * 2080)]
+
+
+def shares_blocks(folder, other):
+    """Whether a checked file can appear in the other folder without a second copy on the disk."""
+    try:
+        if sys.platform != "darwin" or folder.stat().st_dev != other.stat().st_dev:
+            return False
+        info = VolumeInfo()
+        return ctypes.CDLL(None).statfs(os.fsencode(folder), ctypes.byref(info)) == 0 and info.kind == b"apfs"
+    except (OSError, AttributeError):
+        return False
+
+
+def clone(src, folder, name):
+    # An APFS clone is a file of its own. It shares unchanged blocks with its
+    # source, and a later change of one never reaches the other.
+    with safe_file(src) as stream:
+        try:
+            return ctypes.CDLL(None).fclonefileat(stream.fileno(), folder, os.fsencode(name), 0) == 0
+        except AttributeError:
+            return False
+
+
+def publish(src, target, digest, size, *, parent=None, share=False):
     """Verify while copying. Existing content is only ever read and checked."""
     if os.path.lexists(target):
         hash_checked(target, digest, size)
         return 0
-    capacity(target.parent, size)
     fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY | NO_LINKS)
     part = ".souldex-" + secrets.token_hex(16)
     try:
         check(parent is None or os.path.samestat(os.fstat(fd), parent), "external")
-        file = os.open(part, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=fd)
+        shared = share and clone(src, fd, part)
+        if not shared:
+            capacity(target.parent, size)
+            file = os.open(part, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600, dir_fd=fd)
         try:
-            with os.fdopen(file, "wb") as out:
-                hash_checked(src, digest, size, out)
-                out.flush()
-                os.fsync(out.fileno())
+            if shared:
+                # Read back the file that will be published, not its source.
+                private(target.parent/part)
+                hash_checked(target.parent/part, digest, size)
+            else:
+                with os.fdopen(file, "wb") as out:
+                    hash_checked(src, digest, size, out)
+                    out.flush()
+                    os.fsync(out.fileno())
             os.link(part, target.name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
             os.fsync(fd)
         finally:
@@ -297,7 +354,7 @@ def library(adapter, source):
         adapter.STORE = original
 
 
-def chat_pack(adapter, name, source=None):
+def chat_pack(adapter, name, source=None, share=False):
     """Only independently pinned manifests can be imported."""
     destination = adapter.STORE
     install = source is not None
@@ -313,7 +370,7 @@ def chat_pack(adapter, name, source=None):
         else:
             model = adapter.local_model(name)
             check(model and model.size > 0)
-            expected = model.digest
+            expected = adapter.list_entry(name)[2]
         relative = Path("manifests/registry.ollama.ai") / (
             name if "/" in name else "library/" + name).replace(":", "/")
         manifest = source / relative
@@ -334,11 +391,12 @@ def chat_pack(adapter, name, source=None):
             if name in PACK_BYTES:
                 check(model.size == PACK_BYTES[name])
         # Manifests become discoverable only after all their blobs are ready.
-        files.append((relative, model.digest, len(raw)))
+        files.append((relative, expected, len(raw)))
     total = 0
     if install:
         check(not os.path.lexists(destination/relative), "exists")
-        capacity(adapter.HOME, sum(size for rel, _, size in files if not os.path.lexists(destination/rel)))
+        capacity(adapter.HOME, 0 if share else
+                 sum(size for rel, _, size in files if not os.path.lexists(destination/rel)))
         # Catch damaged or incomplete packs before creating any files.
         for rel, sha, size in files:
             hash_checked(source/rel, sha, size)
@@ -347,7 +405,7 @@ def chat_pack(adapter, name, source=None):
     for rel, sha, size in files:
         if install:
             directory((destination/rel).parent)
-            total += publish(source/rel, destination/rel, sha, size)
+            total += publish(source/rel, destination/rel, sha, size, share=share)
         else:
             hash_checked(source/rel, sha, size)
     current = adapter.local_model(name)
@@ -488,8 +546,11 @@ def image_runtime(adapter, staged=None):
         if staged is not None:
             staged_runtime(staged, verify=True)
             return True
-        check(adapter.OLLAMA.resolve(strict=True) == Path("/opt/homebrew/Cellar/ollama/0.30.10/libexec/ollama"), "runtime")
-        adapter.OllamaAdapter().trust_runtime()
+        # Images need the MLX libraries that Homebrew installs next to its own Ollama.
+        # The copy inside the app has none, so this stays with Homebrew's program.
+        binary = adapter.HOMEBREW.resolve(strict=True)
+        check(binary == Path("/opt/homebrew/Cellar/ollama/0.30.10/libexec/ollama"), "runtime")
+        hash_checked(binary, adapter.BINARY)
         for link, (target, digest) in IMAGE_RUNTIME.items():
             path = Path(link).resolve(strict=True)
             check(path == Path(target), "runtime")
@@ -582,7 +643,7 @@ def image_runtime_snapshot(adapter, staged=None):
     check(os.uname().machine == "arm64", "runtime")
     if staged is not None:
         return staged_runtime(staged)[2]
-    binary = adapter.OLLAMA.resolve(strict=True)
+    binary = adapter.HOMEBREW.resolve(strict=True)
     check(binary == Path("/opt/homebrew/Cellar/ollama/0.30.10/libexec/ollama"), "runtime")
     stamps = [(adapter.BINARY, identity(selected_metadata(binary)))]
     for link, (target, digest) in IMAGE_RUNTIME.items():
@@ -836,7 +897,7 @@ def image_probe(adapter, store, scratch, prompt, require_ready=False, staged=Non
                OLLAMA_KEEP_ALIVE="0", OLLAMA_DEBUG="0")
     profile = adapter.PROFILE + '\n(allow file-read* file-write* (subpath (param "TEMP")))\n'
     options = ["/usr/bin/sandbox-exec", "-D", f"HOME={adapter.HOME}", "-D", f"STORE={store}", "-D", f"TEMP={temp}"]
-    binary = adapter.OLLAMA
+    binary = adapter.HOMEBREW
     if staged is not None:
         binary, folder, _ = staged_runtime(staged)
         helper = folder/'bin/lib/ollama/llama-server'
@@ -917,10 +978,44 @@ def image_probe(adapter, store, scratch, prompt, require_ready=False, staged=Non
             reader.join(timeout=.2)
 
 
-def inventory(adapter, folder, staged=None):
+def existing_parent(path):
+    while not os.path.lexists(path):
+        path = path.parent
+    return path
+
+
+# The two names of a file in a download folder: checked, and still arriving.
+STAGED = re.compile(r"sha256-([a-f0-9]{64})|\.sha256-([a-f0-9]{64})\.download")
+
+
+def unfinished(folder):
+    """Bytes that a new approval can continue with. Metadata only, one count for one file."""
+    files = {}
+    try:
+        private(folder, folder=True)
+        for entry in os.scandir(folder/"blobs"):
+            meta = entry.stat(follow_symlinks=False)
+            if STAGED.fullmatch(entry.name) and stat.S_ISREG(meta.st_mode):
+                files[meta.st_dev, meta.st_ino] = meta.st_size
+    except (OSError, Problem):
+        return 0
+    return sum(files.values())
+
+
+def offer(adapter, pack, storage, memory, hebrew):
+    """What the page may say about one download, for this Mac and this language."""
+    here = min(unfinished(storage/pack.folder), pack.bytes)
+    copies = 1 if shares_blocks(existing_parent(storage), existing_parent(adapter.STORE)) else 2
+    return dict(title=pack.title, memory=pack.memory, seconds=pack.seconds, started=here,
+                space=copies*pack.bytes-here, minimum=adapter.LARGE_PACK_MEMORY if pack.name == adapter.LARGE_PACK else 0,
+                available=adapter.unprompted(pack.name, memory), large=pack.name == adapter.LARGE_PACK,
+                suggested=pack.name == adapter.suggested_pack(memory, hebrew))
+
+
+def inventory(adapter, folder, staged=None, hebrew=False):
     device = adapter.Hardware.current()
     manager = adapter.OllamaAdapter()
-    profiles = manager.discover(for_probe=True)
+    profiles = manager.discover(for_probe=True, hebrew=hebrew)
     try:
         manager.trust_runtime()
         runtime = True
@@ -932,8 +1027,10 @@ def inventory(adapter, folder, staged=None):
     packs = []
     for name, sha in adapter.PINS.items():
         item = adapter.local_model(name)
+        pack = CHAT_PACKS.get(name)
         packs.append(dict(name=name, sha256=sha, installed=bool(item),
-                          bytes=item.size if item else PACK_BYTES.get(name)))
+                          bytes=item.size if item else PACK_BYTES.get(name),
+                          offer=offer(adapter, pack, folder.parent, device.memory, hebrew) if pack else None))
     _, cli_sha = whisper_cli()
     external = os.path.lexists(folder/GRANT)
     try:
@@ -1072,7 +1169,7 @@ def manage(adapter, folder, q, selected=None, scratch=None, staged=None):
     action = q["action"]
     name = q.get("name")
     if action == "inventory":
-        return inventory(adapter, folder, staged)
+        return inventory(adapter, folder, staged, q.get("locale") == "he")
     if action == "image_import" and selected and scratch:
         return image_import(selected, folder.parent/"image-models", scratch)
     if action == "image_status" and selected is None:

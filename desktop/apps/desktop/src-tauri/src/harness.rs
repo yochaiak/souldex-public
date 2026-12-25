@@ -22,13 +22,44 @@ type Reply = Result<Value, &'static str>;
 const PY: &str = "/opt/homebrew/bin/python3.14";
 const ASSISTANT: &str = include_str!("../../../../adapters/assistant.py");
 
+// The adapter knows the model and the Mac, and it ends a silent generation
+// itself, see silence_before_text() and DataProgress in assistant.py. These
+// limits are wider and only catch an adapter that is frozen. An answer that is
+// still being written is never cut off, however slow the Mac is.
+struct Silence {
+    first: Duration,
+    next: Duration,
+    error: &'static str,
+}
+
+fn silence(message: &Value) -> Option<Silence> {
+    if message["op"] != "generate" {
+        return None;
+    }
+    let (first, error) = if data_generation(message) {
+        (540, "data_model_stalled")
+    } else {
+        (1080, "model_timeout")
+    };
+    Some(Silence {
+        first: Duration::from_secs(first),
+        next: Duration::from_secs(240),
+        error,
+    })
+}
+
+// Last resort for output without an end. The output budget comes far earlier.
+fn longest(op: &str) -> Duration {
+    Duration::from_secs(if op == "generate" { 7200 } else { 480 })
+}
+
 // Match the adapter's definition of progress. Blank frames must neither
 // shorten the cold-start allowance nor extend a stalled stream's deadline.
-fn data_progress_deadline(previous: Instant, part: &str, now: Instant) -> Instant {
+fn progress_deadline(previous: Instant, part: &str, now: Instant, next: Duration) -> Instant {
     if part.trim().is_empty() {
         previous
     } else {
-        now + Duration::from_secs(60)
+        now + next
     }
 }
 
@@ -145,7 +176,9 @@ impl Worker {
             c
         } else {
             let mut c = Command::new(PY);
-            c.current_dir("/").args(["-IBSu", "-c", ASSISTANT]);
+            c.current_dir("/")
+                .args(["-IBSu", "-c", ASSISTANT])
+                .args(crate::studio::runtime_assets::ollama());
             c
         };
         cmd.env_clear()
@@ -208,6 +241,16 @@ impl Worker {
         Ok(v)
     }
     async fn exchange(&mut self, q: &Value, id: &str, events: Option<&Channel<String>>) -> Reply {
+        let limit = events.and_then(|_| silence(q));
+        self.exchange_within(q, id, events, limit).await
+    }
+    async fn exchange_within(
+        &mut self,
+        q: &Value,
+        id: &str,
+        events: Option<&Channel<String>>,
+        limit: Option<Silence>,
+    ) -> Reply {
         let mut line = serde_json::to_vec(q).map_err(|_| "invalid_request")?;
         line.push(b'\n');
         if line.len() > if events.is_some() { 524288 } else { 2_500_000 } {
@@ -223,15 +266,15 @@ impl Worker {
             .map_err(|_| "worker_write")?;
         let mut result = String::new();
         let mut progress = 0;
-        let data = events.is_some() && data_generation(q);
-        let mut deadline = Instant::now() + Duration::from_secs(145);
+        let start = Instant::now();
+        let mut deadline = limit.as_ref().map_or(start, |limit| start + limit.first);
         loop {
             // The adapter checks useful-token progress and memory pressure.
             // This second deadline also covers a completely frozen adapter.
-            let mut v = if data {
+            let mut v = if let Some(limit) = &limit {
                 timeout_at(deadline, self.next(id))
                     .await
-                    .map_err(|_| "data_model_stalled")??
+                    .map_err(|_| limit.error)??
             } else {
                 self.next(id).await?
             };
@@ -242,8 +285,8 @@ impl Worker {
                 return Ok(v);
             }
             let part = v["text"].as_str().ok_or("worker_invalid")?;
-            if data {
-                deadline = data_progress_deadline(deadline, part, Instant::now());
+            if let Some(limit) = &limit {
+                deadline = progress_deadline(deadline, part, Instant::now(), limit.next);
             }
             result.push_str(part);
             if result.len() > 262144 {
@@ -364,7 +407,7 @@ async fn run_inference(
     let mut result = wait_inference(
         worker.exchange(message, id, Some(events)),
         &stopped,
-        Duration::from_secs(if data { 320 } else { 480 }),
+        longest(op),
         Duration::from_secs(3),
     )
     .await;
@@ -571,14 +614,96 @@ mod inference_deadlines {
     use super::*;
 
     #[test]
-    fn only_useful_content_changes_an_analytical_deadline() {
+    fn only_useful_content_changes_a_deadline() {
         let now = Instant::now();
-        let first = now + Duration::from_secs(145);
-        assert_eq!(data_progress_deadline(first, " \n", now), first);
-        let gap = data_progress_deadline(first, "{", now);
-        assert_eq!(gap, now + Duration::from_secs(60));
+        let limit = silence(&json!({"op":"generate","purpose":"data_step"})).unwrap();
+        let first = now + limit.first;
+        assert_eq!(progress_deadline(first, " \n", now, limit.next), first);
+        let gap = progress_deadline(first, "{", now, limit.next);
+        assert_eq!(gap, now + limit.next);
         let later = now + Duration::from_secs(45);
-        assert_eq!(data_progress_deadline(gap, "\t", later), gap);
+        assert_eq!(progress_deadline(gap, "\t", later, limit.next), gap);
+    }
+
+    #[test]
+    fn outer_limits_are_wider_than_the_limits_of_the_adapter() {
+        // 900 s of silence at most, after 35 s for the start and twice 30 s for
+        // the check of the model. Data questions: 120 s and 45 s, four times
+        // that for the largest models.
+        let chat = silence(&json!({"op":"generate","purpose":"writing"})).unwrap();
+        assert!(chat.first > Duration::from_secs(900 + 35 + 2 * 30));
+        assert!(chat.next > Duration::from_secs(180));
+        assert_eq!(chat.error, "model_timeout");
+        let data = silence(&json!({"op":"generate","purpose":"data_step"})).unwrap();
+        assert!(data.first > Duration::from_secs(4 * 120));
+        assert!(data.next > Duration::from_secs(4 * 45));
+        assert_eq!(data.error, "data_model_stalled");
+        assert!(longest("generate") > 4 * chat.first);
+        assert_eq!(longest("models"), Duration::from_secs(480));
+        // Only a request that writes text can fall silent.
+        for op in ["models", "lend", "stop"] {
+            assert!(silence(&json!({"op":op,"purpose":"data_step"})).is_none());
+        }
+    }
+
+    // A worker that speaks the protocol of the adapter, with a script for its replies.
+    async fn answer(replies: &str) -> (Reply, Duration) {
+        let mut child = Command::new("/bin/sh")
+            .args(["-c", &format!("read -r request\n{replies}")])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let tx = Arc::new(Mutex::new(child.stdin.take()));
+        let rx = BufReader::new(child.stdout.take().unwrap());
+        let mut worker = Worker {
+            session: None,
+            child,
+            tx,
+            rx,
+        };
+        let q = json!({"op":"generate","id":"a","purpose":"writing"});
+        let limit = Silence {
+            first: Duration::from_millis(1500),
+            next: Duration::from_millis(1000),
+            error: "stalled",
+        };
+        let start = Instant::now();
+        let events = Channel::new(|_| Ok(()));
+        let reply = timeout(
+            Duration::from_secs(20),
+            worker.exchange_within(&q, "a", Some(&events), Some(limit)),
+        )
+        .await
+        .unwrap_or(Err("no end"));
+        (reply, start.elapsed())
+    }
+
+    #[test]
+    fn a_silent_worker_ends_and_a_slow_answer_does_not() {
+        let word = r#"echo '{"id":"a","type":"delta","text":"word "}'"#;
+        let blank = r#"echo '{"id":"a","type":"delta","text":" "}'"#;
+        let done = r#"echo '{"id":"a","type":"done"}'"#;
+        tauri::async_runtime::block_on(async {
+            let (reply, time) = answer("exec sleep 30").await;
+            assert_eq!(reply, Err("stalled"));
+            assert!(time >= Duration::from_millis(1500) && time < Duration::from_secs(10));
+            // One word and then nothing, or nothing but blanks.
+            for more in [
+                "exec sleep 30",
+                &format!("while :; do {blank}; sleep 0.1; done"),
+            ] {
+                let (reply, time) = answer(&format!("{word}\n{more}")).await;
+                assert_eq!(reply, Err("stalled"));
+                assert!(time >= Duration::from_millis(1000) && time < Duration::from_secs(10));
+            }
+            // Longer than both limits together, and never silent.
+            let slow = format!("for i in $(seq 30); do {word}; sleep 0.1; done\n{done}");
+            let (reply, time) = answer(&slow).await;
+            assert_eq!(reply.unwrap()["text"], "word ".repeat(30));
+            assert!(time >= Duration::from_millis(2500));
+        });
     }
 
     #[test]

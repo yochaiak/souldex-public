@@ -4,7 +4,7 @@
 | --- | --- |
 | Independent creator and release authority | Yochai Akoka, identified in the source record as `yochaiakoka` |
 | Technical responsibility | Desktop, Workbench, adapters and release tooling |
-| Source edition | Desktop and Workbench 0.75.0. See the security policy for response expectations. |
+| Source edition | Desktop and Workbench 0.76.0. See the security policy for response expectations. |
 
 The source record identifies attribution only. [yochaiak](https://github.com/yochaiak) is the official GitHub account. Confirm a distribution or private reporting channel through independently trusted release records before using it. No delegate currently has release authority.
 

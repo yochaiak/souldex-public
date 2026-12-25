@@ -8,7 +8,7 @@ export function modelIssue(reason:unknown):ModelIssue|undefined{
   const code=reason instanceof Error?reason.message:String(reason)
   if(code==='model_pressure')return 'memory'
   if(code==='runtime_busy'||code==='Local model busy')return 'busy'
-  if(['model_unavailable','Local model unavailable','Local model cannot generate text','Local runtime start timed out'].includes(code))return 'unavailable'
+  if(['model_unavailable','Local model unavailable','Local model cannot generate text','Local runtime start timed out','Local runtime changed'].includes(code))return 'unavailable'
 }
 
 export function modelIssueText(kind:ModelIssue,locale:Locale){
@@ -26,6 +26,8 @@ export function modelAvailability(c:Controller,locale:Locale){
   if(c.modelInventory==='checking')return he?'מתבצעת בדיקה של המודלים המקומיים המותקנים…':'Checking installed local models…'
   if(c.modelInventory==='unverified')return he?'לא ניתן היה לבדוק אילו מודלי שיחה מקומיים זמינים.':'Could not check which local chat models are available.'
   if(!c.models.length)return he?'לא זוהה מודל שיחה מקומי זמין.':'No available local chat model detected.'
+  if(!c.model)return he?'עדיין לא נבחר מודל שיחה. המודל המותקן צריך יותר זיכרון ממה שיש במחשב הזה, ולכן הוא לא נבחר לבד. אפשר לבחור מודל בעמוד המודלים המקומיים.':
+    'No chat model is selected yet. The installed model needs more memory than this Mac has, so it is not selected by itself. Choose a model under Local models.'
   return he?'מודל השיחה המקומי שנבחר אינו זמין.':'The selected local chat model is unavailable.'
 }
 

@@ -1,4 +1,5 @@
 import type {Message} from './kinds'
+import {commonForms} from './hebrewForms.ts'
 
 // Network permission comes from this user's question. Neither a model
 // response nor a saved page, a file name or a previous prompt is a query.
@@ -83,7 +84,7 @@ export function keyTerms(s:string){
 function searchPlan(q:string):ResearchPlan{
   const topic=q.replace(imperative,'').trim()
     .replace(/^(?:find|give me|use)\s+(?:(?:multiple|online|reliable|web|official|independent|at least|two|three|\d+) )*(?:sources|articles|websites|papers) (?:for|on|that explain|about|to) /iu,'')
-    .replace(/^(?:האם )?(?:אתה יכול |את יכולה |אפשר )?(?:לחפש|לחקור|לבדוק)\s+/iu,'')
+    .replace(/^(?:האם )?(?:אתה יכול |את יכולה |אתם יכולים |אתן יכולות |תוכל[יו]? |אפשר )?(?:לחפש|לחקור|לבדוק)\s+/iu,'')
     .replace(/[,. ]+(?:and )?(?:compare|show|provide|give|list|include|cite|add|use|with|link|please)\b.{0,70}\b(?:sources?|citations?|claims?|findings|references?|links?|urls?)\b.{0,45}$/iu,'')
   const raw=clean(topic.replace(/^(?:(?:please|kindly|can you|could you|would you|search|browse|the|web|internet|online|for|on|look up|about|tell me|use the internet to|use the web to|תבדוק|בדוק|מעמיק|מידע|הרשת|באינטרנט|ברשת|בגוגל|לי|על|את)(?:[\s,:-]+|$))+/iu,'')
     .replace(/(?:[,. ]+(?:and )?(?:(?:please )?(?:include|cite|give|provide|list|add|with|use|using) (?:.{0,55} )?(?:citations?|references?|sources?|links?)|(?:עם|כולל|ו?ת?צרף|ו?צטט|ו?תוסיף|ו?הוסף|ו?תן) (?:לי )?(?:.{0,24} )?(?:מקורות|אסמכתאות|קישורים)(?: אמינים| שונים)?|(?:reply|answer|respond|write) in \w+|(?:תענה|ענה|כתוב) ב(?:עברית|אנגלית)))(?:[,.!? ]*)$/iu,''))
@@ -101,7 +102,7 @@ export function planResearch(messages:Message[]):ResearchPlan|undefined{
   if(/^\s*(?:>|assistant\s*:|system\s*:|user\s*:)/imu.test(last.content)||!q||q.length>3200||/^\s*>|\x60\x60\x60|~~~|^\s*(?:assistant|system|user)\s*:/im.test(q))return
   const prose=q.replace(/"[^"\n]*"|“[^”\n]*”|\x60[^\x60\n]*\x60/gu,' ')
   const raw=prose.match(/https?:\/\/[^\s<>"“”\x60]+/giu)??[]
-  const intent=clean(prose.replace(/https?:\/\/\S+/giu,' '))
+  const intent=commonForms(clean(prose.replace(/https?:\/\/\S+/giu,' ')))
   const explicit=imperative.test(intent)||search.test(intent)||
     /\b(?:find (?:me )?(?:websites|web pages)|(?:give|show|send|provide|include|link) (?:me )?(?:links|urls|sources)|which (?:official|primary|reliable) sources)\b/iu.test(intent)
   if(development.test(intent)&&!imperative.test(intent)||work.test(intent)&&!explicit&&!(raw.length&&/^תפתח\s*/u.test(intent)))return

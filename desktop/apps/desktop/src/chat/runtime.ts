@@ -20,6 +20,7 @@ import {localImageStatus,preferLocalImage,type ImageDiscovery} from './generated
 import {savedOfficeMessage,savedOfficeRevision,writingIntent} from './writingRun'
 import {noteRequest} from './libraryAnswer'
 import {authoredProjectDelivery,deliveryDestinations,deliveryResearch} from './projectDelivery'
+import {commonForms} from './hebrewForms.ts'
 
 export type NativeInventory={version:string,platform:string,hardware?:{memoryBytes?:number,logicalCores?:number,physicalCores?:number,performanceCores?:number,memoryPressure:'normal'|'warning'|'critical'|'unknown'},tools:Record<string,boolean>}
 type Access={mode:'ask'|'auto'|'full',isolated:boolean}
@@ -60,10 +61,10 @@ export const catalog={
     ].join(' '),
     terms:/\b(background|schedules?|monitor(?:ing)?|watch(?:ing)?)\b|ברקע|ניטור|תזמון/iu},
   modelManager:{label:'Local model manager',he:'ניהול מודלים מקומיים',requires:['modelManager'],
-    detail:'Local models shows installed chat models and optional packs. Verify integrity and test a reply before selecting a model. Import supported local packs. Optional pinned Qwen3 4B chat and Whisper small downloads require confirmation in a Mac dialog and are unavailable in offline mode. No automatic downloads. Transcribe selected M4A, MP3, AAC, FLAC, WAV or AIFF recordings up to 15 minutes and 256 MiB using the verified local Whisper model and runtime. Transcribe recording in the chat toolbar, then review and use the transcript as a message or an attachment. Search and navigate by estimated time when a matching transcript timeline is available. Review and import the pinned local FLUX.2 Klein 4B model from an explicitly selected Ollama model folder. The first explicit chat image request can verify an installed candidate by generating the requested image if its runtime, weights and available resources permit.',
+    detail:'Local models shows installed chat models and optional packs. Verify integrity and test a reply before selecting a model. Import supported local packs. Two chat models can be downloaded there: Qwen3 4B is quick and good for English, and Gemma 4 12B writes much better Hebrew, is slower and is offered on a Mac with at least 24 GB of memory. These downloads and Whisper small require confirmation in a Mac dialog. No automatic downloads. Transcribe selected M4A, MP3, AAC, FLAC, WAV or AIFF recordings up to 15 minutes and 256 MiB using the verified local Whisper model and runtime. Transcribe recording in the chat toolbar, then review and use the transcript as a message or an attachment. Search and navigate by estimated time when a matching transcript timeline is available. Review and import the pinned local FLUX.2 Klein 4B model from an explicitly selected Ollama model folder. The first explicit chat image request can verify an installed candidate by generating the requested image if its runtime, weights and available resources permit.',
     detailHe:[
       'במודלים מקומיים מוצגים מודלי השיחה המותקנים וחבילות לבחירה. לפני בחירת מודל אפשר לבדוק את שלמותו ולבדוק תשובה מקומית. אפשר לייבא חבילות מקומיות נתמכות.',
-      'הורדות בחירה של חבילות Qwen3 4B ו־Whisper small המקובעות לפי טביעת אימות דורשות אישור בחלון מערכת במחשב ואינן זמינות במצב לא מקוון. אין הורדות אוטומטיות.',
+      'אפשר להוריד משם שני מודלי שיחה: Qwen3 4B מהיר וטוב לאנגלית, ו־Gemma 4 12B כותב עברית הרבה יותר טובה, איטי יותר ומוצע במחשב עם 24 GB זיכרון לפחות. ההורדות האלה וההורדה של Whisper small דורשות אישור בחלון מערכת במחשב. אין הורדות אוטומטיות.',
       'אפשר לתמלל הקלטות נבחרות בפורמטים M4A, MP3, AAC, FLAC, WAV או AIFF באורך של עד 15 דקות ובגודל עד 256 MiB באמצעות מודל Whisper ומנוע תמלול מקומיים שעברו אימות. דרך תמלול הקלטה בסרגל השיחה אפשר לעיין בתמלול ולהשתמש בו כהודעה או כקובץ מצורף. כאשר לתמליל יש ציר זמן תואם, ניתן לחפש בו ולנווט לפי זמן משוער.',
       'אפשר לבדוק ולייבא את החבילה המקומית המדויקת של FLUX.2 Klein 4B מתיקיית מודלים של Ollama שנבחרה במפורש. הבקשה המפורשת הראשונה ליצירת תמונה בשיחה יכולה לאמת חבילה מותקנת שעדיין מועמדת לבדיקה באמצעות יצירת התמונה המבוקשת, אם המנוע, המשקלים והמשאבים הזמינים מאפשרים זאת.'
     ].join(' '),
@@ -148,7 +149,7 @@ export const catalog={
 export type Capability=keyof typeof catalog
 const ids=Object.keys(catalog) as Capability[]
 const local=(s:string)=>s.replace(/https?:\/\/\S+|`[^`]+`|^>.*$/gmu,' ').trim()
-const self=/\b(?:souldex|yourself|your (?:own |current |available |actual |underlying |installed |local |runtime )*(?:architecture|mechanism|learning|identity|capabilities|tools?|models?|purpose|system|memory|permissions?|limits?|limitations?|features|reasoning|environment|knowledge|version)|who are you|what are you|how (?:do you|are you) (?:work|built|learn|think|reason|trained|remember|connected|implemented|designed)|what (?:else )?can you do|which (?:llm|model)|what (?:llm|model|tools?|permissions?) (?:are|do|can) you|(?:models?|tools?|permissions?) (?:are )?(?:available|installed|enabled)|active (?:project|task)|current (?:project|task) status)\b|מי את[ה]?|מה את[ה]? (?:יודע|יכול|מסוגל)|איך את[ה]? (?:עובד|פועל|בנוי|לומד|חושב|זוכר)|(?:מנגנון|יכולות|מגבלות|ארכיטקטורה|זיכרון|זכרון|מערכת|כלים|הרשאות|מטרה|זהות|מודל|טכנולוגיה) (?:יש לך|שלך|מופעל|זמינ|מותקנ)|איזה מודל|אילו מודלים|באיזה מודל|על מה אתה מבוסס|סולדקס/iu
+const self=/\b(?:souldex|yourself|your (?:own |current |available |actual |underlying |installed |local |runtime )*(?:architecture|mechanism|learning|identity|capabilities|tools?|models?|purpose|system|memory|permissions?|limits?|limitations?|features|reasoning|environment|knowledge|version)|who are you|what are you|how (?:do you|are you) (?:work|built|learn|think|reason|trained|remember|connected|implemented|designed)|what (?:else )?can you do|which (?:llm|model)|what (?:llm|model|tools?|permissions?) (?:are|do|can) you|(?:models?|tools?|permissions?) (?:are )?(?:available|installed|enabled)|active (?:project|task)|current (?:project|task) status)\b|(?<![א-ת])מי את[ה]?(?![א-ת])|מה את[ה]? (?:יודע|יכול|מסוגל)|איך את[ה]? (?:עובד|פועל|בנוי|לומד|חושב|זוכר)|(?:מנגנון|יכולות|מגבלות|ארכיטקטורה|זיכרון|זכרון|מערכת|כלים|הרשאות|מטרה|זהות|מודל|טכנולוגיה) (?:יש לך|שלך|מופעל|זמינ|מותקנ)|איזה מודל|אילו מודלים|באיזה מודל|על מה אתה מבוסס|סולדקס/iu
 const architecture=/\b(?:architect\w*|internals?|implementation|technology|under (?:the )?hood|reasoning|retrieval|knowledge graph|rag)\b|ארכיטקטור|מימוש|טכנולוגי|מאחורי הקלעים|מנגנון|מבפנים/iu
 const action=/^(?:please |בבקשה )?(?:make|draw|generate|create|build|update|write|implement|edit|open|search|research|find|run|fix|install|show me (?:a|an)|ת?כתוב|ת?בנה|ת?צור|ת?צייר|ת?חפש|ת?פתח|ת?תקן|ת?ריץ|תראה לי תמונ)\s/iu
 const aboutSoul=/(?:\bSOUL\b|סול(?![א-ת]))/u
@@ -180,7 +181,7 @@ export function runtimeQuestion(last:Message){
   const scoped=last.datasets?.length
   if(scoped&&isFinanceMetricRequest(last.content))return false
   if(scoped&&/^\s*(?:select\s|with\s|\x60{3}sql\s)/iu.test(last.content))return false
-  const q=local(scoped?literalRequest(last.content)?.pattern??last.content:last.content)
+  const q=commonForms(local(scoped?literalRequest(last.content)?.pattern??last.content:last.content))
   if(modelList.test(q)||inventoryQuestion.test(q)||versionQuestion.test(q)||last.datasets?.length&&traceQuestion(q))return true
   if(!q||action.test(q))return false
   if(/\bsoul (?:music|food|song|singer)\b|\b(?:my|human|the immortal) soul\b/iu.test(q))return false

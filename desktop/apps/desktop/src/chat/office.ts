@@ -1,4 +1,5 @@
 import type {Attachment} from './kinds'
+import {commonForms} from './hebrewForms.ts'
 
 export type OfficeFormat='xlsx'|'pptx'
 const sheet=/\b(?:xlsx|spreadsheets?|excel|workbook)\b|גילי?ון(?: אלקטרוני)?|אקסל/iu
@@ -6,7 +7,7 @@ const deck=/\b(?:pptx?|power[ -]?point|presentation|slide ?deck|slides|keynote)\
 const deliver=/\b(?:write|export|save|convert|create|turn|make|produce|prepare|generate|build|give me|i (?:need|want)|put|design|as (?:a |an )?|please)\b|הכן|תכין|הכנ[הת]|ת?בנה|ת?צור|תיצור|ת?כתוב|שמור|תשמור|המר|תמיר|ייצא|תייצא|הפוך|תהפוך|רוצה|צריך|תייצר/iu
 
 export function officeIntent(raw:string){
-  const text=raw.normalize().trim().replace(/\S+\.(?:xlsx|pptx)\b/giu,'file')
+  const text=commonForms(raw.normalize().trim().replace(/\S+\.(?:xlsx|pptx)\b/giu,'file'))
   if(/^(?:how |what |why |which |when |explain |discuss |tell me |איך |מה |למה |הסבר |תסביר )/iu.test(text))return
   if(!deliver.test(text)&&!directOffice(text))return
   if(/\b(?:app|website|library|script|component|api|generator|parser|plugin|editor)\b|אתר|אפליקצ|ספריית|סקריפט|מחולל|עורך /iu.test(text))return
@@ -17,7 +18,8 @@ export function officeFormat(text:string):OfficeFormat|undefined{
   if(a<0&&b<0)return
   return a>b?'xlsx':'pptx'
 }
-export function directOffice(text:string){
+export function directOffice(raw:string){
+  const text=commonForms(raw)
   return /^(?:please )?(?:(?:save|export|convert|turn|give me|make) )?(?:(?:it|this|the (?:draft|answer|document)) )?(?:(?:as|into|to) )?(?:a |an )?(?:pptx|powerpoint|presentation|slides|slide deck|spreadsheet|excel|xlsx)(?: file| workbook)?[.! ]*$/iu.test(text.trim())||
     /^(?:בבקשה )?(?:(?:שמור|תשמור|ייצא|תייצא|המר|תמיר|תהפוך|הפוך)(?: לי)? )?(?:את (?:זה|המסמך|התשובה) )?[בלכ]?[־-]?(?:מצגת|אקסל|גילי?ון|pptx|xlsx|excel|powerpoint)[.! ]*$/iu.test(text.trim())
 }

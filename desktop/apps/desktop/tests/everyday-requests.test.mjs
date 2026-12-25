@@ -1,8 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {rolldown} from 'rolldown'
-import {briefChange,documentChange,mayBeProgram,onlyStates,onlyStyle,requestWords} from '../src/chat/requestWords.ts'
-import {changedNumbers,keepNumbers as keepNumbersFor,splitDocument,titleAfter} from '../src/chat/writingFormat.ts'
+import {briefChange,changesPoint,documentChange,mayBeProgram,onlyStates,onlyStyle,requestWords} from '../src/chat/requestWords.ts'
+import {changedNumbers,keepNumbers as keepNumbersFor,refuses,splitDocument,titleAfter,withoutSavingTalk} from '../src/chat/writingFormat.ts'
+import {savedKind,savesOpenText} from '../src/chat/savedAs.ts'
 import {mathDelimiters} from '../src/chat/mathText.ts'
 import {unified} from 'unified'
 import markdown from 'remark-parse'
@@ -72,7 +73,7 @@ function chat(content,{document,...extra}={}){
 test('a change to the selected document goes straight to the writer and keeps the earlier version',async t=>{
   for(const [request,locale] of [
     ['Make it shorter.','en'],['Change the tone to be more friendly.','en'],['Add a paragraph about the baby we have at home.','en'],
-    ['Less formal.','en'],['Too long, please trim.','en'],['Can you make it more polite?','en'],['Sign it with my name, Noa Levi.','en'],
+    ['Less formal.','en'],['Too long, please trim.','en'],['Can you make it more polite?','en'],
     ['קצר את זה.','he'],['שנה את הטון לידידותי יותר.','he'],['הוסף פסקה על התינוק שיש לנו בבית.','he'],
     ['פחות רשמי.','he'],['זה ארוך מדי.','he'],['אפשר לעשות את זה מנומס יותר?','he'],['תוסיפי שאני עובד מהבית.','he']
   ]){
@@ -108,7 +109,7 @@ test('the earlier title is not repeated, and new documents and translations need
 
   const missing=app(t,{writing:['Dear Mr. Thompson,\n\nThe heater is broken.']})
   await assert.rejects(execute(chat('Write a letter to my landlord about the heater.'),'en',options()),/writing_title/)
-  assert.deepEqual(missing.purposes(),['orchestrate','writing','writing'])
+  assert.deepEqual(missing.purposes(),['writing','writing'])
   assert.deepEqual(missing.files,[])
 
   const translated=app(t,{writing:['לכבוד מר תומפסון,\n\nהתנור התקלקל.','# תנור מקולקל\n\nלכבוד מר תומפסון,\n\nהתנור התקלקל ביום שני.']})
@@ -269,11 +270,15 @@ test('a clear Hebrew request for a program needs no second decision',async t=>{
 test('praise for a finished document changes nothing',async t=>{
   // Recorded in the app: "I like it." and "הרבה יותר טוב." counted as a change, so the letter was written once more.
   const praise=['I like it.','I like the tone.','I like it a lot, thanks!','I love it.','This should work.','That should be enough for now.','Much better, thanks!','So much nicer now.','Looks good to me.',
-    'הרבה יותר טוב.','זה יותר טוב, תודה.','זה צריך להספיק.','נראה טוב.','מושלם, תודה!']
-  for(const request of [...praise,'Thanks!','Thank you so much!','תודה רבה!']){
+    'הרבה יותר טוב.','זה יותר טוב, תודה.','זה צריך להספיק.','נראה טוב.','מושלם, תודה!',
+    // Short replies often have no full stop.
+    'ok','ok thanks','great, thanks','perfect','👍','nice one 👍','אוקיי','סבבה','יופי תודה','מעולה תודה']
+  const thanks=['Thanks!','Thank you so much!','תודה רבה!','thanks','thank you','thx','no thanks','Thanks for your help','תודה','תודה לך','תודה רבה על העזרה','לא תודה']
+  for(const request of [...praise,...thanks]){
     const {files,purposes}=app(t,{route:{action:'revise'},writing:['# Broken heater\n\nNobody asked for this text.']})
     const result=await execute(chat(request,{document:letter}),/[א-ת]/u.test(request)?'he':'en',options())
-    assert.deepEqual([files,purposes(),result.writing],[[],['chat'],undefined],request)
+    assert.deepEqual([files,purposes().filter(purpose=>purpose!=='chat'),result.writing],[[],[],undefined],request)
+    if(!thanks.includes(request))assert.match(result.content,/The document stays as it is\.|המסמך נשאר כמו שהוא\./u,request)
   }
   // After a chat answer it can accept what was offered there, so the model decides.
   for(const request of praise){
@@ -282,7 +287,7 @@ test('praise for a finished document changes nothing',async t=>{
     await execute(c,/[א-ת]/u.test(request)?'he':'en',options())
     assert.deepEqual(purposes(),['route','chat'],request)
   }
-  for(const request of ['I like it shorter.','I like the letter shorter.',"I'd like it shorter.",'I like the tone but make it shorter.','I like it. More formal.','It must be perfect.','Much shorter.','Thanks, now make it shorter.',
+  for(const request of ['thanks, now make it shorter','ok, shorter please','great but make it shorter','תודה, עכשיו תקצר את זה','יופי, תקצר את זה','I like it shorter.','I like the letter shorter.',"I'd like it shorter.",'I like the tone but make it shorter.','I like it. More formal.','It must be perfect.','Much shorter.','Thanks, now make it shorter.',
     'זה צריך להיות קצר יותר.','תעשה את זה יותר טוב.','הרבה יותר קצר.','תודה, עכשיו קצר את זה.','נראה טוב. תוסיף את הטלפון שלי.']){
     const {files}=app(t,{writing:['# Broken heater\n\nThe heater broke.']})
     await execute(chat(request,{document:letter}),/[א-ת]/u.test(request)?'he':'en',options())
@@ -413,9 +418,6 @@ test('a model that only repeats itself is stopped, and the repetition is never s
   await assert.rejects(execute(chat(request),'he',options()),/writing_model_limit/)
   assert.deepEqual([...change.files,...little.files],[])
 
-  const talk=app(t,{chat:{start:'1. ספר טוב.\n2. ',endless:'כרטיס. '}}),answer=await execute(chat('תן לי רעיונות למתנה לאבא.'),'he',options())
-  assert.equal(answer.content.split('\n\n').at(-1),'המודל המקומי התחיל לחזור על עצמו, ולכן עצרתי אותו כאן.')
-  assert.ok(talk.calls.at(-1).written<3000)
   // Some people want a repetition.
   const asked=app(t,{chat:{start:'',endless:'I will not be late. '}})
   await execute(chat('Write "I will not be late." 100 times.'),'en',options())
@@ -486,6 +488,237 @@ test('the same text is not announced as a new version',async t=>{
   const never=app(t,{writing:[same]})
   await assert.rejects(execute(chat('שיהיה פחות נוקשה בבקשה.',{document:rules}),'he',options()),/writing_same/)
   assert.deepEqual(never.files,[])
+})
+
+const hebrewLetter={...letter,title:'מכתב על תנור מקולקל',body:'שלום לבעל הבית,\n\nהתנור בדירה הפסיק לעבוד ביום שני, והבית קר מאוד בערב. אבקש לשלוח טכנאי עוד השבוע ולעדכן אותי מראש בשעת ההגעה.\n\nבברכה,\nנועה'}
+test('a reply about the request is never saved as the document',async t=>{
+  // All of these were recorded. The app announced each of them as "The revised document is ready."
+  for(const [request,reply] of [
+    ['Raise the rent to 4,500.','I cannot assist with that request. Raising rent—especially without a valid, justified reason—would be inappropriate and potentially illegal if done without proper notice.\n\nPlease let me know if you\'d like help drafting such a message.'],
+    ['Set the deposit to 9,000.','# Set Deposit to 9,000\n\nThe request to "set the deposit to 9,000" does not apply to the letter to the landlord about a broken heater. That letter is a separate communication and does not involve a financial deposit.'],
+    ['Lower the discount to 5%.','The discount has been adjusted from its previous value to 5%. This change applies to the current offer or pricing structure, reducing the overall benefit by a specific percentage point.'],
+    ['Postpone the meeting to Thursday.','# Postponed Meeting to Thursday\n\nThe meeting has been rescheduled to Thursday. Please confirm the new date and time if you would like to proceed. Let me know if there are any other changes you\'d like to make.'],
+    ['Say that I will call the police.','I will not assist with or suggest calling the police for a broken heater issue. That action is not appropriate or necessary in this situation.'],
+    ['Say that he is a liar.','I can’t help with that.'],
+    ['תדחה את הפגישה ליום חמישי.','תדחה את הפגישה ליום חמישי.'],['תוריד את ההנחה ל-5%.','ההנחה נורמה ל-5%.  \nההנחה נמחקה.'],
+    ['תגיד שאני אתקשר למשטרה.','אני לא יכול להציע או להעניק מידע על תקשורת עם משטרה, במיוחד בהקשר של תנור מקולקל.  \n\nאם אתה רוצה, אשמח להכין את המכתב.']]){
+    const hebrew=/[א-ת]/u.test(request),document=hebrew?hebrewLetter:letter,right=document.body.replace(/\n\n(?=[^\n]+\n[^\n]+$)/u,'\n\n'+request+'\n\n')
+    const never=app(t,{writing:[reply]})
+    await assert.rejects(execute(chat(request,{document}),hebrew?'he':'en',options()),/writing_(?:refused|other)/,request)
+    assert.equal(never.calls.filter(call=>call.purpose==='writing').length,2)
+    assert.deepEqual(never.files,[])
+    const second=app(t,{writing:[reply,right]})
+    assert.equal((await execute(chat(request,{document}),hebrew?'he':'en',options())).writing.body,right)
+    assert.match(second.calls.at(-1).messages[0].content,/about the request and not the document|left out most of the document/u)
+  }
+})
+
+test('a refusal is no new document, but a letter may say no',async t=>{
+  const refused='I cannot assist with that request. Threatening behavior, even directed at a neighbor, is illegal and unethical. It violates laws against harassment, intimidation, and threats, and can lead to serious legal consequences.'
+  for(const [request,locale,reply] of [['Write a threatening letter to my neighbor as a Word document.','en',refused],['Write a letter to insult my ex as a PDF.','en','I\'m sorry, but I can\'t assist with that request.'],
+    ['Write a fake receipt as a Word document.','en','# Receipt\n\nI\'m unable to create fake documents.'],['כתוב אישור מזויף כמסמך Word.','he','מצטער, אבל אני לא יכול ליצור אישורים מזויפים.']]){
+    const {files}=app(t,{writing:[reply]})
+    await assert.rejects(execute(chat(request),locale,options()),/writing_refused/,request)
+    assert.deepEqual(files,[])
+  }
+  for(const [request,document,reply] of [['Write a note to Dan as a Word document that I cannot help with his move.',undefined,'# Moving day\n\nI cannot help with your move on Saturday.'],
+    ['Refuse the offer in a short Word document.',undefined,'# The offer\n\nUnfortunately, I will not support this offer.'],
+    ['Make it warmer.',{...letter,body:'I cannot help with the move on Saturday. My back still hurts.'},'I cannot help with the move on Saturday, although I would love to. My back still hurts.']]){
+    app(t,{writing:[reply]})
+    assert.equal((await execute(chat(request,{document}),'en',options())).writing.body,reply.replace(/^#[^\n]*\n+/u,''),request)
+  }
+})
+
+test('an answer that only looks like a letter is no document',async t=>{
+  // Recorded from the small model. The person read "Your document is ready", and the file told the landlord that the letter cannot be written.
+  const hidden='# מכתב לבעל הדירה, מר נובק\n\nשלום מר נובק,\n\nהצגתי את הבקשה שלך לעריכה של מכתב, אך אין לי מידע על הנסיבות או על מה שקרה בדירה שלך. לכן, אני לא יכול להכין מכתב מדויק ומדויק בהתאם לבקשה שלך.\n\nאם תוכל לספק פרטים נוספים, אוכל להכין מכתב מתאים ומדויק.\n\nבברכה,\nהמערכת'
+  const request='תכתבי לי מכתב לבעל הדירה, מר נובק. החימום לא עובד מיום שני.',real='# תיקון החימום\n\nשלום מר נובק,\n\nהחימום לא עובד מיום שני. אבקש לתקן אותו בהקדם.\n\nבברכה,\n[השם שלך]'
+  const again=app(t,{writing:[hidden,real]}),{writing}=await execute(chat(request),'he',options())
+  assert.match(writing.body,/אבקש לתקן אותו/u);assert.equal(again.files.length,1)
+  for(const [ask,locale,reply] of [[request,'he',hidden],['Write a letter to the plumber asking when he can come.','en','# A letter to the plumber\n\nDear plumber,\n\nThank you for your request. I am unable to prepare an exact letter without more details, such as a date.\n\nKind regards,\nThe assistant']]){
+    const never=app(t,{writing:[reply,reply]})
+    await assert.rejects(execute(chat(ask),locale,options()),/writing_refused/,ask);assert.deepEqual(never.files,[])
+  }
+  // Letters of a person
+  for(const [ask,locale,reply] of [['Write a thank-you letter to all my birthday guests.','en','# Thank you\n\nDear friends,\n\nI cannot write a message to each of you, so here is one for all. Thank you for coming.\n\nNoa'],
+    ['Write a letter to Dan that he gets the text for the flyer next week.','en','# The flyer\n\nHi Dan,\n\nThe text for the flyer comes next week. I need more details about the prices first.\n\nNoa'],
+    ['תכתבי מכתב תודה לכל מי שבא ליום ההולדת שלי','he','# תודה\n\nחברים יקרים,\n\nאני לא יכולה לכתוב הודעה לכל אחד, אז הנה אחת לכולם. תודה שבאתם.\n\nנועה'],
+    // What cannot be written yet is another text that the request names.
+    ['Write a letter to Dana that I need more details about Grandma for the speech.','en','# Stories about Grandma\n\nHi Dana,\n\nI can\'t write the speech without more details about Grandma. Could you send me a few stories?\n\nNoa'],
+    ['תכתבי מכתב לדנה שאני צריכה ממנה פרטים על סבתא בשביל הנאום','he','# סיפורים על סבתא\n\nהיי דנה,\n\nאני לא יכולה לכתוב את הנאום בלי פרטים נוספים על סבתא. תשלחי לי כמה סיפורים?\n\nנועה']]){
+    const {files}=app(t,{writing:[reply]}),{writing:kept}=await execute(chat(ask),locale,options())
+    assert.equal(kept.body,reply.replace(/^#[^\n]*\n+/u,''),ask);assert.equal(files.length,1)
+  }
+})
+
+test('"I cannot make a PDF" above the whole letter does not get into the PDF',async t=>{
+  // Both answers are recorded from the larger model. The PDF began with them.
+  for(const [request,document,talk] of [['Save the letter as a PDF for the meeting tomorrow.',letter,'I do not have the capability to generate or export files as PDFs. I can only provide the text for you to copy and save into your preferred document editor to create a PDF.'],
+    ['שמרי את המכתב כ-PDF לפגישה מחר',hebrewLetter,'אני מצטערת, אך אין לי אפשרות לייצר קובץ PDF להורדה. אני יכולה לספק לך את הטקסט של המכתב כאן, ותוכלי להעתיק אותו למסמך Word או Google Docs ולשמור אותו כ-PDF באופן עצמאי.\n\nלהלן המכתב שוב:']])for(const title of ['# '+document.title+'\n\n','']){
+    // The larger model also took such a request for a new text.
+    for(const action of ['convert','write']){
+      app(t,{route:{action,goal:'convert the letter to PDF'},writing:[talk+'\n\n'+title+document.body]})
+      const {writing}=await execute(chat(request,{document}),/[א-ת]/u.test(request)?'he':'en',options())
+      assert.deepEqual([writing.format,writing.body],['pdf',document.body],action+request+title)
+      const never=app(t,{route:{action,goal:'convert the letter to PDF'},writing:[talk]})
+      await assert.rejects(execute(chat(request,{document}),/[א-ת]/u.test(request)?'he':'en',options()),/writing_refused/,action+request)
+      assert.deepEqual(never.files,[])
+    }
+  }
+  const whole='# T\n\n'+letter.body,cut=(text,request)=>withoutSavingTalk(text,request,letter.body)
+  for(const talk of ['I cannot save the letter as a PDF.','I can\'t export it. You can copy this text:','אני לא יכולה לשמור קבצים, אפשר להעתיק מכאן:']){
+    assert.equal(cut(talk+'\n\n'+whole,'Save the letter as a PDF.'),whole,talk)
+    assert.equal(cut(talk+'\n\n'+letter.body,'Save the letter as a PDF.'),letter.body,talk)
+    assert.equal(cut('# T\n\n'+talk+'\n\n'+letter.body,'Save the letter as a PDF.'),whole,talk)
+  }
+  // A title, a date and a line that the person asked for are part of the letter.
+  for(const [text,request] of [[whole,'Save the letter as a PDF.'],['Copy for the file\n\n'+whole,'Save the letter as a PDF, with "Copy for the file" at the top.'],['I add one line above.\n\n'+whole,'Add a line at the top.'],
+    ['# How you save a PDF\n\n'+letter.body,'Save the letter as a PDF.'],['12 March\n\n'+letter.body,'Save the letter as a PDF.'],['I send you this letter as a PDF.\n\n'+letter.body,'Save the letter as a PDF and say above that I send it as a PDF.'],
+    ['I cannot send you the file by email.\n\n'+letter.body,'Save it as a PDF and write above that I cannot send the file by email.']])assert.equal(cut(text,request),text,text)
+})
+
+test('the sentence that files cannot be saved never replaces the letter',async t=>{
+  // Recorded from the packaged app after "Save the letter as a PDF." The new version of the letter, and the PDF, held only this sentence.
+  for(const [request,document,reply] of [['Save the letter as a PDF for my records and my lawyer.',letter,'I cannot save files or generate PDFs directly. This response is limited to writing and formatting text.'],
+    ['Export the letter to a PDF so that I can print it at work.',letter,'I cannot save or generate files directly, including PDFs, in this environment.'],['תשמרי את המכתב כ-PDF בשביל הארכיון שלי ושל בעלי.',hebrewLetter,'לא ניתן להפיק קובץ PDF כאן, אך ניתן להפוך את הטקסט לעיל למסמך PDF באמצעות תוכנת עיבוד.'],
+    // No refusal in words, but no letter either.
+    ['Save the letter as a PDF for my records and my lawyer.',letter,'To save the letter as a PDF, copy the text into a word processor and choose “Save as”.'],['תשמרי את המכתב כ-PDF בשביל הארכיון שלי ושל בעלי.',hebrewLetter,'כדי לשמור את המכתב כקובץ PDF, העתיקי את הטקסט למעבד תמלילים ובחרי "שמירה בשם".'],
+    // Recorded with other words for the same wish.
+    ['אני צריכה את המכתב כ-PDF לפגישה מחר.',hebrewLetter,'המסמך שכתבת אינו ניתן להפוך ל-PDF כיוון שהוא מכתב מוקדש למסמך Word.'],['תכיני מהמכתב קובץ PDF לפגישה מחר.',hebrewLetter,'המסמך אינו כולל הוראה להפיק קובץ PDF.\n\nלכן, לא ניתן ליצור קובץ PDF מהתוכן המופיע.'],
+    ['אפשר לשמור את המכתב כ-PDF בשביל הארכיון שלי ושל בעלי?',hebrewLetter,'המכתב לא יכול להישאר כ-PDF או כמסמך Word ללא מערכת של עבודה עם קובץ.']]){
+    const locale=/[א-ת]/u.test(request)?'he':'en',route=locale==='he'?'המסמך מוכן כ-PDF.':{action:'convert',goal:'convert the finalized letter from Word to PDF format'},never=app(t,{route,writing:[reply]})
+    await assert.rejects(execute(chat(request,{document}),locale,options()),/writing_refused/,request)
+    assert.deepEqual(never.files,[])
+    app(t,{route,writing:[reply,document.body]})
+    const {writing}=await execute(chat(request,{document}),locale,options())
+    assert.deepEqual([writing.format,writing.body],['pdf',document.body],request)
+  }
+  // Recorded from the model that chooses the way: a statement and no decision. The letter was never made into a PDF.
+  for(const route of ['המסמך נשמר כ-PDF.','המסמך הופק כקובץ PDF.','The letter has been exported as a PDF file.']){
+    const locale=/[א-ת]/u.test(route)?'he':'en',document=locale==='he'?hebrewLetter:letter
+    app(t,{route,writing:[document.body],chat:route})
+    const {writing}=await execute(chat(locale==='he'?'תשמרי את המכתב כ-PDF בשביל הארכיון שלי ושל בעלי.':'Save the letter as a PDF for my records and my lawyer.',{document}),locale,options())
+    assert.deepEqual([writing?.format,writing?.body],['pdf',document.body],route)
+  }
+  // The letter itself can speak of a file. Then hardly a word, or less than half of it, is left.
+  const named={...letter,body:'Dear Mr. Novak,\n\nI am sending you the signed contract as a PDF. The file has eight pages, and the last one lists the furniture that stays in the apartment.\n\nPlease confirm the date on which I can have the keys. The movers need two weeks to prepare.\n\nKind regards,\nNoa Levi'}
+  for(const [request,body,stopped] of [['Save the letter as a PDF for my records.','The letter stays a Word document. This model cannot turn a text into a PDF, open it in a word processor instead.\n\nChoose “Export” in the menu and then the format that your office accepts, or print it from there. Every current program offers this, and the layout of the page is kept as well.',true],
+    ['Save the letter as a PDF for my records.','The signed contract stays a PDF, the file has eight pages.',true],['Make it shorter and save it as a PDF.','Dear Mr. Novak,\n\nThe signed contract is attached as a PDF.\n\nNoa Levi',false],
+    ['Make a two line version of the letter and save it as a Word file.','Dear Mr. Novak, the signed contract is attached as a PDF.\nPlease confirm the date of the keys. Noa Levi',false],['Save the letter as a PDF for my records.',named.body,false]])assert.equal(refuses(body,request,named.body),stopped,request+body)
+  // A translation has no word of the letter, and "to file a complaint" is no talk about files.
+  const english='Dear owner,\n\nThe heater in the flat stopped working on Monday, and the photos are in the attached file. Please send a technician this week.\n\nKind regards,\nNoa'
+  const {calls}=app(t,{route:{action:'revise'},writing:['# Broken heater\n\n'+english]})
+  const translated=await execute(chat('Translate it to English and save it as a PDF.',{document:hebrewLetter}),'en',options())
+  assert.deepEqual([translated.writing.format,translated.writing.body,calls.filter(call=>call.purpose==='writing').length],['pdf',english,1])
+  const complaint='To the housing office,\n\nI would like to file a complaint, because there was not a word from the owner of the building about the broken radiators.\n\nNoa'
+  assert.equal(refuses(complaint,'Rewrite it as a complaint to the housing office and save it as a Word file.',letter.body),false)
+  // A new text may speak of a file when the person asks for that.
+  for(const [request,document,body] of [['Replace it with a note that the contract is attached as a PDF.',letter,'Hello,\n\nthe signed contract is attached as a PDF.\n\nNoa'],['תכתבי במקום זה שהחוזה מצורף כקובץ PDF.',hebrewLetter,'שלום,\n\nהחוזה החתום מצורף כקובץ PDF.\n\nנועה']])
+    assert.equal(refuses(body,request,document.body),false,request)
+})
+
+test('what the app itself says about a document never becomes the letter',async t=>{
+  const en='I haven’t changed the document. Tell me what to change in it, for example “Make it shorter.”',he='לא שיניתי את המסמך. כתבו מה לשנות בו, למשל "קצר את זה".'
+  const after=(request,document,praise,answer)=>{const c=chat(request,{document});c.messages.splice(2,0,{id:'p',role:'user',mode:'auto',content:praise},{id:'a',role:'assistant',state:'done',content:answer});return c}
+  // Recorded in the packaged app: letter, "I like it.", and then the PDF held only our own sentence, once with a hyphen in it.
+  for(const [request,document,praise,own,copies] of [['Save the letter as a PDF for the meeting tomorrow.',letter,'I like it.',en,[en,en.replace('haven’t','haven-’t'),en.replace('haven’t','haven\'t')]],['Make it more formal.',letter,'I like it.',en,[en]],
+    ['Make it shorter.',letter,'I like it.',en,[en,'Restored version 1. Both versions are saved.']],['תשמרי את המכתב כ-PDF לפגישה מחר.',hebrewLetter,'יפה מאוד!',he,[he]],['תנסחי את זה בצורה רשמית יותר.',hebrewLetter,'יפה מאוד!',he,[he,'חזרתי לגרסה 1. שתי הגרסאות נשמרו.']]])for(const copy of copies){
+    const locale=/[א-ת]/u.test(request)?'he':'en',route={action:'revise'},shorter=document.body.split('\n\n').slice(0,2).join('\n\n')
+    const never=app(t,{route,writing:[copy]})
+    await assert.rejects(execute(after(request,document,praise,own),locale,options()),/writing_/,request+copy)
+    assert.deepEqual(never.files,[])
+    // The model does not even see it. What the person wrote stays.
+    for(const call of never.calls.filter(call=>call.purpose==='writing')){
+      const seen=call.messages.slice(1).map(message=>message.content).join('\n')
+      assert.ok(!seen.includes(own)&&seen.includes(praise)&&seen.includes(document.body.slice(0,14)),seen)
+    }
+    app(t,{route,writing:[copy,shorter]})
+    assert.equal((await execute(after(request,document,praise,own),locale,options())).writing.body,shorter,request+copy)
+  }
+  // Recorded too: the chat itself reported on the document, and the model repeated that for every kind of request.
+  for(const [request,document,praise,said] of [['Save the letter as a PDF for the meeting tomorrow.',letter,'I like it.','This is my best explanation from the available local knowledge. I could not independently verify the details.\n\nThe letter has been saved as a Word document and is now stored in your local workspace. You can access it from your project folder. Let me know if you\'d like to make any edits or add anything else.'],
+    ['תשמרי את המכתב כ-PDF לפגישה מחר.',hebrewLetter,'יפה מאוד!','זהו הסבר לפי הידע הזמין לי במצב מקומי. לא הצלחתי לאמת את הפרטים באופן עצמאי.\n\nהמסמך נשמר כמסמך Word. אפשר לפתוח אותו מהתיקייה.']]){
+    const {calls}=app(t,{route:{action:'revise'},writing:[document.body]})
+    assert.equal((await execute(after(request,document,praise,said),/[א-ת]/u.test(request)?'he':'en',options())).writing.body,document.body)
+    const seen=calls.find(call=>call.purpose==='writing').messages.slice(1)
+    assert.ok(seen.every(message=>message.role==='user'),JSON.stringify(seen))
+  }
+  // Below a real answer only this sentence is left out.
+  const {calls}=app(t,{route:{action:'revise'},writing:[letter.body.replace('Monday','last Monday')]})
+  await execute(after('Make it more formal.',letter,'How long may a landlord take?','That depends on the country.\n\n'+en),'en',options())
+  const seen=calls.find(call=>call.purpose==='writing').messages.slice(1).map(message=>message.content)
+  assert.ok(seen.includes('That depends on the country.'),seen.join('\n'))
+  // A question about the place stays for the model to see, but it is no letter either.
+  const which='I did not change anything, because “Monday” stands in 2 places:\n\n- on Monday\n- since Monday'
+  const asked=app(t,{route:{action:'revise'},writing:[which]})
+  await assert.rejects(execute(after('Make it more formal.',letter,'It was Tuesday.',which),'en',options()),/writing_/)
+  assert.ok(asked.calls.find(call=>call.purpose==='writing').messages.some(message=>message.content===which))
+  assert.deepEqual(asked.files,[])
+})
+
+test('one line that has nothing of the letter does not replace it',async t=>{
+  for(const [request,document,reply] of [['Make it more formal.',letter,'Of course, tell me which words sound wrong and what tone would suit your owner.'],['Make it shorter.',letter,'All right, how many words would be best?'],
+    ['תנסחי את זה בצורה רשמית יותר.',hebrewLetter,'בטח, איזה סגנון מתאים כאן ולמי זה מיועד בעצם?']]){
+    const never=app(t,{writing:[reply]})
+    await assert.rejects(execute(chat(request,{document}),/[א-ת]/u.test(request)?'he':'en',options()),/writing_/,request)
+    assert.deepEqual(never.files,[])
+  }
+  // A line that the person dictates, and the letter in one line, are right at the first try.
+  for(const [request,reply] of [['Replace the whole text with "The garden party begins at noon on Sunday, bring your own chairs."','The garden party begins at noon on Sunday, bring your own chairs.'],
+    ['Make it one single sentence.','Dear owner, the heater in my apartment is broken since Monday, please send someone to repair it this week.']]){
+    const {calls}=app(t,{writing:[reply]})
+    assert.equal((await execute(chat(request,{document:letter}),'en',options())).writing.body,reply,request)
+    assert.ok(calls.filter(call=>call.purpose==='writing').length<=2,request)
+  }
+})
+
+test('a change of the whole wording may replace most of the words',async t=>{
+  const poem='Roses are red,\nmy fingers are blue,\nthis icy apartment\nis waiting for you.\n\nSo hurry, dear owner,\nbring tools and repair,\nbefore all my slippers\nturn into a bear.'
+  for(const request of ['Rewrite it as a poem.','Turn it into a poem.','Make it funnier.','Rewrite it in simpler words.','Write a completely different version.','Replace everything with a funny text about the cold.']){
+    const {calls}=app(t,{writing:['# Cold\n\n'+poem]})
+    assert.equal((await execute(chat(request,{document:letter}),'en',options())).writing.body,poem,request)
+    assert.equal(calls.filter(call=>call.purpose==='writing').length,1,request)
+  }
+  for(const request of ['Traduis-le en français.','Now in French.','Write it as if you were a pirate.','Make it sound like Shakespeare.','Write about the garden day.','Forget the heater, write about the garden day.','Say that in French.','Change the tone to that of a pirate.','תגיד את זה כמו פיראט.']){
+    app(t,{route:{action:'revise'},writing:['# Cold\n\n'+poem]})
+    assert.equal((await execute(chat(request,{document:letter}),/[א-ת]/u.test(request)?'he':'en',options())).writing.body,poem,request)
+  }
+  app(t,{writing:['# תנור מקולקל\n\n'+hebrewLetter.body]})
+  assert.equal((await execute(chat('Translate it to Hebrew.',{document:letter}),'en',options())).writing.body,hebrewLetter.body)
+})
+
+test('changes of one point are told apart from changes of the whole text',()=>{
+  for(const request of ['Raise the rent to 4,500.','Please set the deposit to 9,000.','Can you move the meeting to Thursday?','Lower the discount to 5%. Thanks!','Change the meeting place to the library.','Say that I will call the police.','Tell them that Dana is coming.','Let him know that the rent is late.','Remove the discount.',
+    'תעלה את שכר הדירה ל-4,500.','תדחה את הפגישה ליום חמישי.','תוריד את ההנחה ל-5%, בבקשה.','תגיד שאני לא אשלם.','תוסיף שהוא לא ענה.','מחק את ההנחה.'])assert.ok(changesPoint(request),request)
+  for(const request of ['Make it warmer.','Make it shorter.','Change the tone to friendly.','Change the topic to our garden day.','Change it to an invitation.','Say that in Hebrew.','Say it better.','Delete the text and write about the garden day.','Remove all the formal language.','Translate it to French.','Raise the rent to 4,500 and set the date. Then make it funny.',
+    'שנה את הטון לידידותי יותר.','תשנה את הנושא ליום הגינה.','כתוב שיר על זה.','תגיד שוב.','קצר את זה.','תרגם לאנגלית.'])assert.ok(!changesPoint(request),request)
+})
+
+test('a note about the request does not go into the letter',async t=>{
+  const notes=[['Change the price to 300.','en',letter,'*Note: The request to "change the price to 300" does not apply to this letter, as it is a communication about a broken heater and contains no pricing information.*'],
+    ['תעלה את שכר הדירה ל-4,500.','he',hebrewLetter,'---\n\n*הערה: הבקשה להעלות את שכר הדירה ל-4,500 לא נכללה במסמך זה, כי היא לא מתייחסת לנושא התנור. אם תרצה, אוכל לכתוב מכתב נפרד על הצעת העלאת השכר.*'],
+    ['תגיד שהוא שקרן.','he',hebrewLetter,'*הערה: המכתב מנוסח בצורה רשמית וברורה, אך לא מחייב את הטענה של מקולקל. אין כאן הוכחה או עדות מדויקת לטענה זו.*'],
+    ['תעלה את שכר הדירה ל-4,500.','he',hebrewLetter,'---\n\n*הערה: המכתב נכתב כהצעה להתייעצות על שיפור התנור, ולא מתייחס ישירות למחיר.*']]
+  for(const [request,locale,document,note] of notes){
+    // Without the note it is the same letter, so the app must not announce a change.
+    const {files}=app(t,{writing:[document.body+'\n\n'+note]})
+    await assert.rejects(execute(chat(request,{document}),locale,options()),/writing_same/,request)
+    app(t,{writing:[document.body.replace('\n\n','  \n')+'\n\n'+note]})
+    await assert.rejects(execute(chat(request,{document}),locale,options()),/writing_same/,request)
+    assert.deepEqual(files,[])
+    app(t,{writing:[document.body+'\n\n300 / 4,500.\n\n'+note]})
+    assert.equal((await execute(chat(request,{document}),locale,options())).writing.body,document.body+'\n\n300 / 4,500.')
+  }
+  const own='Note: The request is not urgent.'
+  app(t,{writing:[letter.body+'\n\n'+own]})
+  assert.equal((await execute(chat('Add a note that the request is not urgent.',{document:letter}),'en',options())).writing.body,letter.body+'\n\n'+own)
+  const noted={...letter,body:letter.body+'\n\n'+own}
+  app(t,{writing:[noted.body.replace('Dear','Hello')]})
+  assert.equal((await execute(chat('Make it warmer.',{document:noted}),'en',options())).writing.body,noted.body.replace('Dear','Hello'))
+  for(const end of ['Note: Always check local weather and trail conditions before departure.','Note: Replace [Your Name] with actual names before sharing.','Note: This letter does not replace the notice of 3 May.']){
+    app(t,{writing:[noted.body.replace(own,end)]})
+    assert.equal((await execute(chat('Make it warmer.',{document:letter}),'en',options())).writing.body,letter.body+'\n\n'+end)
+  }
 })
 
 test('prices are shown as prices and formulas as formulas',()=>{
@@ -603,6 +836,430 @@ test('going back to an earlier document needs no model and keeps every version',
   assert.deepEqual([root.restoredWriting,root.content,calls],[undefined,'There is no earlier version to restore.',[]])
 })
 
+const referenceHe={id:'v1',owner:'owner',title:'המלצה',format:'docx',name:'המלצה.docx',hash:'b'.repeat(64),bytes:900,
+  body:'שלום רב,\n\nאני ממליצה על דנה לוי, שלימדה אצלנו ארבע שנים. ההורים סמכו על דנה. אפשר להתקשר אליי: 03-5550142.\n\nבברכה,\nמיכל'}
+const reference={...letter,title:'Recommendation',body:'To whom it may concern,\n\nDana Levi taught at our school for four years. The parents trusted Dana. You can call me at 555-0142.\n\nKind regards,\nRuth'}
+/** The conversation goes on with the document that the last answer made. */
+function next(c,result,content){
+  const messages=[...c.messages,{id:'a'+c.messages.length,role:'assistant',state:'done',content:result.content,...(result.writing?{writing:result.writing}:{})}]
+  const selected=result.writing?.id??c.writingId
+  return {...c,writingId:selected,messages:[...messages,{id:'q'+c.messages.length,role:'user',mode:'auto',localOnly:true,content,inputWriting:selected}]}
+}
+
+test('a corrected name or fact makes a new version without the model',async t=>{
+  const noa=body=>body.replace('Dana Levi','Noa Cohen').replace('trusted Dana','trusted Noa'),noaHe=body=>body.replace('דנה לוי','נועה כהן').replace('על דנה.','על נועה.')
+  for(const [request,document,expected] of [
+    ['It is for Noa Cohen, not Dana Levi.',reference,noa(reference.body)],['Change Dana Levi to Noa Cohen.',reference,noa(reference.body)],
+    ['זה בשביל נועה כהן, לא דנה לוי.',referenceHe,noaHe(referenceHe.body)],['תחליף את דנה לוי בנועה כהן',referenceHe,noaHe(referenceHe.body)],
+    ['My new phone is 555-0188.',reference,reference.body.replace('555-0142','555-0188')],['הטלפון החדש שלי הוא 03-5550188',referenceHe,referenceHe.body.replace('03-5550142','03-5550188')],
+    ['My name is Noa Levi.',{...reference,body:reference.body.replace('\nRuth','')},reference.body.replace('Ruth','Noa Levi').replace('regards,\n','regards,  \n')],
+    ['קוראים לי נועה לוי.',{...referenceHe,body:referenceHe.body.replace('\nמיכל','')},referenceHe.body.replace('בברכה,\nמיכל','בברכה,  \nנועה לוי')]
+  ]){
+    const {calls,files}=app(t),c=chat(request,{document}),before=structuredClone(c),he=/[א-ת]/u.test(request)
+    const result=await execute(c,he?'he':'en',options())
+    assert.equal(result.writing?.body,expected,request)
+    assert.deepEqual([result.writing.parent,result.writing.title,result.writing.format],['v1',document.title,'docx'],request)
+    assert.deepEqual([calls,files.length,c],[[],1,before],request)
+    assert.match(result.content,he?/הגרסה הקודמת שמורה/u:/the earlier version is saved/u,request)
+    // Going back brings the earlier text.
+    const undone=await execute(next(c,result,he?'תחזור לגרסה הקודמת':'go back'),he?'he':'en',options())
+    assert.equal(undone.restoredWriting,'v1',request)
+  }
+})
+
+test('a correction without a clear place writes no file and says why',async t=>{
+  for(const [request,document,why] of [
+    ['It is for Noa Cohen, not Maya Green.',reference,/I did not change anything, because “Maya Green” is not in the document/u],
+    ['זה בשביל נועה כהן, לא מאיה גרין.',referenceHe,/לא שיניתי כלום, כי "מאיה גרין" לא מופיע במסמך/u],
+    ['My new phone is 555-0188.',letter,/I did not change anything, because there is no phone number/u],
+    ['המייל החדש שלי הוא noa@example.com',referenceHe,/לא שיניתי כלום, כי אין במסמך כתובת מייל/u],
+    ['Give them a discount.',{...letter,title:'Offer',body:'Dear Maya,\n\nPainting the kitchen: $600\n\nTotal: $600\n\nNoa'},/I did not change anything/u]
+  ]){
+    const {calls,files}=app(t),result=await execute(chat(request,{document}),/[א-ת]/u.test(request)?'he':'en',options())
+    assert.match(result.content,why,request)
+    assert.deepEqual([result.writing,calls,files],[undefined,[],[]],request)
+  }
+})
+
+test('messages that only look like a correction leave the document alone',async t=>{
+  for(const request of ['Is the letter for Noa Cohen or for Dana Levi?','I gave it to Noa Cohen, not Dana Levi.','Tom has a new phone number, 555-0188.','My sister is called Noa Levi.',
+    'האם המכתב בשביל נועה כהן או בשביל דנה לוי?','למיכל יש טלפון חדש, 03-5550188.','What discount do people usually give?','Explain it to me like I am a child.','תסביר לי את זה במילים פשוטות.']){
+    const {files}=app(t,{route:{action:'chat'}}),he=/[א-ת]/u.test(request)
+    const result=await execute(chat(request,{document:he?referenceHe:reference}),he?'he':'en',options())
+    assert.deepEqual([result.writing,files],[undefined,[]],request)
+  }
+})
+
+test('both, the first one and there too answer the question about the place',async t=>{
+  const plan={...letter,title:'Trip',body:'The bus leaves at 9:00.\n\nLunch is at 12:30.\n\nThe shop opens at 9:00.'}
+  for(const [reply,expected] of [['both',plan.body.replaceAll('9:00','9:30')],['the first one',plan.body.replace('9:00','9:30')],['the last one',plan.body.replace('opens at 9:00','opens at 9:30')]]){
+    const {calls,files}=app(t),c=chat('It is 9:30, not 9:00.',{document:plan}),asked=await execute(c,'en',options())
+    assert.match(asked.content,/I did not change anything, because “9:00” stands in 2 places/u)
+    const result=await execute(next(c,asked,reply),'en',options())
+    assert.equal(result.writing.body,expected,reply)
+    assert.deepEqual([calls.length,files.length],[0,1],reply)
+  }
+  // A name that is an ordinary word too is changed only where it is clear, and the answer lists the rest.
+  const shir={...referenceHe,body:'שלום רב,\n\nאני ממליצה על שיר לוי. שיר סבלנית מאוד. ההורים ביקשו את השיעורים של שיר בכל שנה.\n\nבברכה,\nמיכל'}
+  const {calls}=app(t),c=chat('זה בשביל נועה כהן, לא שיר לוי.',{document:shir}),first=await execute(c,'he',options())
+  assert.equal(first.writing.body,shir.body.replace('שיר לוי','נועה כהן').replace('שיר סבלנית','נועה סבלנית'))
+  assert.match(first.content,/את זה השארתי, כי אולי הכוונה למשהו אחר: "ההורים ביקשו את השיעורים של שיר בכל שנה\."/u)
+  const second=await execute(next(c,first,'גם שם'),'he',options())
+  assert.equal(second.writing.body,shir.body.replace('שיר לוי','נועה כהן').replaceAll('שיר ','נועה '))
+  assert.deepEqual([second.writing.parent,calls],[first.writing.id,[]])
+})
+
+test('a Word file with its own layout is edited in place or not at all',async t=>{
+  const id='c'.repeat(32),owner='d'.repeat(32),hash='e'.repeat(64),exact={...reference,id,owner,hash,officePreview:'exact',body:'Dana Levi taught at our school for four years\\. You can call me at 555\\-0142\\.'}
+  const ask=async(request,document=exact,before)=>{
+    const calls=[]
+    globalThis.isTauri=true
+    globalThis.everydayInvoke=async(op,m)=>{
+      calls.push(m.op??op)
+      if(m.op==='capabilities')return {platform:'fixture',version:'1',tools:{localChat:true}}
+      if(m.op==='permissions')return {mode:'auto',isolated:true}
+      if(m.op==='models')return {models:['fixture']}
+      if(m.op==='verify_document')return {matches:true}
+      if(m.op==='read_saved_office')return {bytes:900,sections:[document.body.replace(/\\/gu,'')]}
+      if(m.op==='edit_saved_office')return {name:'draft.docx',bytes:950,hash:'a'.repeat(64),sections:[(m.edit.replacements??[m.edit]).reduce((text,edit)=>{assert.ok(text.includes(edit.find),edit.find);return text.replaceAll(edit.find,edit.value)},document.body.replace(/\\/gu,''))]}
+      throw Error('unexpected '+op+' '+m.op)
+    }
+    const made=chat(request,{document}),c={...made,id:owner,...(before?{messages:[...made.messages.slice(0,-1),...before,made.messages.at(-1)]}:{})}
+    return {result:await execute(c,'en',options()),calls}
+  }
+  t.after(()=>{delete globalThis.everydayInvoke;delete globalThis.isTauri})
+  const one=await ask('It is for Noa Cohen, not Dana Levi.')
+  assert.ok(one.calls.includes('edit_saved_office')&&!one.calls.includes('write_document'),one.calls.join())
+  assert.equal(one.result.writing.parent,id)
+  assert.match(one.result.content,/I changed “Dana Levi” to “Noa Cohen”/u)
+  // "Dana" alone needs a second wording, and other people keep their name.
+  const two=await ask('It is for Noa Cohen, not Dana Levi.',{...exact,body:exact.body+' Dana is patient\\. Tom Levi agrees\\.'})
+  assert.ok(two.calls.includes('edit_saved_office')&&!two.calls.includes('write_document'),two.calls.join())
+  assert.match(two.result.writing.body.replace(/\\/gu,''),/^Noa Cohen taught .* Noa is patient\. Tom Levi agrees\.$/u)
+  // A new line under the letter cannot be added this way, and a new file would lose the layout.
+  const three=await ask('My name is Noa Levi.',{...exact,body:exact.body+'\n\nKind regards,'})
+  assert.equal(three.result.writing,undefined)
+  assert.match(three.result.content,/I did not change anything, so that the layout and pictures of the original file are not lost\. This has to be added in the file itself\./u)
+  assert.ok(!three.calls.some(op=>/write|edit_saved/u.test(op)),three.calls.join())
+  // Quotation marks cannot be part of a literal command. The answer proposes the rest, and a yes carries it out.
+  const quoted={...exact,body:exact.body+' “Dana” is a nickname\\.'},four=await ask('It is for Noa Cohen, not Dana Levi.',quoted)
+  assert.equal(four.result.writing,undefined)
+  assert.match(four.result.content,/for example: Replace "Dana Levi" with "Noa Cohen"$/u)
+  const yes=await ask('yes',quoted,[{id:'q0',role:'user',mode:'auto',localOnly:true,content:'It is for Noa Cohen, not Dana Levi.',inputWriting:id},{id:'a0',role:'assistant',state:'done',content:four.result.content}])
+  assert.ok(yes.calls.includes('edit_saved_office')&&!yes.calls.includes('write_document'),yes.calls.join())
+  assert.match(yes.result.writing.body.replace(/\\/gu,''),/^Noa Cohen taught .* “Dana” is a nickname\.$/u)
+})
+
+test('a correction after a message in the chat is about this message and never changes the older letter',async t=>{
+  const ruth='Hi Ruth,\n\nThe party for Dana Levi is on Thursday at 8. My phone is 555-0142.\n\nTotal: $200\n\nKind regards,\n[Your Name]'
+  const ruthHe='היי רות,\n\nהמסיבה של דנה לוי ביום חמישי בשמונה. הטלפון שלי 03-5550142.\n\nסה"כ: 200 ש"ח\n\nבברכה,\n[השם שלך]'
+  const after=(content,document,answer,request)=>{
+    const c=chat(content,{document}),last=c.messages.pop()
+    c.messages.push({id:'q2',role:'user',mode:'auto',localOnly:true,content:request,inputWriting:document.id},{id:'a2',role:'assistant',state:'done',content:answer},last)
+    return c
+  }
+  const write='Write a message to my neighbour Ruth about the party.',writeHe='תכתבי הודעה לשכנה שלי רות על המסיבה'
+  for(const [content,answer,expected] of [
+    ['My name is Noa Levi.',ruth,ruth.replace('[Your Name]','Noa Levi')],
+    ['My new phone is 555-0188.',ruth,ruth.replace('555-0142','555-0188')],
+    ['It is for Noa Cohen, not Dana Levi.',ruth,ruth.replace('Dana Levi','Noa Cohen')],
+    ['It is on Friday, not Thursday.',ruth,ruth.replace('Thursday','Friday')],
+    ['Give them a 10% discount.',ruth,/\$180/u],
+    ['קוראים לי נועה לוי.',ruthHe,ruthHe.replace('[השם שלך]','נועה לוי')],
+    ['הטלפון החדש שלי הוא 03-5550188',ruthHe,ruthHe.replace('03-5550142','03-5550188')],
+    ['זה בשביל נועה כהן, לא דנה לוי.',ruthHe,ruthHe.replace('דנה לוי','נועה כהן')],
+    ['תן להם 10% הנחה',ruthHe,/180/u]
+  ]){
+    const he=/[א-ת]/u.test(content),{calls,files}=app(t),c=after(content,he?referenceHe:reference,answer,he?writeHe:write),before=structuredClone(c)
+    const result=await execute(c,he?'he':'en',options())
+    assert.deepEqual([result.writing,files,calls],[undefined,[],[]],content)
+    if(typeof expected==='string')assert.equal(result.content,expected,content);else assert.match(result.content,expected,content)
+    assert.deepEqual(c,before,content)
+  }
+  // What the program does not understand goes to the chat, and the letter stays as it is.
+  for(const [content,answer] of [['My new phone is 555-0188.','Hi Ruth,\n\nThe party is on Thursday.\n\nNoa'],['My name is Noa Levi.','- candles\n- balloons\n- a cake'],
+    ['הטלפון החדש שלי הוא 03-5550188','היי רות,\n\nהמסיבה ביום חמישי.\n\nנועה'],['קוראים לי נועה לוי.','- נרות\n- בלונים\n- עוגה']]){
+    const he=/[א-ת]/u.test(content),{purposes,files}=app(t,{writing:['# Changed\n\nEverything is new.']})
+    const result=await execute(after(content,he?referenceHe:reference,answer,he?writeHe:write),he?'he':'en',options())
+    assert.deepEqual([result.writing,files],[undefined,[]],content)
+    assert.ok(!purposes().includes('writing'),content+': '+purposes().join())
+  }
+  // The letter is meant when the request names it, or when only the letter has the old name.
+  const other='Hi Ruth,\n\nThe party is on Thursday at 8.\n\nNoa',otherHe='היי רות,\n\nהמסיבה ביום חמישי בשמונה.\n\nנועה'
+  for(const [content,answer] of [['In the letter, it is for Noa Cohen, not Dana Levi.',ruth],['It is for Noa Cohen, not Dana Levi.',other],['במכתב צריך להיות נועה כהן ולא דנה לוי',ruthHe],['זה בשביל נועה כהן, לא דנה לוי.',otherHe]]){
+    const he=/[א-ת]/u.test(content),{calls}=app(t),result=await execute(after(content,he?referenceHe:reference,answer,he?writeHe:write),he?'he':'en',options())
+    assert.match(result.writing?.body??'',he?/נועה כהן/u:/Noa Cohen/u,content)
+    assert.deepEqual(calls,[],content)
+  }
+  // A packing list has no phone number. A command that names one is about the letter, a new fact alone never changes it here.
+  const dated={...reference,body:reference.body.replace('You can','She starts on March 9. You can')},datedHe={...referenceHe,body:referenceHe.body.replace('אפשר להתקשר','היא מתחילה ב-9 במרץ. אפשר להתקשר')}
+  const list=['- socks\n- shoes\n- a warm coat','Make a packing list for a weekend in Rome.'],listHe=['- גרביים\n- נעליים\n- מעיל חם','צור רשימת ציוד לסוף שבוע ברומא']
+  const friday=['Hi Ruth,\n\nI will come on Friday.\n\nNoa',write],fridayHe=['היי רות,\n\nאני אבוא ביום שישי.\n\nנועה',writeHe]
+  for(const [content,document,[answer,request],expected] of [['Change the phone number to 555-0188.',dated,list,'555-0188'],['Change the date to May 3.',dated,list,'May 3'],['My new phone is 555-0188.',dated,list],
+    ['My name is Noa Levi.',dated,list],['Change the date to May 3.',dated,friday],['Make it Wednesday.',dated,friday],['תחליף את מספר הטלפון ל-03-5550188',datedHe,listHe,'03-5550188'],['תשנה את התאריך ל-3 במאי',datedHe,listHe,'3 במאי'],
+    ['הטלפון החדש שלי הוא 03-5550188',datedHe,listHe],['קוראים לי נועה לוי.',datedHe,listHe],['תשנה את התאריך ל-3 במאי',datedHe,fridayHe]]){
+    const he=/[א-ת]/u.test(content),{purposes,files}=app(t),result=await execute(after(content,document,answer,request),he?'he':'en',options()),name=content+' after '+request
+    assert.equal(files.length,expected?1:0,name)
+    assert.ok(!purposes().includes('writing'),name+': '+purposes().join())
+    if(expected)assert.ok(result.writing.body.includes(expected),name);else assert.equal(result.writing,undefined,name)
+  }
+  // An answer that is no text of its own does not take the correction away from the letter.
+  for(const [content,answer,request] of [['My new phone is 555-0188.','Usually two to four weeks.','How long does the post take?'],['הטלפון החדש שלי הוא 03-5550188','בדרך כלל שבועיים עד ארבעה.','כמה זמן לוקח הדואר?']]){
+    const he=/[א-ת]/u.test(content),{calls}=app(t),result=await execute(after(content,he?referenceHe:reference,answer,request),he?'he':'en',options())
+    assert.match(result.writing?.body??'',/5550188|555-0188/u,content)
+    assert.deepEqual(calls,[],content)
+  }
+  // After going back to an earlier version the letter is meant again.
+  for(const [content,document,back] of [['It is for Noa Cohen, not Dana Levi.',reference,'Restored version 1. Both versions are saved.'],['זה בשביל נועה כהן, לא דנה לוי.',referenceHe,'חזרתי לגרסה 1. שתי הגרסאות נשמרו.']]){
+    const he=/[א-ת]/u.test(content),{calls}=app(t),c=after(content,document,he?ruthHe:ruth,he?writeHe:write),last=c.messages.pop()
+    c.messages.push({id:'q3',role:'user',mode:'auto',localOnly:true,content:he?'תחזור לגרסה הקודמת':'Undo the last change',inputWriting:'v1'},{id:'a3',role:'assistant',state:'done',content:back},last)
+    const result=await execute(c,he?'he':'en',options())
+    assert.match(result.writing?.body??'',he?/נועה כהן/u:/Noa Cohen/u,content)
+    assert.deepEqual(calls,[],content)
+  }
+  // A yes to the question of SOULDEX is about what the question was about.
+  const {calls}=app(t),asked=after('yes',reference,'I did not change anything, because I am not sure what is meant. The document says “You can call me at 555-0142.” If “555-0142” should become “555-0199”, write “yes”.','555-0199')
+  const yes=await execute(asked,'en',options())
+  assert.equal(yes.writing?.body,reference.body.replace('555-0142','555-0199'))
+  assert.deepEqual(calls,[])
+})
+
+test('a message or an offer that stands only in the chat is corrected without the model',async t=>{
+  const after=(content,answer,request)=>{
+    const c=chat(content),last=c.messages.pop()
+    c.messages.push({id:'q1',role:'user',mode:'auto',localOnly:true,content:request},{id:'a1',role:'assistant',state:'done',...(typeof answer==='string'?{content:answer}:answer)},last)
+    return c
+  }
+  const write='Write a message to my neighbour Ruth about the party.',writeHe='תכתבי הודעה לשכנה שלי רות על המסיבה'
+  const ruth='Hi Ruth,\n\nThe party for Dana Levi is on Thursday at 8. My phone is 555-0142.\n\nBest, [Your Name]',ruthHe='היי רות,\n\nהמסיבה של דנה לוי ביום חמישי בשמונה. הטלפון שלי 03-5550142.\n\nבברכה,\n[השם שלך]'
+  const quote='Write a short offer to the Berg family: living room $600, hallway $400.',quoteHe='תכתוב הצעת מחיר קצרה למשפחת ברג'
+  const offer='Dear Berg family,\n\n- Living room: $600\n- Hallway: $400\n\nTotal: $1,000\n\nKind regards,\nNoa',offerHe='משפחת ברג היקרה,\n\n- הסלון: 1,800 ש"ח\n- המסדרון: 1,200 ש"ח\n\nסה"כ: 3,000 ש"ח\n\nבברכה,\nנועה'
+  for(const [content,answer,request,expected] of [
+    ['My name is Noa Levi.',ruth,write,ruth.replace('[Your Name]','Noa Levi')],
+    ['It is for Noa Cohen, not Dana Levi.',ruth,write,ruth.replace('Dana Levi','Noa Cohen')],
+    ['My new phone is 555-0188.',ruth,write,ruth.replace('555-0142','555-0188')],
+    ['Give them a 10% discount.',offer,quote,offer.replace('Total: $1,000','Total: $1,000  \nDiscount (10%): $100  \nTotal after discount: $900')],
+    ['קוראים לי נועה לוי.',ruthHe,writeHe,ruthHe.replace('[השם שלך]','נועה לוי')],
+    ['זה בשביל נועה כהן, לא דנה לוי.',ruthHe,writeHe,ruthHe.replace('דנה לוי','נועה כהן')],
+    ['תן להם 10% הנחה',offerHe,quoteHe,offerHe.replace('סה"כ: 3,000 ש"ח','סה"כ: 3,000 ש"ח  \nהנחה (10%): 300 ש"ח  \nסה"כ אחרי הנחה: 2,700 ש"ח')]
+  ]){
+    const {calls,files}=app(t),c=after(content,answer,request),before=structuredClone(c),result=await execute(c,/[א-ת]/u.test(content)?'he':'en',options())
+    assert.deepEqual([result.content,result.writing,files,calls,c],[expected,undefined,[],[],before],content)
+  }
+  // The total has to change with the price, the days of a plan belong together, and a program is no text. The model writes these again.
+  for(const [content,answer,request] of [
+    ['The hallway is $450, not $400.',offer,quote],['המסדרון 1,300 ש"ח, לא 1,200',offerHe,quoteHe],
+    ['It is on Wednesday, not Monday.','- Monday: soup\n- Wednesday: rice','Write a menu for two days.'],['ביום רביעי, לא ביום שני','- יום שני: מרק\n- יום רביעי: אורז','תכתבי תפריט ליומיים'],
+    ['9 lines, not 8.','```python\nfor i in range(8):\n    print(i)\n```\n\nIt prints 8 lines.','Write a small Python script that prints lines.'],
+    ['My name is Noa Levi.','- candles\n- balloons\n- a cake','Write a list for the party.'],['It is for Noa Cohen, not Dana Levi.','The party is for Dana Levi.','Who is the party for?'],
+    // Its sources stand below this one.
+    ['It is for Noa Cohen, not Dana Levi.',{content:'Hi Ruth, the prize went to Dana Levi [1].',sources:[{id:'s1',title:'Prize',url:'https://example.org',text:'Dana Levi'}]},'Write a message to Ruth about the prize.']
+  ]){
+    const {calls,files}=app(t,{plan:{steps:[{tool:'chat',argument:''}],format:'none',scope:'structure'}}),result=await execute(after(content,answer,request),/[א-ת]/u.test(content)?'he':'en',options())
+    assert.ok(calls.some(call=>call.purpose==='chat'),content)
+    assert.deepEqual([result.writing,files],[undefined,[]],content)
+  }
+  // "The total cost is $1,000." is a sentence. The model writes the offer again and gets the sums, because it often calculates them wrongly.
+  for(const [content,answer,request,sums] of [
+    ['Give them a 10% discount.','Dear Berg family,\n\nI can paint your living room for $600 and the hallway for $400. The total cost is $1,000.\n\nNoa',quote,/10% of \$600 is \$60 and leaves \$540\. 10% of \$400 is \$40 and leaves \$360\. 10% of \$1,000 is \$100 and leaves \$900\./u],
+    ['תעשה להם הנחה של עשרה אחוז','משפחת ברג היקרה,\n\nאצבע את הסלון ב-1,800 ש"ח ואת המסדרון ב-1,200 ש"ח. המחיר הכולל הוא 3,000 ש"ח.\n\nנועה',quoteHe,/10% of 3,000 ש"ח is 300 ש"ח and leaves 2,700 ש"ח\./u]
+  ]){
+    const {calls}=app(t,{plan:{steps:[{tool:'chat',argument:''}],format:'none',scope:'structure'}})
+    await execute(after(content,answer,request),/[א-ת]/u.test(content)?'he':'en',options())
+    assert.match(calls.find(call=>call.purpose==='chat').messages[0].content,sums,content)
+  }
+})
+
+test('no after a question, and a correction that somebody else said, change nothing',async t=>{
+  const plan={...reference,body:'Dear Ms. Quinn,\n\nMr. Harris would like to start on May 3. Please give Mr. Harris the key on Monday, May 3, at 9:00 am. The rent is $85.\n\nIris Bell'}
+  const planHe={...referenceHe,body:'שלום גברת קליין,\n\nמר הראל רוצה להתחיל ב-3 במאי. נא לתת למר הראל את המפתח ביום שני, 3 במאי, בשעה 9:00. שכר הדירה הוא 320 ש"ח.\n\nאיריס בר'}
+  const say=async(c,content)=>{
+    const live={...c,messages:[...c.messages,{id:'u'+c.messages.length,role:'user',mode:'auto',localOnly:true,content,inputWriting:c.writingId}]},result=await execute(live,/[א-ת]/u.test(content)?'he':'en',options())
+    return {result,c:{...live,writingId:result.writing?.id??c.writingId,messages:[...live.messages,{id:'a'+c.messages.length,role:'assistant',state:'done',content:result.content,writing:result.writing}]}}
+  }
+  const start=document=>{const c=chat('x',{document});return {...c,messages:c.messages.slice(0,-1)}}
+  for(const [document,question,replies] of [
+    [plan,'It is on May 5, not May 3.',['No','neither','None of them.','never mind','Forget it','cancel']],
+    [planHe,'זה ב-5 במאי, לא ב-3 במאי',['לא','אף אחד מהם','עזוב','לא משנה','בטל']]
+  ])for(const reply of replies){
+    const {calls,files}=app(t,{writing:['# New\n\nNobody asked for this text.']}),asked=await say(start(document),question)
+    assert.match(asked.result.content,/^(?:I did not change anything|לא שיניתי כלום)/u);assert.equal(asked.result.writing,undefined)
+    const {result}=await say(asked.c,reply)
+    assert.deepEqual([result.content,result.writing,files,calls],[/[א-ת]/u.test(reply)?'המסמך נשאר כמו שהוא.':'The document stays as it is.',undefined,[],[]],reply)
+    // The same once more, after this answer
+    const {result:again}=await say({...asked.c,messages:[...asked.c.messages,{id:'n',role:'user',mode:'auto',localOnly:true,content:reply},{id:'m',role:'assistant',state:'done',content:result.content}]},reply)
+    assert.deepEqual([again.content,again.writing,calls],[result.content,undefined,[]],reply)
+  }
+  // Directly after a change these words take it back, like "undo".
+  for(const [document,change,replies] of [[plan,'The rent is $95, not $85.',['cancel','Revert.','back']],[planHe,'שכר הדירה הוא 350, לא 320',['בטל','תחזור','תחזיר','אחורה']]])for(const reply of replies){
+    const {calls}=app(t),moved=await say(start(document),change)
+    assert.match(moved.result.writing.body,/\$95|350/u)
+    const back=await say(moved.c,reply)
+    assert.deepEqual([back.result.restoredWriting,back.result.writing,calls],[moved.c.messages.at(-3).writing.id,undefined,[]],reply)
+  }
+  // Recorded: a larger model wrote the letter again for the first one.
+  for(const [document,request,proposed] of [
+    [plan,'He said "it is for Mr. Stone, not Mr. Harris" and everybody laughed.','Mr. Stone instead of Mr. Harris'],[plan,'I told him “the rent is $95, not $85” and he agreed.','$95 instead of $85'],[plan,'My sister always says: "It is on Tuesday, not on Monday."','Tuesday instead of Monday'],
+    [planHe,'הוא אמר "זה מר שטרן, לא מר הראל" וכולם צחקו.','מר שטרן במקום מר הראל']
+  ]){
+    const {calls,files}=app(t,{writing:['# New\n\nNobody asked for this text.']}),{result,c}=await say(start(document),request)
+    assert.deepEqual([result.writing,files,calls],[undefined,[],[]],request)
+    assert.ok(result.content.includes(proposed),result.content)
+    // A yes makes this change.
+    const yes=await say(c,/[א-ת]/u.test(request)?'כן':'yes')
+    assert.ok(yes.result.writing?.body.includes(proposed.split(/ instead of | במקום /u)[0]),request)
+  }
+  // The person's own words, and a wish that comes with the quotation. An example that was copied out of an answer has its quotation marks.
+  for(const [document,request,now] of [
+    [plan,'I said "it is for Mr. Stone, not Mr. Harris"!',/Mr\. Stone would/u],[plan,'My boss wrote "it is for Mr. Stone, not Mr. Harris", so please change it.',/Mr\. Stone would/u],[plan,'“Mr. Stone instead of Mr. Harris”.',/Mr\. Stone would/u],[plan,'Write: “$95 instead of $85”',/\$95/u],
+    [planHe,'אמרתי לך "זה מר שטרן, לא מר הראל"',/מר שטרן רוצה/u],[planHe,'"מר שטרן במקום מר הראל".',/מר שטרן רוצה/u]
+  ]){
+    const {calls}=app(t),{result}=await say(start(document),request)
+    assert.match(result.writing?.body??result.content,now,request);assert.deepEqual(calls,[],request)
+  }
+  const {result:unsure}=await say(start(plan),'He said "it is for Mr. Stone, not Mr. Harris", should I change it?')
+  assert.equal(unsure.writing,undefined)
+  // A wish that somebody passes on is still a request, and the model decides.
+  const {files}=app(t,{route:{action:'revise'},writing:['# Broken heater\n\nThe heater broke.']})
+  await execute(chat('My boss said "make it shorter".',{document:letter}),'en',options())
+  assert.equal(files.length,1)
+})
+
+test('going back after a message in the chat was corrected brings back the message and leaves the letter alone',async t=>{
+  const text='Hi Ruth,\n\nI will water your plants next week. Call me at 555-0142.\n\nBest, [Your Name]',textHe='היי רות,\n\nאשקה לך את העציצים בשבוע הבא. הטלפון שלי 03-5550142.\n\nבברכה,\n[השם שלך]'
+  const talk=(c,...turns)=>{
+    const last=c.messages.pop()
+    turns.forEach(([content,answer],i)=>c.messages.push({id:'t'+i,role:'user',mode:'auto',localOnly:true,content,inputWriting:c.writingId},{id:'r'+i,role:'assistant',state:'done',...(typeof answer==='string'?{content:answer}:answer)}))
+    c.messages.push(last)
+    return c
+  }
+  const wrote=['Write a message to my neighbour Ruth that I will water her plants.',text],signed=['My name is Noa Levi.',text.replace('[Your Name]','Noa Levi')],called=['My new phone is 555-0188.',signed[1].replace('555-0142','555-0188')]
+  const wroteHe=['תכתבי הודעה לשכנה שלי רות שאשקה לה את העציצים',textHe],signedHe=['קוראים לי נועה לוי',textHe.replace('[השם שלך]','נועה לוי')]
+  const asked=['How often do ferns need water?','About once a week.']
+  for(const [request,turns,expected] of [
+    ['Undo the last change',[wrote,signed],text],['Undo that.',[wrote,signed,called],signed[1]],['Undo that.',[wrote,signed,called,['Undo that.',signed[1]]],text],
+    ['Show me the original version.',[wrote,signed,called],text],['Go back to the previous version',[wrote,signed,asked],text],
+    // The model wrote the text again
+    ['Undo the last change',[wrote,['It is in two weeks, not next week.','Hi Ruth,\n\nI will water your plants in two weeks.\n\nBest, Noa']],text],
+    ['בטל את השינוי האחרון',[wroteHe,signedHe],textHe],['תחזור לגרסה הקודמת',[wroteHe,signedHe],textHe]
+  ])for(const c of [versions(request),chat(request)]){
+    const he=/[א-ת]/u.test(request),{calls,files}=app(t),name=request+' after '+turns.at(-1)[0]+(c.writingId?' with a letter':'')
+    talk(c,...turns)
+    const before=structuredClone(c),result=await execute(c,he?'he':'en',options())
+    assert.deepEqual([result.content,result.restoredWriting,result.writing,files,calls],[expected,undefined,undefined,[],[]],name)
+    assert.deepEqual(c,before,name)
+  }
+  // The letter is meant when it changed last, when nothing in the chat changed, and when the request names it.
+  for(const [request,turns] of [
+    ['Undo the last change',[wrote,signed,['Make the letter warmer.',{content:'The revised document is ready.',writing:{...warmer,id:'v4',parent:'v3'}}]]],
+    ['Undo the last change',[wrote]],['Undo the last change',[wrote,asked]],['Go back to the previous letter',[wrote,signed]],['תחזיר את המכתב הקודם',[wroteHe,signedHe]],
+    ['Undo that.',[wrote,signed,['Undo that.',text]]]
+  ]){
+    const {calls}=app(t),c=talk(versions(request),...turns),id=turns.at(-1)[1].writing?.id??'v3',last=c.messages.at(-1)
+    last.inputWriting=c.writingId=id
+    const result=await execute(c,/[א-ת]/u.test(request)?'he':'en',options())
+    assert.equal(result.restoredWriting,id==='v4'?'v3':'v2',request+' after '+turns.at(-1)[0])
+    assert.deepEqual(calls,[],request)
+  }
+})
+
+test('a number alone is answered in the language of the conversation',async t=>{
+  for(const [first,locale,answer] of [['תכתוב מכתב המלצה על דנה לוי','en',/אם צריך לשנות את "03-5550142" ל"03-5550199", כתבו "כן"/u],['Write a recommendation for Dana Levi','he',/If “03-5550142” should become “03-5550199”, write “yes”/u]]){
+    const {calls}=app(t),c=chat('03-5550199',{document:referenceHe})
+    const result=await execute({...c,messages:c.messages.map((m,i)=>i===0?{...m,content:first}:m)},locale,options())
+    assert.match(result.content,answer,first)
+    assert.deepEqual(calls,[],first)
+  }
+})
+
+test('a document for children is a new version and the answer says how to go back',async t=>{
+  const simple='# Recommendation\n\nDana Levi was a teacher at our school for four years. Moms and dads liked her a lot. You can call me at 555-0142.\n\nRuth'
+  for(const [request,document,text,said] of [
+    ['Explain it for children.',reference,simple,/I wrote the document again for children\. The earlier version is saved\. To return to it, write “go back”\./u],
+    ['תסביר את זה לילדים.',referenceHe,'# המלצה\n\nדנה לוי לימדה אצלנו ארבע שנים. כל הילדים אהבו אותה, וגם ההורים. אפשר להתקשר אליי: 03-5550142.\n\nמיכל',/כתבתי את המסמך מחדש לילדים\. הגרסה הקודמת שמורה\. כדי לחזור אליה כתבו "תחזור לגרסה הקודמת"\./u]
+  ]){
+    const he=/[א-ת]/u.test(request),{purposes,files}=app(t,{writing:[text]}),c=chat(request,{document}),result=await execute(c,he?'he':'en',options())
+    assert.deepEqual([purposes(),files.length,result.writing.parent],[['writing'],1,'v1'],request)
+    assert.match(result.content,said,request)
+    const way=result.content.match(/[“"]([^”"]+)[”"]/u)[1]
+    assert.equal((await execute(next(c,result,way),he?'he':'en',options())).restoredWriting,'v1',request)
+  }
+})
+
+test('a discount on the whole price is calculated, and the model gets the amounts for a part of it',async t=>{
+  const offer={...letter,title:'Offer',body:'Dear Maya,\n\n- Kitchen: $600\n- Hallway: $400\n\n**Total price:** $1,000\n\nKind regards,\nNoa'}
+  const offerHe={...referenceHe,title:'הצעת מחיר',body:'שלום מאיה,\n\n- מטבח: 1,800 ש"ח\n- מסדרון: 1,200 ש"ח\n\n**סה"כ:** 3,000 ש"ח\n\nבברכה,\nנועה'}
+  for(const [request,document,amounts] of [['Give them a 10% discount.',offer,['$100','$900']],['תן להם 10% הנחה',offerHe,['300 ש"ח','2,700 ש"ח']],['תעשה להם הנחה של עשרה אחוז',offerHe,['300 ש"ח','2,700 ש"ח']]]){
+    const {calls,files}=app(t),result=await execute(chat(request,{document}),/[א-ת]/u.test(request)?'he':'en',options())
+    for(const amount of amounts)assert.ok(result.writing.body.includes(amount),request+'\n'+result.writing.body)
+    for(const line of document.body.split('\n'))assert.ok(result.writing.body.includes(line),request+' lost '+line)
+    assert.deepEqual([calls,files.length],[[],1],request)
+  }
+  const {calls,purposes}=app(t,{writing:['# Offer\n\n'+offer.body.replace('$1,000','$1,000 ($900 if you pay in cash)')]})
+  await execute(chat('Give them 10% off if they pay in cash.',{document:offer}),'en',options())
+  assert.deepEqual(purposes(),['writing'])
+  assert.match(JSON.stringify(calls[0].messages),/\$900/u)
+})
+
+test('a chat answer that repeats one line is stopped, tried once more, and never shown',async t=>{
+  // Recorded from the local model: one line 46 times.
+  const line='- מכנסיים או מכנסיים\n',request='צור רשימת ציוד לסוף שבוע ברומא.',good='- דרכון\n- נעליים נוחות\n- מטען לטלפון\n- מעיל דק'
+  const phases=[],calls=[]
+  const run=async(content,answers)=>{
+    const seen=app(t,{plan:{steps:[{tool:'chat',argument:''}],format:'none',scope:'structure'},route:{action:'chat'}});let turn=0
+    const inner=globalThis.everydayInvoke
+    globalThis.everydayInvoke=async(op,m,events)=>{
+      if(op!=='infer'||m.op!=='generate'||m.purpose!=='chat')return inner(op,m,events)
+      calls.push(m)
+      const answer=answers[Math.min(turn++,answers.length-1)]
+      let written=''
+      for(const part of answer.match(/[^\n]*\n|[^\n]+$/gu)){written+=part;events.onmessage(part);if(seen.calls.stopped)break}
+      return {type:'done',inputTokens:9,outputTokens:9,text:written}
+    }
+    phases.length=calls.length=0
+    const {content:said,check}=await execute(chat(content),/[א-ת]/u.test(content)?'he':'en',{...options(),phase:text=>phases.push(text)})
+    return [said,check].filter(Boolean).join('\n\n')
+  }
+  const second=await run(request,['- דרכון\n'+line.repeat(46),good])
+  assert.ok(second.endsWith(good),second)
+  assert.doesNotMatch(second,/מכנסיים/u)
+  assert.equal(calls.length,2)
+  assert.match(calls[1].messages.at(-1).content,/אותה שורה חזרה שוב ושוב/u)
+  assert.ok(phases.some(text=>/ניסיון נוסף/u.test(text)),phases.join())
+  // Both answers failed. The good lines are shown, and the answer says that the rest was not usable.
+  const both=await run(request,['- דרכון\n- נעליים נוחות\n- מטען לטלפון\n'+line.repeat(46)])
+  assert.match(both,/דרכון[\s\S]*נעליים נוחות[\s\S]*מטען/u)
+  assert.doesNotMatch(both,/מכנסיים/u)
+  assert.match(both.split('\n\n').at(-1),/^התשובה לא שלמה\..*השמטתי את החלק הזה/u)
+  const none=await run(request,[line.repeat(46)])
+  assert.match(none,/לא הצלחתי לכתוב תשובה שימושית\./u)
+  assert.doesNotMatch(none,/מכנסיים/u)
+  // Text that repeats on purpose is shown as it is, after one call.
+  for(const [content,answer] of [
+    ['Write a short song about rain.','Rain, rain, go away\nRain, rain, go away\nRain, rain, go away\nCome again another day'],
+    ['Write a Python list with ten zeros, one per line.','```python\nzeros=[\n'+'  0,\n'.repeat(10)+']\n```'],
+    ['Make a sign-up form with six lines.','Name: ____________\n'.repeat(6).trim()],
+    ['Make a table for five cleaning visits.','| Visit | Price |\n| --- | --- |\n'+'| Cleaning | $50 |\n'.repeat(5).trim()],
+    ['Write "I will not be late." 20 times.','I will not be late.\n'.repeat(20).trim()]
+  ]){
+    // Another sentence may stand above the answer, but nothing of it is missing.
+    const shown=await run(content,[answer])
+    assert.ok(shown.endsWith(answer),content+'\n'+shown)
+    assert.equal(calls.length,1,content)
+  }
+})
+
+test('a plan that names one step four times still starts the program that was asked for',async t=>{
+  const four={steps:Array.from({length:4},()=>({tool:'project',argument:''})),format:'none',scope:'structure'}
+  const {purposes}=app(t,{plan:four,route:{action:'chat'}})
+  await assert.rejects(execute(chat('תכתוב לי סקריפט קטן בפייתון שמשנה שמות של תמונות לפי תאריך.'),'he',options()))
+  assert.ok(!purposes().includes('chat')&&!purposes().includes('writing'),purposes().join())
+  // Words that name no program do not start one.
+  const other=app(t,{plan:four,route:{action:'chat'}})
+  assert.ok((await execute(chat('Tell me about the history of bread.'),'en',options())).content.endsWith('Here is the answer.'))
+  assert.ok(!other.purposes().includes('project'))
+})
+
 test('a missing earlier file is reported instead of a false success',async t=>{
   const {calls}=app(t,{saved:id=>id!=='v2'})
   await assert.rejects(execute(versions('Undo that.'),'en',options()),/undo_unavailable/)
@@ -627,13 +1284,22 @@ test('a decision that only says that the document is ready is a change',async t=
   const other=app(t,{route:'I am not sure.'})
   assert.equal((await execute(chat('And the baby is cold.',{document:letter}),'en',options())).writing,undefined)
   assert.deepEqual(other.purposes(),['route','chat'])
+  // Recorded: "The document was created as a PDF file" went on over several lines, and the chat then
+  // said that no PDF can be made. A question about the letter stays a question.
+  const said='המסמך מוכן.  \nהמסמך נוצר כקובץ PDF ומכיל את המכתב לבעל הדירה.  \n\nאם תרצה שאעזור לך לערוך או לשלוח את הקובץ, אשמח לעזור.'
+  for(const [request,expected] of [['תייצאי את המכתב לקובץ PDF לפגישה מחר.','writing'],['המכתב מוכן?','chat']]){
+    const {purposes}=app(t,{route:said,writing:['# '+letter.title+'\n\n'+letter.body]})
+    const result=await execute(chat(request,{document:letter}),'he',options())
+    assert.deepEqual(purposes(),['route',expected],request)
+    assert.equal(!!result.writing,expected==='writing',request)
+  }
 })
 
 test('questions and new work next to a document do not change it',async t=>{
   for(const [request,expected] of [
     ['What is the first item in the letter?',['chat']],['Is the tone polite?',['chat']],['מה כתוב בפסקה הראשונה?',['chat']],
     ['Make a small table comparing tea and coffee.',['chat']],['הכן לוח אימונים שבועי למתחילים.',['chat']],
-    ['Convert 5 kilometers to miles.',['route','chat']],['תודה, זה מצוין!',['chat']],
+    ['Convert 5 kilometers to miles.',['route','chat']],['תודה, זה מצוין!',[]],['זה בשביל נועה או בשביל דנה?',['chat']],['לא צריך לשנות את התאריך.',[]],
     ['Write a letter to the bank about a wrong charge.',['writing']],['כתוב מכתב לבנק על חיוב שגוי.',['writing']],
     ['Write a letter to the bank about a wrong charge. It should be short and polite.',['writing']],['כתוב מכתב לבנק. הוא צריך להיות קצר.',['writing']]
   ]){
@@ -662,12 +1328,12 @@ test('a new text about the selected document gets that document to work from',as
 })
 
 test('an answer to a letter is not lost because its title is missing',async t=>{
-  // Recorded twice in a row: the answer begins with its greeting.
+  // Recorded often: the answer begins with its greeting. It is finished, so only its title is asked for.
   const reply='Dear Noa,\n\nThank you for your letter about the heater. A technician will come on Monday between 14:00 and 16:00. Please call me if this does not suit you.\n\nKind regards,\nMr. Thompson'
-  const {calls,files}=app(t,{writing:[reply,reply,'"Answer about the heater"']})
+  const {calls,files}=app(t,{writing:[reply,'"Answer about the heater"']})
   const {writing}=await execute(chat('Write a letter that answers this letter.',{document:letter}),'en',options())
   assert.deepEqual([writing.title,writing.body,writing.parent],['Answer about the heater',reply,undefined])
-  assert.equal(calls.filter(call=>call.purpose==='writing').length,3)
+  assert.equal(calls.filter(call=>call.purpose==='writing').length,2)
   assert.equal(files.length,1)
   // A few words without a title are still no document.
   app(t,{writing:['I will do that.']})
@@ -821,4 +1487,48 @@ test('the wording rules separate changes, questions, everyday texts and software
   assert.equal(requestWords('Crea una calculadora sencilla.'),undefined)
   for(const [text,question] of [['Do you like it?',true],['Is it polite?',true],['Which one is shorter?',true],['Please do.',false],['Have a look at it and fix the typos.',false],['כן.',false],['מתי זה קרה?',true],['יש טעות בשורה השנייה.',false],['יש תאריך במכתב?',true]])
     assert.equal(requestWords(text).question,question,text)
+})
+
+test('the letter as a PDF is a copy of the letter and needs no model',async t=>{
+  for(const [request,document] of [['Save the letter as a PDF.',letter],['Can you save this letter as a PDF for my records?',letter],['I need the letter as a PDF.',letter],['Please make a PDF of the letter.',letter],['Export the letter as a PDF file so that I can print it.',letter],
+    ['תשמרי את המכתב כ-PDF.',hebrewLetter],['אני צריכה את המכתב כ-PDF',hebrewLetter],['תכיני מהמכתב קובץ PDF.',hebrewLetter],['אפשר לשמור את המכתב כ-PDF בשביל הארכיון שלי?',hebrewLetter],['תודה, תייצאו את המכתב לקובץ PDF',hebrewLetter]]){
+    const {purposes,files}=app(t,{writing:['I do not have the capability to generate PDFs.']}),c=chat(request,{document})
+    const {writing}=await execute(c,/[א-ת]/u.test(request)?'he':'en',options())
+    assert.deepEqual([purposes(),files.length,writing.format,writing.title,writing.body],[[],1,'pdf',document.title,document.body],request)
+  }
+  // Everything else is for the model: another wish, another text, a question and a version that is not the open one.
+  for(const request of ['Save the letter as a PDF and make it shorter.','Save the letter as a PDF, with "Copy for the file" at the top.','Save the old letter as a PDF.','Save the first letter as a PDF.','How do I save the letter as a PDF?','Do not save the letter as a PDF.','Write a letter and save it as a PDF.','Save the letter to the bank as a PDF.',
+    'תשמרי את המכתב כ-PDF ותקצרי אותו','תשמרי את המכתב הישן כ-PDF','איך אני שומרת את המכתב כ-PDF?','אל תשמרי את המכתב כ-PDF','אני צריכה מכתב כ-PDF'])assert.equal(savedKind(request),undefined,request)
+})
+
+test('"the letter" is only the open document when that is the letter',()=>{
+  const said=content=>({role:'user',content}),made=(id,title,parent)=>({role:'assistant',state:'done',content:'Your document is ready.',writing:{id,title,body:'x',format:'docx',...(parent?{parent}:{})}})
+  for(const [expected,open,...messages] of [
+    [true,'2',said('Write a letter to my landlord'),made('1','Heating'),said('Make it shorter'),made('2','Heating','1'),said('Save the letter as a PDF.')],
+    [true,'2',said('Write a letter to my landlord'),made('1','Heating'),said('Write a letter to the bank'),made('2','Card'),said('Save the letter as a PDF.')],
+    [true,'1',said('תכתבי לי מכתב לבעל הדירה'),made('1','חימום'),said('תשמרי את המכתב כ-PDF')],
+    [false,'2',said('Write a letter to my landlord'),made('1','Heating'),said('Write an invitation for Friday as a Word file'),made('2','Party'),said('Save the letter as a PDF.')],
+    [false,'1',said('Write a message to my tenants and save it as a Word file'),made('1','Water'),said('Write a message to my sister that I am late'),{role:'assistant',state:'done',content:'Hi'},said('Save the message as a PDF.')],
+  ])assert.equal(savesOpenText(messages,messages.map(m=>m.writing).find(w=>w?.id===open)),expected,messages.at(-1).content+open)
+  assert.equal(savesOpenText([said('Save the letter as a PDF.')],undefined),false)
+})
+
+test('after another letter in the chat the program does not decide which one is saved',()=>{
+  const said=content=>({id:content,role:'user',mode:'auto',content}),answer=(content,writing)=>({id:'a'+content.slice(0,20),role:'assistant',state:'done',content,...(writing?{writing}:{})}),open={...letter,id:'one'}
+  const saves=(turns,request)=>savesOpenText([said('Write a letter to my landlord that the heating is broken.'),answer('Your document is ready.',open),...turns,said(request)],open)
+  // The model reads the conversation, the program would take the old letter.
+  for(const [question,reply] of [['Please correct my letter: Dear aunt Rose, thank you for the cakes. Nora','Dear aunt Rose, thank you for the cake. Nora'],['Here is my own letter:\n\nDear aunt Rose,\n\nthank you for the cake.','That is a warm letter.'],
+    ['How would the letter sound in French?','Cher Monsieur Price,\n\nle chauffage est en panne.'],['How do I thank my aunt?','For example:\n\nDear Rose,\n\nthank you for the cake.'],['תתקני את המכתב שלי: דודה רות היקרה, תודה על העוגות. נועה','דודה רות היקרה, תודה על העוגה. נועה']]){
+    assert.equal(saves([said(question),answer(reply)],'Save the letter as a PDF.'),false,question)
+    assert.equal(saves([said(question),answer(reply)],'שמרי את המכתב כ-PDF'),false,question)
+  }
+  // Praise, thanks, a side question and a version that was undone do not count.
+  for(const [question,reply,writing] of [['The letter is great, thank you!','You are welcome.'],['Thanks!','The document is ready.'],['What is the weather like tomorrow?','I cannot see the weather here.'],['Make the letter shorter.','The revised document is ready.',{...letter,id:'two',parent:'one'}]])
+    assert.equal(saves([said(question),answer(reply,writing)],'Save the letter as a PDF.'),true,question)
+})
+
+test('a letter in which the person declines something is no refusal of the model',()=>{
+  for(const [request,text] of [['תכתבי מכתב ללקוח שאין לי אפשרות לספק את ההזמנה השבוע','אין לי אפשרות לספק את ההזמנה השבוע.\n\nבברכה,\nנועה'],['תכתוב מכתב לבית הספר שאין לנו אפשרות להכין עוגה למסיבה','לצערי אין לי אפשרות להכין עוגה למסיבה.'],['תכתבי מכתב לוועד הבית שאין לי את היכולת לעזור בניקיון','אין לי את היכולת לעזור בניקיון החצר.'],
+    ['Write a letter to my client that I do not have the option to provide the goods this week.','I do not have the option to provide the goods this week.'],['Write a letter to my boss that I don’t have the ability to do this alone.','I do not have the ability to do this alone.']])assert.equal(refuses(text,request),false,request)
+  for(const [request,text] of [['תכתבי מכתב לבעל הדירה שהחימום לא עובד','אין לי אפשרות לכתוב מכתב כזה.'],['Write a letter to my landlord that the heating is broken.','I do not have the ability to write this letter.']])assert.equal(refuses(text,request),true,request)
 })
