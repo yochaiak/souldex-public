@@ -1,5 +1,13 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.77.0
+
+- “Save it as a PDF.” makes the file from exactly the text that is meant, without a model, in English and Hebrew. After a letter and then a message, this is the message. “Save the letter as a PDF.” still means the letter.
+- “Perfect, save it as a PDF.” and “Do not change anything, just save it as a PDF.” work the same way. In 0.76.0 the small model wrote the text again. “My name is Dana Cohen, save it as a PDF.” changes the name and gives you the file.
+- When the small model returns only one sentence instead of the changed letter, the letter stays as it is, and SOULDEX says so. In 0.76.0 this sentence was saved as the letter.
+- “How do I save the letter as a PDF?” gets the sentence that does it, and “Is this a PDF?” no longer makes a file.
+- After a correction in one sentence, the line below the letter still names what is missing.
+
 ## Desktop and Workbench 0.76.0
 
 - Letters, messages, invitations, notices and lists come without warnings or marks inside the text, in English and Hebrew. One line below the text names what is still missing and what was added. It is not part of what you copy or export. Texts and answers about the world still say that details are not verified.

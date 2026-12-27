@@ -11,13 +11,14 @@ import {digest,RepeatedText,studio,uid,verifyFiles} from './tools'
 import {catalog,historyFor} from './projectRun'
 import {selectFiles} from './strategy'
 import {pack} from './changeSet'
-import {changedNumbers,givenTitle,keepNumbers,keptWords,noLetter,onlyAnswers,onlyOfDocument,otherText,refuses,withoutSavingTalk,sameTableValues,sameText,splitDocument,titleAfter,withoutFileNote,withoutRepeatedLines,withoutRequestNote,withSection,writingBlocks} from './writingFormat'
-import {aboutDocument,addsContent,asksRepetition,changesPoint,keepsTitle,onlyAdds,onlyStyle,otherReaders,titleChange,wantsShorter} from './requestWords'
-import {savesOpenText} from './savedAs.ts'
+import {changedNumbers,givenTitle,keepNumbers,keptWords,noLetter,onlyAnswers,onlyOfDocument,otherText,refuses,restKept,withoutSavingSteps,withoutSavingTalk,sameTableValues,sameText,splitDocument,titleAfter,withoutFileNote,withoutOwnRemarks,withoutRepeatedLines,withoutRequestNote,withSection,writingBlocks} from './writingFormat'
+import {aboutDocument,addsContent,asksRepetition,briefChange,changesPart,changesPoint,keepsTitle,onlyAdds,onlyStyle,otherReaders,titleChange,wantsShorter} from './requestWords'
+import {anotherSince,savesOpenText} from './savedAs.ts'
+import {leavesAsIs,onlyGood,polite} from './noRequest.ts'
 import {documentLanguage} from './language'
 import {commonForms} from './hebrewForms.ts'
 import {classifyFactualRisk,factualAnswerRule,memoryNote,provisional,reviewFactualAnswer,withoutNotes,type FactualAudit} from './factualReliability'
-import {asksAboutWorld,ownTextContext,ownTextTurn} from './ownText'
+import {asksAboutWorld,asksOwnText,chatTextRequest,ownTextContext,ownTextRequest,ownTextTurn} from './ownText'
 import {checkText,datesAsGiven,needsMemoryNote} from './textCheck'
 import {finishedDocument,nameRule,ownDocumentRule,wordRule} from './finishedText'
 import {discountSums} from './discount'
@@ -100,30 +101,168 @@ export function savedOfficeMessage(messages:Message[]){
   return exactSavedFormat(writing,last.content)
 }
 
+// "Save the letter as a PDF.", "I need it as a Word file." and "אפשר את המכתב ב-PDF?" ask for the same as "Save it as a PDF."
+const textKind='(?:letter|message|e-?mail|text|invitation|offer|proposal|note|card|speech|toast|list|notice|contract|poem|story|report|memo|summary|article|cv|resume|recommendation|complaint|application|announcement)'
+const textKindHebrew='(?:מכתב|הודעה|טקסט|מייל|הזמנה|הצעה|פתק|ברכה|נאום|רשימה|מודעה|חוזה|שיר|סיפור|דו"?ח|סיכום|מאמר|המלצה|תלונה|פנייה)'
+const namedText=new RegExp('(?<!\\p{L})(?:the|my|our|this|that) (?:whole |finished |final |new |corrected |updated )?(?:cover |thank[ -]you )?('+textKind+')(?!\\p{L})|(?<!\\p{L})(?:את )?ה('+textKindHebrew+')(?: ה(?:זה|זאת|זו))?(?!\\p{L})','u')
+const anyKind=new RegExp('(?<!\\p{L})(?:'+textKind+'(?!\\p{L})|[הלוב]?'+textKindHebrew+'(?!\\p{L}))','iu')
+const kindIn=/^(?:(?:so|but|and|ok|okay|wait)[,.]? )*(?:is )?(?:it|this|that|the [a-z]+)(?:['’]s| is)?(?: (?:already|now|really|still))?(?: an?| in)? (?:pdf|docx|word)(?: file| document| format)?$/u
+const kindInHebrew=new RegExp('^(?:(?:אז|אבל|רגע|האם)[,.]? )*(?:זה|הוא|היא|ה(?:מסמך|קובץ|טיוטה|'+textKindHebrew+')(?: ה(?:זה|זאת|זו|אחרו(?:ן|נה)))?(?: הוא| היא| זה)?)(?: (?:כבר|עכשיו|בעצם|באמת|עדיין))?(?: (?:קובץ|מסמך))? (ב[־-]?)?(?:pdf|docx|word|וורד)$','u')
+/** Without "please", "now" and the like before and after it. */
+const bare=(text:string)=>commonForms(text).replace(/[!?. ]+$/u,'')
+  .replace(/^(?:(?:(?:please|(?:and )?now|just|only|בבקשה|ו?עכשיו|רק|פשוט),?|(?:yes|no|כן|לא)[,.!]) )+/u,'')
+  .replace(/(?:,? (?:please|(?:right )?now|again|for me|(?:for|to) print(?:ing)?|so (?:that )?i can print it|בבקשה|עכשיו|שוב|להדפסה))+$/u,'')
+/** "זה PDF?", "עכשיו זה PDF?", "המכתב קובץ Word?" and "Is it a PDF?" ask what the file is. "המכתב כ-PDF" and "This as a PDF?" want one. */
+export function asksKindOfFile(text:string){
+  const q=bare(authored(text,[])),he=kindInHebrew.exec(q),asked=/\?\s*$/u.test(text)
+  // "המכתב PDF בבקשה" is a wish.
+  return he?asked||!he[1]&&!/בבקשה|להדפסה/u.test(text):kindIn.test(q)&&/(?:^|\s)is |['’]s /u.test(q)
+}
+function plainSave(q:string){
+  const kind=namedText.exec(q),he=!!kind?.[2]
+  let now=kind?q.slice(0,kind.index)+(he?'את זה':'it')+q.slice(kind.index+kind[0].length):q
+  now=now.replace(/^(?:can|could|would|will) you (?:please )?(?=(?:save|export|convert|download|give|send|make|turn|create|print|put) )/u,'')
+    .replace(/^(?:can|could|may) i (?:please )?(?:have|get|save|export|download) /u,'save ')
+    .replace(/^(?:i (?:need|want|would like)|i['’]d like) (?:to (?:have|get|save|export|download) )?/u,'save ')
+    .replace(/^(?:send me|create|print|put) (?=it )/u,'save ').replace(/^(?:give|send) it to me /u,'save it ')
+    .replace(/^(?:save|create|make|give me|send me) (?=an? )(.+) of it$/u,'save it as $1')
+    .replace(/^(?:אתה יכול|תוכל|אפשר|ניתן)(?: בבקשה)? ל(?:שמור|המיר|ייצא|הכין|הפוך|הוריד|תת|שלוח|קבל|עשות|יצור)(?: לי)? /u,'שמור ')
+    .replace(/^(?:אפשר|(?:אני )?(?:צריך|רוצה|אשמח)|הייתי רוצה)(?: ל(?:שמור|קבל|הוריד|ייצא))? (?=(?:את זה|אותו|אותה) )/u,'שמור ')
+    .replace(/^(?:תן|תביא|תוריד|הורד|תעשה|עשה|תשלח|שלח|צור|תיצור)(?: לי)? (?=(?:את זה|אותו|אותה) )/u,'שמור ')
+    .replace(/^(\S+(?: לי)?) (?:אותו|אותה) /u,'$1 את זה ').replace(/ [בכל]?פורמט /u,' ')
+  return {q:now,kind:kind?.[1]??kind?.[2]}
+}
+
+const joins=/(?:[,.;!?…]\s*|\s+)(?:and then|and also|and|then|ואז|ואחר כך)\s+|[,.;!?…]?\s+ו(?=\p{L})|[,.;!?…]\s+|\s+[–—-]\s+|\n+/giu
+const halves=(text:string)=>[...text.matchAll(joins)].map(cut=>({before:text.slice(0,cut.index).trim(),after:text.slice(cut.index+cut[0].length).trim(),ends:/[.;!?…\n]/u.test(cut[0])})).filter(({before,after})=>before&&after)
+/** "Perfect, save it as a PDF. Thanks!" and "Do not change anything, just save it as a PDF." only ask for the file. */
+function withoutThanks(text:string):string{
+  const thanks=(part:string)=>onlyGood(part)||polite(part)||leavesAsIs(part),said=text.replace(/[\p{Extended_Pictographic}\ufe0f]+/gu,' ').trim()
+  for(const {before,after} of halves(said)){
+    if(thanks(before))return withoutThanks(after)
+    if(thanks(after))return withoutThanks(before)
+  }
+  return said
+}
 // A complete conversion command may only name a source and a target.
 // Extra instructions (summarize, translate, compare, etc.) need the author.
 function direct(text:string,files:Attachment[]){
   if(text.length>512)return
   if(directOffice(text))return 'auto'
-  let q=commonForms(authored(text,files)).replace(/[!. ]+$/u,'')
-    .replace(/^(?:please|now|בבקשה),? /u,'').replace(/,? (?:please|בבקשה)$/u,'')
+  if(!/pdf|docx|word|וורד/iu.test(text))return
+  text=withoutThanks(text)
+  const said=plainSave(bare(authored(text,files)))
+  let {q}=said
   // "Create a Word file from …" has the source and destination reversed.
   q=q.replace(/^(?:create|make|give me|save) (?:an? )?(?:editable )?(pdf|docx|word)(?: file| document| copy)? from (.+)$/u,'convert $2 to $1')
     .replace(/^(?:תכין|הכן|צור|תיצור)(?: לי)? (?:קובץ |מסמך )?(pdf|docx|word|וורד) (?:מתוך |מ[־-]?)(.+)$/u,'המר את $2 ל$1')
   const english=/^(?:(?:export|save|convert|download|give me|make|turn) )?(?:(?:it|this|that|a copy|(?:(?:the|my|your|this|that) )?(?:(?:selected|current|last|previous|attached|uploaded) )?(?:attachment|file|document|draft|answer|response|pdf|docx|word)(?: file| document)?) )?(?:(?:as|to|into|in) )?(?:an? )?(?:editable )?(?:microsoft )?(?:pdf|docx|word)(?: file| document| format)?$/u
   const hebrew=/^(?:(?:תשמור|שמור|תמיר|המר|תייצא|ייצא|תכין|הכן|הפוך|תהפוך)(?: לי)? )?(?:(?:את )?(?:זה|attachment|המסמך|הקובץ|הטיוטה|התשובה|התגובה|(?:ה[־-]?)?(?:pdf|word|docx|וורד))(?: המצורף| הזה| האחרונה| שלך| הנוכחית)? )?[לבכ]?[־-]?(?:(?:קובץ|מסמך) )?(?:pdf|docx|word|וורד)$/u
+  // "I need a word." asks for no file.
+  if(/^(?:(?:save|give me) )?an? word$/u.test(q)||asksKindOfFile(text))return
   if(!english.test(q)&&!hebrew.test(q))return
   if(/\b(?:answer|response)\b|התשובה|התגובה/u.test(q))return 'answer'
   if(/\b(?:attachment|attached|uploaded)\b|המצורף/u.test(q))return 'attachment'
   if(draftMention(q)||/\bthe document\b|המסמך/u.test(q))return 'draft'
-  return 'auto'
+  return said.kind?{kind:said.kind}:'auto'
 }
 
 export function simpleExport(text:string){
   return !!direct(text,[])
 }
 
-function target(text:string,files:Attachment[],previous?:Writing,reply?:Message){
+// "How do I save the letter as a PDF?" The small model named a tool that nobody can use, and said that the PDF was there.
+// After a message in the chat it made a PDF of its instructions, and "Save the message as a PDF." then saved these.
+const howIn=/^(?:(?:and|so|but|ok|okay|thanks|thank you|sorry|now|please)[,.!]? )*(?:(?:(?:can|could) you )?(?:please )?(?:tell|show) me |do you know )?(?:how (?:do|can|could|would|should) (?:i|we|you) |how to |what(?:['’]s| is) the (?:best |easiest |simplest |right )?way to |is there (?:a|any) way to |where (?:do|can) i )(?:save|export|convert|download|get|make|turn|create) /u
+const howInHebrew=/^(?:(?:אז|אבל|תודה|סליחה|אוקיי|אוקי|עכשיו)[,.!]? )*(?:(?:תגיד|תסביר|תראה) לי |אתה יודע )?ו?(?:(?:איך|כיצד|איפה) (?:אני |אנחנו |אפשר |ניתן |כדאי )?|מה הדרך (?:הכי \p{L}+ |הטובה ביותר |הנכונה )?)(?:שומרים|שומרת?|מייצאים|מייצאת?|ממירים|ממירה?|הופכים|הופכת?|מורידים|מורידה?|מקבלים|מקבלת?|עושים|עושה|ל(?:שמור|ייצא|המיר|הפוך|הוריד|קבל|עשות)) /u
+/** The sentence that does what the person asks about, "save the letter as a pdf". */
+function howToSave(text:string){
+  if(text.length>160)return
+  const q=commonForms(authored(text,[])).replace(/[!?. ]+$/u,''),how=howIn.exec(q)??howInHebrew.exec(q)
+  const does=how&&(/[א-ת]/u.test(how[0])?'שמור ':'save ')+q.slice(how[0].length)
+  // "How do I convert PDF to Word?" asks about files in general.
+  return does&&direct(does,[])&&!/^(?:save|שמור) (?:an? |קובץ )?(?:pdf|docx|word|וורד)(?: file| document)? (?:as|to|into|in|[כלב][־-]?(?=pdf|docx|word|וורד))/u.test(does)?does:undefined
+}
+/** The answer to it, when this sentence would save a text right now. */
+export function saysHowToSave(c:Conversation,text:string,he:boolean){
+  const does=howToSave(text)
+  if(!does)return
+  const kind=namedText.exec(does),word=writingFormat(does)!=='pdf'
+  const sentence=he?'שמרו את '+(kind?.[2]?'ה'+kind[2]:'זה')+(word?' כקובץ Word':' כ-PDF'):'Save '+(kind?.[1]?'the '+kind[1]:'it')+' as a '+(word?'Word file.':'PDF.')
+  const doc=selectedWriting(c),before=c.messages.slice(0,-1)
+  // "How do I make a PDF?" names no text. It means the letter that is open, but not the answer about the capital of France.
+  if(!target(sentence,[],doc,before)||!doc&&!/(?:^save| of) (?:it|this|that|the|my) |^שמור את /u.test(does+' ')&&!ownTextTurn(before))return
+  return he?'כתבו "'+sentence+'", ואכין את הקובץ בדיוק מהטקסט הזה.':'Write “'+sentence+'” I then make the file from exactly this text.'
+}
+
+/** A change and the wish for a file in one request: "My name is Dana Cohen, save it as a PDF." The wish stands apart when it
+ * comes first or is a sentence of its own. */
+export function fileOrder(text:string):{rest:string,asks:string,format:WritingFormat,apart:boolean}|undefined{
+  if(text.length>512||!/pdf|docx|word|וורד/iu.test(text)||direct(text,[]))return
+  const order=(rest:string,asks:string,apart:boolean)=>({rest:/[.!?]$/u.test(rest)?rest:rest+'.',asks,format:writingFormat(asks),apart})
+  for(const {before,after,ends} of halves(text).reverse()){
+    if(asksFile(after))return order(before,after,ends)
+    if(asksFile(before))return order(after,before,true)
+  }
+}
+const asksFile=(part:string)=>/\b(?:pdf|docx|word)\b|וורד/iu.test(part)&&!/^(?:(?:as|to|into|in) )?(?:an? )?(?:microsoft )?(?:pdf|docx|word)\b|^[לבכ]?[־-]?(?:(?:קובץ|מסמך) )?(?:pdf|docx|word|וורד)/iu.test(part)&&!!direct(part,[])
+// In "Tell her to open the form and save it as a PDF." the wish can be a part of the text, also after a colon and in instructions.
+const dictates=/:(?!\d)|["“”„״]|(?<!\p{L})(?:instructions?|steps?|guide|manual|how)(?!\p{L})|הוראות|שלבים|מדריך|(?<![א-ת])איך(?![א-ת])/iu
+const tells=/(?<!\p{L})(?:to (?!(?:the|my|our|his|her|their|your|this|that|these|those|an?|all|everyone|everybody|him|them|me|us|it|you|whom|mr|mrs|ms|dr)(?!\p{L}))\p{Ll}+|should|must|may|might|can|could|will|would|please|let)(?!\p{L})|(?<![א-ת])שת[א-ת]{2,}/u
+/** "Make it shorter." from "Make it shorter and save it as a PDF." In doubt the request stays as it is. */
+function textOnly(request:string){
+  const order=fileOrder(request)
+  if(!order||!onlyStyle(order.rest)&&(dictates.test(order.rest)||!order.apart&&tells.test(order.rest.replace(/^(?:please |(?:can|could|would|will) you (?:please )?)/iu,''))))return request
+  return order.rest
+}
+/** What the model reads before it writes. The program makes the file. Told about saving, the small model wrote steps for it
+ * below the letter, or that it cannot save: in 18 of 24 answers, and in all 24 after "How do I save it as a PDF?" */
+function withoutSaving(messages:Message[]):Message[]{
+  const last=messages.at(-1)!,asked=(m?:Message,answer?:Message)=>m?.role==='user'&&answer?.role==='assistant'&&!answer.writing&&!!howToSave(m.content)
+  return [...messages.slice(0,-1).filter((m,i,all)=>!asked(m,all[i+1])&&!asked(all[i-1],m)),{...last,content:textOnly(last.content)}]
+}
+
+// To praise in words that are not known here, the small model often said no more than "Thanks, Tom! 😊" or "Thank you! I'm glad you liked it."
+const onlyThanks=new RegExp('^(?:(?:(?:thank you|thanks)(?: (?:so|very) much| a lot| again)?(?: for (?:the|your) (?:\\p{L}+ )?(?:words?|feedback|compliments?|comment|note))?|(?:that|it) means (?:a lot|so much)(?: to me)?|you(?:[\'’]re| are) (?:very |most )?welcome|my pleasure|any ?time|'+
+  '(?:i(?:[\'’]m| am) )?(?:so |very |really )*(?:glad|happy|pleased) (?:(?:that )?(?:you (?:like|love|enjoy)(?:d|ed)?(?: (?:it|this|that))?|i c(?:an|ould) help|it (?:did|does|helps|helped))|to (?:help|hear (?:it|this|that)))|'+
+  'תודה(?: רבה)?(?: על ה[א-ת]+)?|בשמחה(?: רבה)?|בכיף|על לא דבר|אין בעד מה|(?:אני )?(?:ממש |מאוד )?שמחה? (?:שאהבת(?: את (?:זה|ה[א-ת]+))?|לעזור|לשמוע))(?:, [\\p{L}\'’-]+)?[\\s.!,–—-]*)*$','iu')
+// "Thank you, Ruth!" can be the text itself: what the person asked to say, or a message that says the same made shorter. That one names the person whom
+// the message is for. The answer to praise names nobody, or the one who wrote the message.
+const says=[/thank|תוד/iu,/\b(?:glad|happy|pleased)\b|שמח/iu,/welcome|pleasure|any ?time|בכיף|בשמחה|על לא דבר|אין בעד מה/iu]
+const fewWords=/(?<!\p{L})(?:(?:one|two|three|four|five|six|\d+) (?:words?|lines?|sentences?)|without (?!you)|ב?(?:שתי|שלוש|ארבע|חמש|שש|\d+) מילים|ב?(?:משפט|שורה) אח[דת]|בלי (?!מילים))/iu
+function canBeText(text:string,said:string,meant:Message[]){
+  if(says[0].test(text)&&/thank|thx|תוד|להודות/iu.test(said))return true
+  const before=meant.map(m=>m.writing?.body??withoutNotes(m.content).text),kinds=says.filter(kind=>kind.test(text))
+  if(!kinds.length||!kinds.every(kind=>before.some(part=>kind.test(part))))return false
+  const name=text.match(/, ([\p{L}'’-]+)\P{L}*$/u)?.[1],start=before.at(-1)!.slice(0,60)
+  return briefChange(said)||wantsShorter(said)||fewWords.test(said)||
+    !!name&&start.includes(name)&&/\p{L}/u.test(start.slice(start.indexOf(name)+name.length))&&!/^(?:you|ur|את)(?!\p{L})|!\s*$/iu.test(said.trim())
+}
+/** "Thanks!" and "I like it." get a short answer in the chat, and "How do I save it as a PDF?" too. The text before them is still the one to save. */
+function withoutPraise(before:Message[]):Message[]{
+  const answer=before.at(-1),said=before.at(-2),text=withoutNotes(answer?.content??'').text.trim()
+  if(before.length<4||answer?.role!=='assistant'||answer.writing||said?.role!=='user'||said.attachments?.length)return before
+  if(howToSave(said.content))return withoutPraise(before.slice(0,-2))
+  const praise=onlyGood(said.content)||polite(said.content)
+  if(!praise&&(text.length>120||asksOwnText(said.content)||!onlyThanks.test(text.replace(/[\p{Extended_Pictographic}\ufe0f]+/gu,' ').trim())))return before
+  const rest=withoutPraise(before.slice(0,-2))
+  if(!praise&&canBeText(text,said.content,rest.slice(-2)))return before
+  // "Great!" after an offer can also bring a new text.
+  return text.length>240||text.split('\n').filter(line=>line.trim()).length>2||/^(?:(?:dear|hi|hello|hey) \p{L}|(?:היי|הי|שלום|לכבוד) [א-ת])/iu.test(text)?before:rest
+}
+
+// "Write a report" of "Write a report about my letter", and what the first version of a document was asked for.
+const askedFor=(request='')=>request.split(/(?<!\p{L})(?:that|about|because|saying|על|כי)(?!\p{L})/iu)[0]
+function firstRequest(before:Message[],doc:Writing){
+  const first=documentVersions(before,doc)[0]??doc
+  return askedFor(before[before.findIndex(m=>m.writing?.id===first.id)-1]?.content)
+}
+const mail=/^(?:message|e-?mail|הודעה|מייל)$/iu,likeLetter=/complaint|application|recommendation|notice|announcement|offer|proposal|invitation|תלונה|פנייה|המלצה|הצעה|הזמנה|מודעה/iu
+
+/** `before` is the conversation without this request. */
+function target(text:string,files:Attachment[],previous:Writing|undefined,before:Message[]){
+  before=withoutPraise(before)
+  const reply=before.at(-1)
   const intent=direct(text,files)
   if(!intent)return
   if(files.length){
@@ -133,9 +272,36 @@ function target(text:string,files:Attachment[],previous?:Writing,reply?:Message)
     return
   }
   if(intent==='attachment')return
-  const available=reply?.role==='assistant'&&reply.state==='done'&&!reply.undo&&!reply.version&&!reply.writing&&reply.content.trim()
-  if(intent==='answer')return available?'answer':undefined
+  const written=reply?.role==='assistant'&&reply.state==='done'&&!reply.undo&&!reply.version&&!reply.writing&&reply.content.trim()
+  if(intent==='answer')return written?'answer':undefined
+  // "I'm sorry, but I can't help with that." is no text to save.
+  const available=written&&!refuses(written,before.at(-2)?.content??'')
+  // After a letter, "Save it as a PDF." can also mean the message that was written in the chat since.
+  const kind=typeof intent==='object'?intent.kind:undefined,request=previous&&available&&intent!=='draft'?chatTextRequest(before):undefined
+  const named=(asked?:string)=>!!kind&&!!asked&&asked.toLowerCase().includes(kind),anyText=!!kind&&/^(?:text|טקסט)$/u.test(kind)
+  if(request&&(!kind||anyText||named(request)))return 'answer'
+  // "The letter" can also be the one that came up in the chat since, "Please correct my letter: Dear Rose, ..."
+  if(previous&&kind&&anotherSince([...before,{id:'',role:'user',content:text}],previous,new RegExp(kind,'iu')))return
+  if(previous&&kind){
+    if(anyText)return available?undefined:'draft'
+    // A saved "Message" or a report is open, and "the letter" is the last document that was asked for as a letter.
+    const asked=firstRequest(before,previous),own=(doc:Writing)=>named(doc.title)||named(firstRequest(before,doc))
+    const other=anyKind.exec(asked+(simpleExport(asked)?' '+previous.title:''))?.[0]??''
+    if(!own(previous)&&other&&!/text|טקסט/iu.test(other)&&!(mail.test(kind)&&mail.test(other))){
+      const letter=/^(?:letter|מכתב)$/u.test(kind)
+      if(available&&!letter&&named(before.at(-2)?.content))return 'answer'
+      const open=new Set(documentVersions(before,previous).map(doc=>doc.id)),found=[...before].reverse().find(m=>m.writing&&!open.has(m.writing.id)&&own(m.writing))
+      if(found||!letter||!likeLetter.test(other))return found?.writing
+    }
+    if(/^(?:letter|מכתב)$/u.test(kind)||named(previous.title)||before.some((m,i)=>m.writing&&named(before[i-1]?.content)))return 'draft'
+    // "Save the summary as a PDF." after a summary in the chat is not about the letter next to it.
+    if(available)return named(before.at(-2)?.content)?'answer':undefined
+    return before.some((m,i)=>m.role==='assistant'&&!m.writing&&named(before[i-1]?.content))?undefined:'draft'
+  }
   if(previous&&(intent==='draft'||!available||(!reply?.sources?.length&&!reply?.web?.length)))return 'draft'
+  // "Save the message as a PDF." after a message and a question does not mean the answer to the question.
+  const asked=kind&&!anyText?ownTextRequest(before):undefined
+  if(kind&&!anyText&&!named(asked??before.at(-2)?.content)&&(asked?anyKind.test(asked):!/^(?:list|summary|report|article|story|רשימה|סיכום|דו"?ח|מאמר|סיפור)$/u.test(kind)||before.slice(0,-2).some(m=>m.role==='user'&&named(m.content))))return
   if(available&&intent!=='draft')return 'answer'
 }
 
@@ -144,7 +310,7 @@ export function canExport(c:Conversation|undefined,text:string,files:Attachment[
   if(officeRevision(text,files)){
     try{return !!exactOfficeEdit(text,files[0])}catch{return false}
   }
-  return !!target(text,files,c&&selectedWriting(c),c?.messages.at(-1))
+  return !!target(text,files,c&&selectedWriting(c),c?.messages??[])
 }
 
 type Content=Pick<Writing,'title'|'body'>
@@ -155,10 +321,11 @@ type Receipt=Pick<Writing,'hash'|'name'|'bytes'>
 export function exportSource(messages:Message[],previous?:Writing,locale:Locale='en',owner?:string):Content|undefined{
   const last=messages.at(-1)
   if(!last||last.role!=='user')return
+  messages=[...withoutPraise(messages.slice(0,-1)),last]
   if(savesOpenText(messages,previous))return previous
   const files=last.attachments??[]
   const reply=messages.at(-2)
-  const from=target(last.content,files,previous,reply)
+  const from=target(last.content,files,previous,messages.slice(0,-1))
   if(!from)return
   const office=officeIntent(last.content)
   if(office&&files.length===1&&office===files[0].format)return importDraft(files[0])
@@ -172,6 +339,7 @@ export function exportSource(messages:Message[],previous?:Writing,locale:Locale=
     title=files[0].name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').trim()
   }else if(files.length)return
   else if(from==='draft')return previous
+  else if(typeof from==='object')return from
   else if(reply){
     if(reply.datasetQuote&&(!owner||!validDatasetQuote(reply.datasetQuote,owner)))return
     text=readableAnswer(messages,reply,locale,owner).trim()
@@ -179,6 +347,12 @@ export function exportSource(messages:Message[],previous?:Writing,locale:Locale=
     if(names.length>1)title=locale==='he'?'השוואת מסמכים':'Document comparison'
     else if(names.length)title=(locale==='he'?'עיקרי הדברים מתוך ':'Notes on ')+names[0]
     else title=messages.at(-3)?.content?.split('\n')[0].trim()??''
+    // The request is no heading for a message that the person sends.
+    const request=names.length?undefined:ownTextRequest(messages.slice(0,-1))
+    if(request){
+      const kind=anyKind.exec(request)?.[0].toLowerCase().replace(new RegExp('^[הלוב](?='+textKindHebrew+'$)','u'),'')
+      title=kind?kind[0].toUpperCase()+kind.slice(1):locale==='he'?'טקסט':'Text'
+    }
   }
   if(!text)return
   if(/^#\s+/.test(text)){
@@ -328,6 +502,21 @@ export function documentAudit(messages:Message[],id?:string):FactualAudit|undefi
   return at<0?undefined:messages[at].factualAudit??documentAudit(messages.slice(0,at),messages[at].writing!.parent)
 }
 
+// "Make it shorter" after an undo or after praise says nothing about the text itself, so the version before it counts.
+function ownVersion(messages:Message[],id?:string):boolean{
+  const at=id?messages.map(m=>m.writing?.id===id).lastIndexOf(true):-1
+  return at>0&&(ownTextTurn(messages.slice(0,at))||!asksAboutWorld(messages[at-1].content)&&ownVersion(messages.slice(0,at),messages[at].writing!.parent))
+}
+
+/** What stands next to a version that was made without the model: the same line and the same
+ * sentence as after a change by the model, because its open points are still open. */
+export function besideVersion(messages:Message[],previous:Writing,next:{title:string,body:string},locale:Locale,known?:string[]):{check?:string,note?:string}{
+  if(provisional(documentAudit(messages,previous.id)))return {note:memoryNote(locale)}
+  if(!ownVersion(messages,previous.id))return {}
+  const check=checkText(next.title+'\n'+next.body,messages,known)
+  return check?{check}:{}
+}
+
 export async function writeDocument({c,photo,messages,action,locale,base,signal,write,phase,ui,staged,appendix,known}:Request){
   const previous=selectedWriting(c),last=messages.at(-1)!
   const files=last.attachments??[],request=authored(last.content,files)
@@ -368,6 +557,7 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
         'שמרתי גרסה מעודכנת שאומתה של הקובץ הנבחר, תוך שמירה על העיצוב והמדיה.')
     return {writing,content}
   }
+  if(action==='convert')messages=[...withoutPraise(messages.slice(0,-1)),last]
   const {target,translation}=documentLanguage(request)
   let output=action==='convert'?exportSource(messages,previous,locale,c.id):undefined
   const namedDraft=draftMention(request.replace(/^(?:please )?draft /u,''))
@@ -387,7 +577,7 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
   // A text that informs about the world keeps its warning, also after a change
   // or as a file. It stands in the reply next to the file, never inside it.
   const origin=previous?messages.map(m=>m.writing?.id===previous.id).lastIndexOf(true):-1
-  const audit=output&&output!==previous?messages.at(-2)?.factualAudit:documentAudit(messages,previous?.id)
+  const audit=output&&output!==previous?'id' in output?documentAudit(messages,String(output.id)):messages.at(-2)?.factualAudit:documentAudit(messages,previous?.id)
   const inherited=!files.length&&(revise||!!output)&&provisional(audit)?audit:undefined
   const informs=revise&&!files.length&&asksAboutWorld(request)
   const own=!files.length&&!inherited&&!informs&&(ownTextTurn(messages)||revise&&origin>0&&ownTextTurn(messages.slice(0,origin)))
@@ -417,7 +607,8 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
     const related=/\b(?:earlier|previous|prior|above|conversation|discussed|compare|both)\b|קודמ|הקודם|השיחה|שדיברנו|השווה|השוו|שניהם/u.test(request)
     const standalone=!source&&!related&&(revise&&(namedDraft||translation)&&!inputs.length||
       !revise&&files.some(isDocument)&&inputs.every(d=>d.message===last.id))
-    const passages=await documentTurnsAsync(standalone?[last]:own&&!revise&&!about?ownTextContext(messages):messages,inputs,revise||about?4200:source?7600:12600,signal)
+    const talk=withoutSaving(messages)
+    const passages=await documentTurnsAsync(standalone?talk.slice(-1):own&&!revise&&!about?ownTextContext(talk):talk,inputs,revise||about?4200:source?7600:12600,signal)
     // The small local model copied "The revised document is ready." from here
     // as the whole new text. Leave these replies out and keep the requests.
     const prompt=[...passages.turns],replies=new Set(messages.filter(m=>m.role==='assistant'&&m.writing).map(m=>m.content))
@@ -498,7 +689,8 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
         const answer=readableAnswer([...messages,draft],draft,target??locale)
         const readable=keepNumbers(previous?withoutSavingTalk(answer,request,previous.body):answer,given,request,revise&&onlyStyle(request))
         // It can begin and end like an answer in the chat, "Here is your letter:".
-        const rendered=own?finishedDocument(readable,revise?previous!.body:'',messages.filter(m=>m.role==='user').map(m=>m.content).join('\n')):readable
+        const finished=own?withoutSavingSteps(finishedDocument(readable,revise?previous!.body:'',messages.filter(m=>m.role==='user').map(m=>m.content).join('\n')),request,previous?.body):readable
+        const rendered=own&&revise?withoutOwnRemarks(finished,request,previous!.body):finished
         if(/\[S\d+\]/iu.test(rendered))throw Error('writing_reference')
         if(refuses(rendered.trim().replace(/^#\s+[^\n]*\n+/u,''),request,revise&&!translation?previous!.body:'')&&!(revise&&refuses(previous!.body,'')))throw Error('writing_refused')
         // A translation needs a translated title, so it is asked for once more.
@@ -519,11 +711,12 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
         if(revise&&sameText(title,previous!.title)&&sameText(flat(body),flat(previous!.body))&&(translation||format===previous!.format))
           throw Error('writing_unchanged')
         const left=revise?body.length/previous!.body.length:1
-        // After "add a section about the budget" came a text about the budget alone.
-        const part=revise&&!translation&&onlyAdds(request)&&keptWords(previous!.body,body)<.45
+        // After "add a section about the budget" came a text about the budget alone, and after "rewrite the second sentence" often this sentence.
+        const piece=revise&&!translation&&changesPart(fileOrder(request)?.rest??request)&&restKept(previous!.body,body,/sentence|משפט/iu.test(request))<.65
+        const part=piece||revise&&!translation&&onlyAdds(request)&&keptWords(previous!.body,body)<.45
         if(!attempt&&shorter&&left>.9){usable={title,body};throw Error('writing_long')}
         // Losing most of the text is never part of adding something to it.
-        if(revise&&!shorter&&previous!.body.length>200&&(part||left<(readers?.2:.4)&&(!attempt||addsContent(request)))){
+        if(revise&&!shorter&&(piece||previous!.body.length>200)&&(part||left<(readers?.2:.4)&&(!attempt||addsContent(request)))){
           const whole=attempt?withSection(rendered,previous!.body):undefined
           if(!whole)throw Error('writing_part')
           output={title:previous!.title,body:whole};break

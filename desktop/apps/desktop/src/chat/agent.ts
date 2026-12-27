@@ -217,13 +217,16 @@ export async function execute(c:Conversation,locale:Locale,h:Steps):Promise<Outc
   if(!status&&!undo&&!preference&&!library){
     // "Undo the last change" after a message in the chat was corrected. The letter next to it stays as it is.
     const before=last.datasets?.length||(last.mode??'auto')!=='auto'?undefined:textBefore(c,last.content,last.attachments)
-    if(before!==undefined)return {content:before,inputTokens:0,outputTokens:0}
+    if(before!==undefined){
+      const check=checkText(before,c.messages,h.preferences?.map(p=>p.text))
+      return {content:before,...(check?{check}:{}),inputTokens:0,outputTokens:0}
+    }
     const result=await identityTurn(c,responseLocale,h)
     if(result)return result
     const fields=sourceFieldTurn(c,conversation,responseLocale,h.signal)
     if(fields)return fields
     // "It is for Noa Cohen, not Dana Levi." needs no model and no guessing.
-    const corrected=await correctionTurn(c,he,{signal:h.signal,phase:h.phase,ui})
+    const corrected=await correctionTurn(c,he,{known:h.preferences?.map(p=>p.text),signal:h.signal,phase:h.phase,ui})
     if(corrected)return {...corrected,inputTokens:0,outputTokens:0}
   }
   const selected=current(c)

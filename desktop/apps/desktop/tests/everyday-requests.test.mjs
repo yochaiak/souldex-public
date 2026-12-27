@@ -787,6 +787,25 @@ test('a change that is not shorter, or that lost most of the text, is asked for 
   // "Leave only one sentence" may really remove most of it.
   app(t,{writing:['The heater has been broken since Monday.']})
   assert.equal((await execute(chat('Keep only the first sentence.',{document:long}),'en',options())).writing.body,'The heater has been broken since Monday.')
+  // Asked to rewrite one sentence, the small model returned this sentence alone in 14 of 40 tries, and it became the letter.
+  const hebrew={...letter,title:'החימום',body:'שלום מר נובק,\n\nהחימום בדירה לא עובד מאז יום שני. ניסיתי להפעיל אותו מחדש ולא עזר. אשמח אם תשלחו טכנאי השבוע.\n\nבברכה,\nנועה'}
+  for(const [document,locale,request,one,all] of [
+    [long,'en','Rewrite the second sentence.','I have already restarted it, without success.',long.body.replace('I tried to restart it and checked the power twice, but it did not help.','I have already restarted it, without success.')],
+    [long,'en','Change the first sentence so that it sounds warmer, then save it as a PDF.','I hope you are well! The heater needs your help.',long.body.replace('Dear Mr. Thompson,','Dear Mr. Thompson,\n\nI hope you are well!')],
+    [long,'en','Change only the first sentence and leave the rest as it is.','The heater has not worked since Monday.',long.body.replace('Dear Mr. Thompson,','Dear Mr. Thompson,\n\nI hope you are well!')],
+    [hebrew,'he','תנסחי מחדש את המשפט השני.','כבר הפעלתי אותו מחדש, בלי הצלחה.',hebrew.body.replace('ניסיתי להפעיל אותו מחדש ולא עזר.','כבר הפעלתי אותו מחדש, בלי הצלחה.')],
+    [hebrew,'he','תשני רק את המשפט השני.','כבר הפעלתי אותו מחדש, בלי הצלחה.',hebrew.body.replace('ניסיתי להפעיל אותו מחדש ולא עזר.','כבר הפעלתי אותו מחדש, בלי הצלחה.')],
+  ]){
+    const again=app(t,{writing:[one,all]})
+    assert.equal((await execute(chat(request,{document}),locale,options())).writing.body,all,request)
+    assert.match(again.calls[1].messages[0].content,/left out most of the document/u,request)
+    const only=app(t,{writing:[one]})
+    await assert.rejects(execute(chat(request,{document}),locale,options()),/writing_part/,request);assert.deepEqual(only.files,[],request)
+  }
+  // A long paragraph in all new words is no loss. The other lines are still there.
+  const paragraph=app(t,{writing:['Dear Mr. Thompson,\n\nMy flat went cold three days ago, and neither a restart nor fresh batteries brought any warmth back. Could a technician visit us before Friday?\n\nKind regards,\nNoa']})
+  await execute(chat('Rewrite the first paragraph.',{document:{...letter,body:'Dear Mr. Thompson,\n\nThe heater has been broken since Monday. I tried to restart it and checked the power twice, but it did not help. Please send somebody this week.\n\nKind regards,\nNoa'}}),'en',options())
+  assert.equal(paragraph.calls.length,1)
 })
 
 test('the chat does not claim a change that it did not make',async t=>{

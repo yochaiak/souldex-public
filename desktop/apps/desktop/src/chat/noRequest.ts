@@ -97,7 +97,7 @@ const thanksOnly=new RegExp('^(?:(?:'+thanked+'|'+greeted+')(?: |$))+$','u'),agr
 /** "Thanks!" gets an answer in the chat, and nothing else happens. */
 export const polite=(text:string)=>onlyPolite(text)||thanksOnly.test(short(text))
 /** Praise and nothing else, also "ok", "great, thanks" and "👍". */
-const onlyGood=(text:string)=>{const parts=sentences(text),said=short(text);return text.length<300&&(!said&&/\p{Extended_Pictographic}/u.test(text)||agreement.test(said)&&!thanksOnly.test(said)||!!parts.length&&(parts.every(isPraise)||onlyPraise(text)&&!polite(text)))}
+export const onlyGood=(text:string)=>{const parts=sentences(text),said=short(text);return text.length<300&&(!said&&/\p{Extended_Pictographic}/u.test(text)||agreement.test(said)&&!thanksOnly.test(said)||!!parts.length&&(parts.every(isPraise)||onlyPraise(text)&&!polite(text)))}
 /** "I can also make it shorter. Would you like that?" */
 const offers=(text:string)=>/\?|(?<!\p{L})(?:i can|i could|i would|i'd|shall i|let me know|you (?:can|could|may|might)|if you)(?!\p{L})|(?<![א-ת])(?:אם תרצ[והי]|אם תרצי|אני יכולה?|אוכל|אשמח|אפשר|כדאי|מומלץ|ניתן|תוכלו|תוכלי?|רוצה|רוצים)(?![א-ת])/iu.test(text.replace(/[’׳]/gu,"'"))
 /** Praise for the document. After an offer in the chat, "I like that" can also be a yes. */

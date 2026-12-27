@@ -211,7 +211,7 @@ export const onlyReports=(body:string)=>body.length<=160&&!body.includes('\n')&&
 /** What SOULDEX itself says about a document. After "I like it." and "Save the
  * letter as a PDF." the small model copied "I haven’t changed the document. Tell me
  * what to change in it" from the conversation, once as "haven-’t", and the PDF held only this. */
-export const ownSentence=(text:string)=>/^\s*(?:I have(?: not|n\P{L}{0,3}t) changed the document|Restored version \d|(?:Good\. )?The document stays as it is|לא שיניתי את המסמך|חזרתי לגרסה \d|(?:מצוין\. )?המסמך נשאר כמו שהוא)/iu.test(text)
+export const ownSentence=(text:string)=>/^\s*(?:Write [“"]Save [^”"\n]{1,60}[”"] I then make the file|כתבו ["״]שמרו [^"״\n]{1,60}["״], ואכין את הקובץ|I have(?: not|n\P{L}{0,3}t) changed the document|Restored version \d|(?:Good\. )?The document stays as it is|לא שיניתי את המסמך|חזרתי לגרסה \d|(?:מצוין\. )?המסמך נשאר כמו שהוא)/iu.test(text)
 /** A paragraph of an answer that only reports on the document. The chat answered "I like it." with "The letter has
  * been saved as a Word document and is now stored in your local workspace. You can access it from your project
  * folder.", and the model repeated that too when it was asked for a PDF. */
@@ -222,10 +222,10 @@ export const noLetter=(line:string)=>onlyReports(line)||ownSentence(line)||/^\s*
 // When the request names a format, the local model likes to end the text with a
 // note about the file: "The speech is ready to be shown in Word." Or it
 // describes its own version. Neither belongs in the document.
-const fileNote=/^[^\p{L}\p{N}]*(?:(?:please )?note\s*:\s*|(?:הערה|לתשומת לב(?:ך|כם))\s*:\s*)?(?:(?:this|the|your) (?:document|letter|speech|text|proposal|invitation|version|file|draft|sheet|message|notice|offer)\b (?:is ready|is formatted|is intended|has been (?:written|prepared|created|generated|formatted|saved)|can be (?:converted|copied|pasted))\b[\s\S]{0,160}\b(?:word|pdf|docx|google docs)\b|(?:המסמך|הנאום|המכתב|ההזמנה|ההצעה|הטקסט|הקובץ|הגרסה|הדף|ההודעה)(?: ה?זה| ה?זו| ה?זאת)? (?:מוכן|מוכנה|נוצרה?|נשמרה?|יוגדר|תוגדר|יי?ראה|תי?ראה|יוכנס|תוכנס|(?:ניתן|ניתנת) ל(?:הפוך|המיר|העביר|המרה|העברה))(?!\p{L})[\s\S]{0,160}(?:\b(?:word|pdf|docx|google docs)\b|(?<!\p{L})[בכל]?קובץ)|(?:this (?:version|revision)|הגרסה הזו)(?!\p{L})[\s\S]{0,400}(?:let me know|if you(?:[’']d| would) like|אם תרצ|אשמח ל))/iu
-function withoutLastParts(text:string,drop:(part:string)=>boolean){
+const fileNote=/^[^\p{L}\p{N}]*(?:(?:please )?note[\s*_]*:[\s*_]*|(?:הערה|לתשומת לב(?:ך|כם))[\s*_]*:[\s*_]*)?(?:(?:this|the|your) (?:document|letter|speech|text|proposal|invitation|version|file|draft|sheet|message|notice|offer)\b (?:is ready|is formatted|is intended|has been (?:written|prepared|created|generated|formatted|saved)|can be (?:converted|copied|pasted))\b[\s\S]{0,160}\b(?:word|pdf|docx|google docs)\b|(?:המסמך|הנאום|המכתב|ההזמנה|ההצעה|הטקסט|הקובץ|הגרסה|הדף|ההודעה)(?: ה?זה| ה?זו| ה?זאת)? (?:מוכן|מוכנה|נוצרה?|נשמרה?|יוגדר|תוגדר|יי?ראה|תי?ראה|יוכנס|תוכנס|(?:ניתן|ניתנת) ל(?:הפוך|המיר|העביר|המרה|העברה))(?!\p{L})[\s\S]{0,160}(?:\b(?:word|pdf|docx|google docs)\b|(?<!\p{L})[בכל]?קובץ)|(?:this (?:version|revision)|הגרסה הזו)(?!\p{L})[\s\S]{0,400}(?:let me know|if you(?:[’']d| would) like|אם תרצ|אשמח ל))/iu
+function withoutLastParts(text:string,drop:(part:string,above:string)=>boolean){
   const parts=text.trimEnd().split(/\n{2,}/u),count=parts.length
-  while(parts.length>2&&parts.at(-1)!.length<=500&&drop(parts.at(-1)!)){
+  while(parts.length>2&&parts.at(-1)!.length<=500&&drop(parts.at(-1)!,parts.at(-2)!)){
     parts.pop()
     if(/^\s*[-*_]{3,}\s*$/u.test(parts.at(-1)!))parts.pop()
   }
@@ -253,7 +253,7 @@ const declines=/can[’']?t|cannot|can not|won[’']?t|will not|unable|not able|
 // There are many ways to ask for a file, so it is enough that the request names one.
 const namesFile=/\b(?:pdfs?|docx|word|files?)\b|(?<!\p{L})[והבלכמ]{0,2}(?:קובץ|קבצים|קובצי|וורד)(?!\p{L})/iu
 // "I would like to file a complaint" and "not a word from you" are no talk about files.
-const talksOfFiles=/\b(?:pdfs?|docx|word (?:documents?|files?|processors?|format)|files?(?! (?:an?|the|this|my|our|for|suit|charges|complaints?)\b))\b|(?<!\p{L})[והבלכמ]{0,2}(?:קובץ|קבצים|קובצי|וורד)(?!\p{L})/iu
+const talksOfFiles=/\b(?:pdfs?|docx|word (?:documents?|files?|processors?|format)|files?(?! (?:an?|the|this|my|our|for|suit|charges|complaints?)\b))\b|(?<!\p{L})[ושהבלכמ]{0,3}(?:קובץ|קבצים|קובצי|וורד)(?!\p{L})/iu
 const speaksOfFiles=(text:string)=>talksOfFiles.test(text)||/\bWord\b/u.test(text)
 // Only a file was asked for, so most of the letter cannot be missing, also when the letter itself speaks of a file.
 const namesSize=/\b(?:versions?|lines?|sentences?|summar\p{L}*|only|just|half|words|paragraphs?|points?)\b|גרסה|שור(?:ה|ות)|משפט|סיכו?ם|תמצי?ת|(?<!\p{L})רק(?!\p{L})|חצי|מילים|פסק(?:ה|ת|אות)/iu
@@ -268,6 +268,36 @@ export function withoutSavingTalk(text:string,request:string,before:string){
   const title=from?0:/^#\s+\S/mu.exec(text)?.index??0,at=title||(first.length>3?text.indexOf('\n'+first,Math.max(0,from-1))+1:0),talk=text.slice(from,at).trim()
   return talk&&namesFile.test(request)&&(speaksOfFiles(talk)||saves.test(talk))&&cannotSave.test(talk)&&!declines.test(request)&&!before.includes(talk.split('\n')[0])
     ?text.slice(0,from)+text.slice(at):text
+}
+// After "How do I save the letter as a PDF?" the small model told it once more below the next letter, and the PDF ended with
+// "---" and "Now you can copy this text and paste it into a word processor, then save it as a PDF."
+const divider=/^[ \t]*[-*_]{3,}[ \t]*$/gmu
+const thisText='(?:it|this|(?:the|this|your) (?:above |whole |full |finished )?(?:letter|text|message|document)(?: above)?)',thisTextHebrew='(?:אותו|אותה|את זה|את ה(?:מכתב|מסמך|טקסט|הודעה)(?: ה?זה| ה?זו| ה?זאת)?)'
+const savesThis=new RegExp('\\b(?:save|export|download|convert|turn) '+thisText+' (?:directly )?(?:as|to|into|in) (?:an? )?(?:pdf|word|docx|file)\\b|\\b(?:copy|paste) (?:and paste )?'+thisText+'(?!\\p{L})[^.\\n]{0,80}\\b(?:into|in|to)\\b[^.\\n]{0,40}\\b(?:word|google docs)\\b|'+
+  '(?<!\\p{L})ו?(?:לשמור|להפוך|להמיר|לייצא|להפיק) '+thisTextHebrew+' (?:ישירות )?(?:[כלב][־-]? ?)(?:(?:קובץ|מסמך|פורמט) ?)?(?:pdf|word|docx|וורד)(?!\\p{L})|(?<!\\p{L})ו?(?:להעתיק|להדביק|תעתיקי?|העתיקו?|העתק) '+thisTextHebrew+'(?!\\p{L})[^.\\n]{0,60}(?:word|google docs|וורד|מעבד תמלילים)','iu')
+const aboutSaving=/\bhow (?:to|do|does|can|you|they|we|i)\b|\bgoogle docs\b|(?<!\p{L})(?:איך|כיצד)(?!\p{L})/iu,postscript=/^[^\p{L}]*(?:p\. ?s\b|ps\s*[:.]|נ["״.]{0,2}ב(?!\p{L}))/iu
+/** The person's own text without a last part that only tells how to make a file of it. `before` is the version that is changed.
+ * A request or a text that is about files itself keeps everything. */
+export function withoutSavingSteps(text:string,request:string,before=''){
+  const about=request.replace(saving,' '),at=[...text.matchAll(divider)].at(-1)?.index
+  if(at===undefined||!text.slice(0,at).trim()||aboutSaving.test(request)||speaksOfFiles(about)||saves.test(about)||speaksOfFiles(before))return text
+  const below=text.slice(at).replace(divider,'').trim()
+  return below.length<=900&&savesThis.test(below)&&!postscript.test(below)?text.slice(0,at).trimEnd():text
+}
+// Below the shorter letter it also said "✅ This version is shorter and clearer. 📌 The PDF has been generated and is ready for download."
+// and "You can now save it to your device. Let me know if you'd like any further adjustments.", and all of it stood in the PDF.
+const ownRemark=new RegExp('^[^\\p{L}\\p{N}]*(?:(?:note|הערה)[^\\p{L}\\p{N}]+)?(?:this (?:\\p{L}+ )?(?:version|revision)(?!\\p{L})[\\s\\S]{0,240}?(?<!\\p{L})(?:short|concise|brief|clear|polite|formal|friendl|warm|professional|simple|easy to (?:read|understand)|tone|wording|words|sentences|language|original|content|structure|saved as)|'+
+  '(?:the|your) (?:pdf|word (?:document|file)|file) (?:has been|was|is) (?:now )?(?:generated|created|saved|exported|converted|ready)(?!\\p{L})|you can now (?:save|download|export) (?:'+thisText+'|(?:the|this|your) (?:pdf|file|word (?:file|document)|version))(?!\\p{L})(?! (?!(?:as|to|into|in|on|or|and|for|by|if|directly)(?!\\p{L}))\\p{L})|'+
+  'ה?גרסה ה?(?:זו|זאת|קצרה|חדשה|מעודכנת)(?!\\p{L})[\\s\\S]{0,240}?(?:קצר|תמצית|ברור|מנומס|רשמי|ידידות|חמ|פשוט|קל לקריאה|ניסוח|מילים|משפטים|שפה|מקור|תוכן|מבנה)|(?:קובץ ה)?[־-]?(?:ה[־-]?)?(?:pdf|קובץ|מסמך ה[־-]?word) (?:נוצר|הופק|נשמר|יוצא|מוכן)(?!\\p{L})|(?:עכשיו |כעת )?(?:אפשר|ניתן|תוכלי?) (?:עכשיו |כעת )?ל(?:שמור|הוריד|ייצא) (?:'+thisTextHebrew+'|את ה(?:קובץ|[־-]?pdf|גרסה))(?!\\p{L}))','iu')
+const offersMore=/^[^\p{L}\p{N}]*(?:let me know if you(?:[’']d| would) like|would you like me to|אם (?:תרצ[יהו]|את רוצה|אתה רוצה)|אשמח ל)/iu
+const aboutVersions=/\b(?:versions?|revisions?|updates?|apps?|software|releases?|websites?|programs?)\b|גרס(?:ה|ת|אות)|עדכון|אפליקצי|תוכנ[הת]|אתר/iu
+/** A changed text of the person's own without last parts in which the model speaks about its new version or about the file.
+ * What stood in the text before stays, and so does everything when the text or the request is about files or versions. */
+export function withoutOwnRemarks(text:string,request:string,before:string){
+  const known=request.replace(saving,' ')+'\n'+before
+  if(speaksOfFiles(known)||saves.test(known)||aboutVersions.test(known))return text
+  const remark=(part:string)=>ownRemark.test(part)&&!before.includes(part.trim())
+  return withoutLastParts(text,(part,above)=>remark(part)||offersMore.test(part)&&!before.includes(part.trim())&&remark(above))
 }
 
 // Such an answer can also look like a letter. Asked for a letter to a landlord,
@@ -308,6 +338,16 @@ export function keptWords(before:string,after:string){
   const words=(text:string)=>new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)??[])
   const now=words(after),earlier=[...words(before)]
   return earlier.filter(word=>now.has(word)).length/Math.max(1,earlier.length)
+}
+
+/** One sentence or line was to change. The share of the words of all the others that the new text still has.
+ * In 40 recorded changes it was at least .79, and at most .53 when most of the letter was lost. */
+export function restKept(before:string,after:string,sentences:boolean){
+  const words=(text:string)=>[...new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)??[])],now=new Set(words(after))
+  const parts=before.split(sentences?/(?<=[.!?:])\s+|\n+/u:/\n+/u).map(words).filter(part=>part.length).map(part=>({all:part.length,kept:part.filter(word=>now.has(word)).length}))
+  if(parts.length<3)return 1
+  const changed=parts.reduce((a,b)=>b.kept/b.all<a.kept/a.all||b.kept/b.all===a.kept/a.all&&b.all>a.all?b:a),rest=parts.filter(part=>part!==changed)
+  return rest.reduce((sum,part)=>sum+part.kept,0)/rest.reduce((sum,part)=>sum+part.all,0)
 }
 
 // Asked for a list of exceptions, the local model sometimes returns only that

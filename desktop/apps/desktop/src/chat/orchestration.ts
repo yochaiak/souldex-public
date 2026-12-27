@@ -14,7 +14,7 @@ import {documentInputs} from './documentContext'
 import {imageEditIntent} from './imageEdit'
 import {mathIntent,mathTurn} from './math'
 import {directOffice,officeIntent} from './office'
-import {savedOfficeRevision,selectedWriting,simpleExport,verifyWriting,writingFormat,writingIntent} from './writingRun'
+import {asksKindOfFile,savedOfficeRevision,selectedWriting,simpleExport,verifyWriting,writingFormat,writingIntent} from './writingRun'
 import {aboutDocument,asksToBuild,briefChange,documentChange,mentionsSoftware,requestWords} from './requestWords'
 import {correctsChatText} from './chatText'
 import {asksNoChange,leavesAsIs,polite,praised} from './noRequest'
@@ -222,7 +222,7 @@ export function plainRequest(c:Conversation,q:Message):'revise'|'write'|'chat'|u
   const words=requestWords(q.content),document=selectedWriting(c)
   // "I like that" after a chat answer can accept what was offered there. The model sees it.
   const before=c.messages.at(-2)
-  if(document&&(polite(q.content)||praised(q.content,before,document.id)||leavesAsIs(q.content)||asksNoChange(q.content)))return 'chat'
+  if(document&&(polite(q.content)||praised(q.content,before,document.id)||leavesAsIs(q.content)||asksNoChange(q.content)||asksKindOfFile(q.content)))return 'chat'
   if(document&&correctsChatText(c,q.content,document))return 'chat'
   if(document&&changesChatText(c.messages))return 'chat'
   // "Only one paragraph" is about the last reply, and that can also be a chat answer.

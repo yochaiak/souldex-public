@@ -4,7 +4,7 @@ import {checkLine,checkText,datesAsGiven,gaps,needsMemoryNote,unasked} from '../
 import {asksOwnText,informs,worldClaims} from '../src/chat/ownText.ts'
 import {finishedDocument,finishedText,onlyAnnounces,separateNote} from '../src/chat/finishedText.ts'
 import {smallRepairs} from '../src/chat/smallRepairs.ts'
-import {withoutFileNote} from '../src/chat/writingFormat.ts'
+import {withoutFileNote,withoutOwnRemarks,withoutSavingSteps} from '../src/chat/writingFormat.ts'
 import {reviewFactualAnswer,withoutNotes} from '../src/chat/factualReliability.ts'
 
 // Friday
@@ -312,6 +312,16 @@ test('a word that is half in other letters becomes the word of the request',()=>
   assert.equal(smallRepairs('העצitzים',[{role:'system',content:'העציצים'},...ask('תכתוב')]),'העצitzים')
 })
 
+test('a short name that goes on in other letters becomes the name that stood there',()=>{
+  // Recorded from the packaged app, after "Save the letter as a PDF": the signature of the letter was damaged.
+  const letter='שלום מר ברג,\n\nהחימום בדירה לא עובד. נא לתקן עד יום שישי.\n\nבברכה,\nנועה לוי',given=ask('Selected draft:\n'+letter+'\n\nתעשי את זה יותר ידידותי.')
+  for(const [damaged,right] of [['בברכה,\nנועה לındaki','בברכה,\nנועה לוי'],['שלום מר בberg,','שלום מר ברג,'],['עד יום שısı','עד יום שישי']])assert.equal(smallRepairs(damaged,given),right)
+  // Another word before it, another beginning, a word that was given like this, and an address.
+  for(const text of ['נועה כındaki','הדירה לındaki','שלחתי בwhatsapp','נועה לevi@example.com'])assert.equal(smallRepairs(text,given),text)
+  // Two readings are none.
+  assert.equal(smallRepairs('נועה לındaki',[...given,...ask('גם נועה לביא באה')]),'נועה לındaki')
+})
+
 test('a phone number with one or two wrong digits becomes the number of the request',()=>{
   assert.equal(smallRepairs('Call me at 050-1235467.',ask('My phone number is 050-1234567. Please add it.')),'Call me at 050-1234567.')
   assert.equal(smallRepairs('הטלפון שלי: 050-1204567',ask('תוסיפי שהטלפון שלי 050-1234567')),'הטלפון שלי: 050-1234567')
@@ -525,4 +535,56 @@ test('"time heals all wounds" in a letter of condolence is no medical claim',()=
   assert.equal(needsMemoryNote('רות היקרה,\n\nאני יודעת שהזמן מרפא את הפצעים, אבל לאט.',he,[],now),false)
   assert.equal(needsMemoryNote('Dear Ruth,\n\nI read that this cream over time heals eczema.',en,[],now),true)
   assert.equal(needsMemoryNote('Dear Ruth,\n\nI read that time heals broken bones without a doctor.',en,[],now),true)
+})
+
+test('a foreign name or a word in Latin letters after a Hebrew prefix is not replaced by another word',()=>{
+  const ask=content=>[{role:'user',content}]
+  // "The meeting on Zoom at ten" became "The meeting at ten at ten".
+  for(const [request,text] of [
+    ['תכתבי הודעה לצוות: הישיבה בעשר, בזום','הישיבה בZoom בשעה עשר.'],['תכתוב לעידו שיביא את הכדור ואת הפלייסטיישן','תביא את הPlayStation ואת הכדור.'],
+    ['תכתבי שאשלח את ההצעה מחר במייל','אשלח לך מחר את הPDF במייל.'],['תכתבי שאשלח את ההצעה מחר','אשלח לך את הpdf'],['תכתבי על תנאי הרישום','תנאי הانتقال לשנה הבאה'],
+  ])assert.equal(smallRepairs(text,ask(request)),text)
+  for(const [request,text,right] of [['תכתבי לאחי, נועה לוי','תודה,\nנועה לındaki','תודה,\nנועה לוי'],['תכתוב מכתב, שלום מר ברג','שלום מר בberg, תודה','שלום מר ברג, תודה']])
+    assert.equal(smallRepairs(text,ask(request)),right)
+})
+
+test('only steps to save this very text go, and never a last part that belongs to the letter',()=>{
+  const letter={en:'Dear neighbours,\n\nwe meet on Sunday at ten.\n\nNoa',he:'שלום לכולם,\n\nניפגש ביום ראשון בעשר.\n\nנועה'}
+  const left=(request,below)=>{const text=letter[/[א-ת]/u.test(below)?'he':'en'];return withoutSavingSteps(text+'\n\n---\n\n'+below,request,text)===text}
+  for(const [request,below] of [
+    ['Make it friendlier and save it as a PDF.','**How to save this letter as a PDF:**\n- Copy the text into Word\n- Choose Save as PDF'],['Make it shorter.','You can copy this text into a Word document and save it as a PDF.'],
+    // Both are recorded.
+    ['תקצרי את זה.','**הערה:** המכתב נוצר כמסמך מוכן להצגה. כדי לשמור אותו כ-PDF, יש להדפיס אותו או להפוך אותו באמצעות תוכנת מחשוב (כמו Microsoft Word או Google Docs).'],
+    ['תקצרי את זה.','אם אתה רוצה שאעזור לך להפוך את המכתב למסמך PDF או לערוך אותו בהתאם לפורמט רשמי של העיר, אשמח להעניק את זה.'],['תקצרי את זה.','אפשר להעתיק את הטקסט ל-Word ולשמור אותו כקובץ PDF.'],
+  ])assert.ok(left(request,below),below)
+  for(const [request,below] of [
+    ['Write an invitation to our cooking club. Save it as a PDF.','Send your recipes as a PDF or share them in Google Docs by Friday.'],['Make it shorter.','P.S. Please save this letter as a PDF for your records.'],
+    ['Make it shorter and save it as a PDF.','The list is a Word file. You can copy it at the office.'],['Make it shorter and save it as a PDF.','Please hand in your homework as a Word file. To convert the file, ask Dana.'],
+    ['Write a guide for the volunteers about Google Docs. Save it as a PDF.','To save this as a PDF, open the menu File.'],['Add how to save the form as a PDF.','To save it as a PDF, choose Print.'],
+    ['תקצרי ותשמרי כ-PDF.','מצורף קובץ עם ההנחיות. כדי לשמור על הסדר, נא להגיע בזמן.'],['תקצרי את זה.','אפשר להעתיק את ההודעה ולשלוח לשכנים. הקובץ עם הרשימה אצל דנה.'],['תקצרי ותשמרי כ-PDF.','נ.ב. כדאי לשמור את המכתב כקובץ PDF.'],
+    ['תכתבי הזמנה ותשמרי כ-Word.','כדי להפוך את הערב לנעים, הביאו שמיכה. התפריט בקובץ המצורף.'],['תוסיפי איך שומרים את הטופס כ-PDF.','כדי לשמור אותו כ-PDF, בוחרים הדפסה.'],
+  ])assert.ok(!left(request,below),below)
+})
+
+test('only a remark of the model about its version or the file goes, and only when it is new',()=>{
+  const letter={en:'Dear neighbours,\n\nwe meet on Sunday at ten.\n\nNoa',he:'שלום לכולם,\n\nניפגש ביום ראשון בעשר.\n\nנועה'}
+  const left=(request,below,before)=>{const text=letter[/[א-ת]/u.test(below)?'he':'en'];return withoutOwnRemarks(text+'\n\n'+below,request,before??text)===text}
+  // All of them are recorded, except for the three last ones in Hebrew.
+  for(const [request,below] of [
+    ['Make it shorter.','*Note: This shorter version has been saved as a Word document.*'],['Make it more formal.','*Note: This version has been made more formal and saved as a Word document for your convenience.*'],
+    ['Explain it for children.','---\n\nThis version uses simple language, emojis, and relatable examples to make recycling exciting for kids!'],['Make it shorter.','---\n\nThis version is concise, polite, and easy to read—perfect for a quick email.'],
+    ['It is for Dana.','This version maintains the original content and structure but ensures consistency with the correct name and context.\n\nLet me know if you\'d like to adjust the tone, add specific achievements, or include a signature block.'],
+    ['תקצרי את זה.','✅ הגרסה הזו קצרה וברורה יותר.'],['תקצרי את זה ותשמרי כ-PDF.','📌 קובץ ה-PDF נוצר ומוכן להורדה.\n\nעכשיו אפשר לשמור אותו במחשב.'],['תקצרי את זה.','הגרסה הקצרה שומרת על התוכן המקורי.\n\nאשמח לעזור בשינויים נוספים.'],
+    ['Make it shorter.','You can now download the PDF.'],['Make it shorter.','You can now save this letter to your device.'],['תקצרי את זה.','כעת ניתן להוריד את הקובץ.'],
+  ])assert.ok(left(request,below),below)
+  for(const [request,below,before] of [
+    ['Make it shorter.','Let me know if you\'d like to bring a cake.'],['Make it shorter.','You can now save a seat with Dana.'],['Make it friendlier.','Your file at the library is ready for collection.','The library called about your file.'],
+    ['Make it friendlier.','This version is easier to read and has a clearer menu.','Our app has a new look.'],['Add that the PDF is ready.','The PDF has been created and is ready for download.'],['Say that this is the last version.','This version is the original one.'],
+    ['Make it shorter.','This version of the rules is short and clear.','This version of the rules is short.'],['Make it friendlier.','You can now download the photos.','The photos are online. You can now download them.'],
+    ['תקצרי את זה.','אשמח לשמוע מכם.'],['תקצרי את זה.','עכשיו אפשר לשמור מקומות אצל דנה.'],['תוסיפי שהקובץ מוכן.','הקובץ מוכן להורדה.'],['תקצרי את זה.','אם תרצו, הביאו עוגה.'],
+    // Other things than the letter can be downloaded, saved and lowered.
+    ['Add that the reading list is online.','You can now download the reading list from our page.'],['Make it friendlier.','You can now save this date in your calendar!'],['תוסיפי שאפשר להתמקח.','ניתן להוריד את המחיר למי שלוקח השבוע.'],['תוסיפי עצה.','אפשר לשמור את המים בבקבוקים מראש.'],
+  ])assert.ok(!left(request,below,before),below)
+  // The note in bold letters is recorded too.
+  assert.equal(withoutFileNote(letter.he+'\n\n> **הערה**: המכתב נוצר כטקסט, וניתן להפוך אותו ל-PDF באמצעות תוכנת העריכה כמו Microsoft Word או Google Docs.'),letter.he)
 })

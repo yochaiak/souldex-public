@@ -53,10 +53,15 @@ export function savesOpenText(messages:Message[],open:Writing|undefined){
   for(let m=messages.find(m=>m.writing?.id===first);m?.writing?.parent&&messages.some(x=>x.writing?.id===m!.writing!.parent);m=messages.find(x=>x.writing?.id===first))first=m.writing.parent
   const made=messages.findIndex(m=>m.writing?.id===first),asked=messages[made-1]?.content??''
   if(!names.test(asked)&&!names.test(open.title))return false
-  // "The message" after a newer message in the chat is that one. "The letter" after "Please correct my letter: Dear Rose, ..."
-  // or "How would the letter sound in French?" can be the one in the chat, so the program does not decide.
+  return !anotherSince(messages,open,names)
+}
+
+/** Another text of this name came up in the chat after the open document. "The message" after a newer message is that one.
+ * "The letter" after "Please correct my letter: Dear Rose, ..." or "How would the letter sound in French?" can be the one in
+ * the chat, so the program does not decide. The last message is the request itself. */
+export function anotherSince(messages:Message[],open:Writing,names:RegExp){
   const newest=messages.map(m=>m.writing?.id===open.id).lastIndexOf(true)
   const lines=(...parts:string[])=>parts.join('\n').split('\n').filter(line=>line.trim()).length
-  return !messages.some((m,i)=>i>newest&&i<messages.length-1&&!m.writing&&(greets.test(m.content)
+  return messages.some((m,i)=>i>newest&&i<messages.length-1&&!m.writing&&(greets.test(m.content)
     ||m.role==='user'&&names.test(m.content)&&!messages[i+1].writing&&!onlyPraise(m.content)&&(asksOwnText(m.content)||lines(m.content,messages[i+1].content)>2)))
 }

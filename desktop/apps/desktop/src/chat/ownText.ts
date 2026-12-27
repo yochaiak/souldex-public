@@ -333,6 +333,10 @@ export function changesChatText(messages:Message[]){
   const q=messages.at(-1),answer=messages.at(-2)
   return q?.role==='user'&&answer?.role==='assistant'&&!answer.writing&&changesText(q.content)&&!namesDocument.test(q.content)&&ownTextTurn(messages.slice(0,-1))&&writtenInChat(messages.slice(0,-1))
 }
+/** The request that the text of one's own in the last answer goes back to. */
+export const ownTextRequest=(messages:Message[])=>ownTextTurn(messages)?[...messages].reverse().find(m=>m.role==='user'&&asksOwnText(m.content))?.content:undefined
+/** The same when this text was written in the chat after the selected document. */
+export const chatTextRequest=(messages:Message[])=>writtenInChat(messages)?ownTextRequest(messages):undefined
 // "I like it." and "Undo the last edit." after a letter are answered in the chat too. The letter is still the text that is meant.
 function writtenInChat(messages:Message[]){
   for(const m of [...messages].reverse()){

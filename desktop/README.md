@@ -2,15 +2,15 @@
 
 **Build locally. Review every change.** SOULDEX Desktop is a free, local-first AI workspace for software development, conversation and data on macOS and Windows. Select the files you want to work with, edit a private project copy, run supported checks and review the exact diff. Download one of two local models in the app for letters and open questions in English or Hebrew, or bring your own. Core offline work requires no account, paid API or subscription after preparation.
 
-[Product site](https://yochaiak.github.io/souldex-public/desktop/) · [Release and verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.76.0) · [עברית](https://yochaiak.github.io/souldex-public/he/desktop/)
+[Product site](https://yochaiak.github.io/souldex-public/desktop/) · [Release and verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.77.0) · [עברית](https://yochaiak.github.io/souldex-public/he/desktop/)
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The current public release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The current public release verifies the Apple silicon source setup. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for the Windows path. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 
-Verify the [guided 0.76.0 source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-macos-source-setup.zip) against the [published SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.76.0/SOULDEX-Desktop-0.76.0-SHA256SUMS.txt), then extract it. In the extracted folder:
+Verify the [guided 0.77.0 source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-macos-source-setup.zip) against the [published SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-SHA256SUMS.txt), then extract it. In the extracted folder:
 
 ```sh
 ./SOULDEX.command ready
@@ -28,7 +28,7 @@ In the daily debt table of the U.S. Treasury, 5,500 of 5,501 complete rows follo
 
 [What is checked, what is proven and what is not](docs/DATA.md#finding-rows-that-disagree-with-a-rule)
 
-## Write a letter and correct it in one sentence · 0.76.0
+## Write a letter and correct it in one sentence
 
 Ask for a letter, a message or an invitation in English or Hebrew, then continue in your own words.
 
@@ -39,6 +39,8 @@ Ask for a letter, a message or an invitation in English or Hebrew, then continue
 > Make it shorter.
 
 The text has no warnings or marks inside. One line below it names what is still missing and what was added. The second sentence changes the name everywhere in the letter, without a model, and SOULDEX says what it changed.
+
+Then ask for the file: **“Save it as a PDF.”** or **“אפשר את זה ב-Word?”** SOULDEX makes it from exactly this text, without a model.
 
 Every change is saved as a new version. **“Undo the last edit”** and **“Show me the original version”** go back without a model, and no file is deleted.
 
@@ -121,7 +123,7 @@ On four selected requests over already extracted text, the 0.71.0 model-backed w
 
 ## Release status
 
-The [source edition](releases/compatibility.json) pairs Desktop and Workbench 0.76.0. Its [pinned SOUL Engine 0.1.0 source](releases/engine.lock) carries a local projective law extension and the `robust` module of the published Engine 0.4.0, which proves how many rows any other rule can fit. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
+The [source edition](releases/compatibility.json) pairs Desktop and Workbench 0.77.0. Its [pinned SOUL Engine 0.1.0 source](releases/engine.lock) carries a local projective law extension and the `robust` module of the published Engine 0.4.0, which proves how many rows any other rule can fit. The product includes conventional verification, explicitly authored application rules and optional local integrations. Its chat results are evidence about individual tasks. Use the separate SOUL Research and Engine materials for controlled transfer experiments.
 
 This source edition ships without prebuilt binaries, an installer or model weights. The [source guide](docs/INSTALL.md) distinguishes the saved example from a complete local build.
 

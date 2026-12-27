@@ -219,6 +219,42 @@ test('the line knows everything the person wrote, but not what the model added',
   assert.equal((await ask(second.c,'ב-17:00 זה בסדר, תשאיר ככה ותקצר')).result.check,undefined)
 })
 
+test('the line below a letter stays after undo, one more change and a correction',async t=>{
+  for(const [request,letter,shorter,detail,words,name] of [
+    ['Write a letter to my landlord Mr. Novak. The heating does not work.','# Heating\n\nDear Mr. Novak,\n\nThe heating has not worked since January 14. Please repair it within three weeks and call before you come.\n\nNoa','# Heating\n\nDear Mr. Novak,\n\nThe heating has not worked since January 14. Please repair it.\n\nNoa','January 14',['Make it shorter.','Undo the last change.','I like it.','It is for Mr. Berg, not Mr. Novak.'],'Mr. Berg'],
+    ['תכתבי מכתב לבעל הדירה מר נובק שהחימום לא עובד','# חימום\n\nשלום מר נובק,\n\nהחימום לא עובד מאז 14 בינואר. נא לתקן בתוך שלושה שבועות ולהתקשר לפני שמגיעים.\n\nנועה','# חימום\n\nשלום מר נובק,\n\nהחימום לא עובד מאז 14 בינואר. נא לתקן.\n\nנועה','14 בינואר',['תקצרי את זה.','תבטלי את השינוי האחרון.','יפה מאוד','זה בשביל מר ברג, לא מר נובק.'],'מר ברג'],
+  ]){
+    model(t,{writing:letter});let {c}=await ask(fresh(),request)
+    model(t,{writing:shorter});({c}=await ask(c,words[0]));({c}=await ask(c,words[1]))
+    for(const praise of [false,true]){
+      const again=await ask(praise?(await ask(c,words[2])).c:c,words[0]);assert.ok(again.result.check?.includes(detail),words[0])
+      const fixed=await ask(again.c,words[3])
+      assert.ok(fixed.result.writing.body.includes(name));assert.ok(fixed.result.check?.includes(detail),words[3]+praise)
+    }
+  }
+})
+
+test('the line below a text stays when the program corrects a name in it',async t=>{
+  for(const [request,text,detail,correction,name] of [
+    ['Write a message to my neighbour Dana Levi that the parcel is here.','Hi Dana Levi,\n\nYour parcel is here. Call me on 555-0140 before 6 pm.\n\nThanks','555-0140','It is for Noa Cohen, not Dana Levi.','Noa Cohen'],
+    ['תכתבי הודעה לשכנה דנה לוי שהחבילה אצלי','שלום דנה לוי,\n\nהחבילה אצלי. אפשר להתקשר ל-03-5550142 עד 17:00.\n\nתודה','03-5550142','זה בשביל נועה כהן, לא דנה לוי.','נועה כהן'],
+  ]){
+    // In the chat, and after going back in the chat
+    const {purposes}=model(t,{chat:text}),first=await ask(fresh(),request),second=await ask(first.c,correction)
+    assert.ok(second.result.content.includes(name),second.result.content);assert.ok(second.result.check?.includes(detail),request)
+    const third=await ask(second.c,hebrew(request)?'בטל את השינוי האחרון':'Undo the last change')
+    assert.equal(third.result.content,text);assert.ok(third.result.check?.includes(detail),request)
+    assert.equal(purposes().filter(purpose=>purpose==='chat').length,1)
+    // In a document next to the chat
+    const letter=(hebrew(request)?'# חבילה\n\n':'# A parcel\n\n')+text,{files}=model(t,{writing:letter})
+    const saved=await ask(fresh(),hebrew(request)?'כתוב מכתב לשכנה דנה לוי שהחבילה אצלי':'Write a letter to my neighbour Dana Levi that the parcel is here.')
+    assert.ok(saved.result.check?.includes(detail),request)
+    const fixed=await ask(saved.c,correction)
+    assert.ok(fixed.result.writing.body.includes(name));assert.ok(fixed.result.check?.includes(detail),request)
+    assert.ok(!JSON.stringify(files).includes(fixed.result.check))
+  }
+})
+
 test('a change stays with the kind of text that it changes',async t=>{
   model(t)
   const message=await ask(fresh(),'Write a message to my landlord. The heating is broken.')

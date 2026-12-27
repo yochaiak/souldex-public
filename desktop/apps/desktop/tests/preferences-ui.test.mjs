@@ -530,6 +530,7 @@ test('a recording can be transcribed in the conversation and reviewed as an atta
   assert.equal(attached.format,'transcript')
   assert.deepEqual(attached.transcriptRead.cues,[{startMs:0,endMs:1200},{startMs:1500,endMs:2400}])
   await page.reload()
+  await page.locator('.sdResponse').first().waitFor()
   await ask('What was said at 00:01.500 in the recording?')
   const saved=[...records.values()].flatMap(c=>c.messages).filter(m=>m.sources?.length).at(-1)
   assert.equal(saved.sources[0].transcriptStartMs,1500)

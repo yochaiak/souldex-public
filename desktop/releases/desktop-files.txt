@@ -650,6 +650,7 @@ apps/desktop/tests/research-acquisition.test.mjs
 apps/desktop/tests/research.test.mjs
 apps/desktop/tests/retained.test.mjs
 apps/desktop/tests/runtime-discovery.test.mjs
+apps/desktop/tests/save-requests.test.mjs
 apps/desktop/tests/scoped-credit.test.mjs
 apps/desktop/tests/selection-exclusion.test.mjs
 apps/desktop/tests/soul-graph.test.mjs

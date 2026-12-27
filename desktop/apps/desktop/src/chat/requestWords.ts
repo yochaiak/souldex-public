@@ -346,6 +346,18 @@ const pieces=/\b(?:paragraph|sentence|section|opening|ending|intro(?:duction)?|c
 export const wantsShorter=(text:string)=>shorter.test(normalized(text))&&!pieces.test(normalized(text))&&!titleChange(text)
 const adding=/^(?:add|include|insert|append|mention|incorporate)\b|^ו?(?:הוסף|הוסיפי|הוסיפו|תוסיף|תוסיפי|תוסיפו|להוסיף|הכנס|הכניסי|תכניס|תכניסי|להכניס|ציין|צייני|ציינו|תציין|תצייני|לציין|הזכר|הזכירי|תזכיר|תזכירי|להזכיר)(?![א-ת])/u
 export const addsContent=(text:string)=>clauses(text).some(part=>adding.test(part.replace(asking,'')))
+const onePart=/\b(?:first|second|third|fourth|fifth|last|next|opening|closing|middle|final) (?:sentence|line|paragraph|part|section)\b|\bthe (?:greeting|salutation|opening|beginning|start|intro(?:duction)?|conclusion|ending|closing|sign-?off)\b|(?<![א-ת])ה(?:משפט|שורה|פי?סקה|חלק|סעיף) ה(?:ראשו(?:ן|נה)|שניי?ה?|שלישית?|רביעית?|אחרו(?:ן|נה)|באה?)(?![א-ת])|(?<![א-ת])ה(?:פתיחה|סיום|התחלה|פנייה)(?![א-ת])/u
+// "… and leave the rest as it is.", "… nothing else.", "… ואת השאר תשאירי."
+const restStays=/(?:,? ?(?:but|and))? ?(?:please )?(?:(?:keep|leave) (?:all )?(?:the (?:rest|others?|other [a-z]+|letter|text|message|document)|everything else|it)(?: (?:of (?:it|the [a-z]+)|exactly|just|unchanged|untouched|alone|the same|as (?:it|they) (?:is|are|was|were)|as is))*|(?:do not|don['’]t|without) (?:chang(?:e|ing)|touch(?:ing)?) (?:anything else|the rest)|(?:everything else|(?:all )?the rest) (?:stays|remains|should (?:stay|remain)|is (?:fine|good))(?: (?:the same|as (?:it )?is|unchanged))?|nothing else)(?![a-z])/gu
+const restStaysHebrew=/,? ?(?<![א-ת])ו?(?:(?:תשאירי?|השאירי|השאר) (?:את )?(?:כל )?(?:השאר|המכתב|הטקסט|ההודעה|המסמך)|(?:את )?(?:כל )?השאר (?:תשאירי?|אל תשנ[הי]|יישאר|נשאר|טוב|בסדר)|(?:בלי לשנות|אל תשנ[הי]|לא לשנות) (?:שום דבר אחר|(?:את )?(?:כל )?השאר))(?: כמו ש(?:הוא|היא|היה|זה)| כפי שהוא| ללא שינוי| בלי שינוי)?(?![א-ת])/gu
+const removes=/\b(?:remove|delete|drop|omit|erase|cut|take out|without|keep|leave)\b|(?<![א-ת])ו?(?:בלי|ללא|ל?ה(?:שאיר|סיר|וריד)|ת(?:שאיר|מחק|סיר|וריד)[יו]?|מחק[יו]?|השאר|השאירי|הסר|הסירי|הורד)(?![א-ת])/u
+const only=/\b(?:only|just)\b|(?<![א-ת])רק(?![א-ת])/u,changes=/\b(?:change|rewrite|reword|rephrase|redo|make|fix|improve|correct|edit|polish|soften|adjust|shorten|expand|simplify)\b|(?<![א-ת])ו?(?:ת?שנ[הי]|ת?נסחי?|ת?עש[הי]|ת?קצרי?|ת?תקני?|ת?שפרי?|ת?רככי?)(?![א-ת])/u
+const more=/\b(?:everything|all|the rest|whole|entire|except|apart from|from|after|before|until|others?)\b|(?<![א-ת])ו?(?:הכו?ל|כל|השאר|שאר|חוץ מ[א-ת]*|מלבד|אחרי|לפני|עד|החל מ[א-ת]*)(?![א-ת])/u
+/** "Rewrite the second sentence." and "Change only the greeting." Just this part is to change, so the rest of the text has to stay. */
+export function changesPart(text:string){
+  const said=clauses(normalized(text).replace(restStays,' ').replace(restStaysHebrew,' ')).filter(part=>/\p{L}/u.test(part))
+  return !!said.length&&said.every(part=>onePart.test(part)&&!removes.test(part)&&!more.test(part)&&(!only.test(part)||changes.test(part)))
+}
 // A request that names only the style or the length changes no facts. Every word
 // has to be known here, so "make it four lessons" and "fix the total" are not.
 const styleWords=new Set(('make keep write rewrite reword rephrase revise redo edit improve polish proofread shorten condense trim tighten simplify soften cut lengthen expand extend elaborate change adjust turn give use sound sounds read reads fix correct format reformat translate restructure split break '+

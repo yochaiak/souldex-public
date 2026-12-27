@@ -93,6 +93,23 @@ function rightWord(text:string,given:Turn[]){
   })
 }
 
+// "נועה לındaki" for נועה לוי: too little is left of the word itself, but the word before it stands there too.
+// When exactly one word of the conversation begins like this after that same word, it is the one.
+const shortWord=/(?<=(?<![\p{L}\p{M}\p{N}])([\p{L}\p{M}"'׳״]+)[ \u00a0])([א-ת]+)(?![א-ת])\p{L}+(?![\p{L}\p{M}\p{N}@/_.-]*[@/_])/gu
+// "הZoom" and "הPDF" are written like this on purpose, so a capital letter is no damage. After "ה" or "ב" alone nothing
+// tells which word was meant. There only a title before it counts, or the end of a line with letters of a third language.
+const onlyPrefix=/^[ושהבלכמ]{1,3}$/u,title=/^(?:מר|גב['׳]?|גברת|ד["״]ר|פרופ['׳]?|הרב|משפחת)$/u
+function wordAfter(text:string,given:Turn[]){
+  if(!/[א-ת](?![א-ת])\p{L}/u.test(text))return text
+  const words=given.filter(turn=>turn.role!=='system').map(turn=>turn.content).join('\n')
+  return text.replace(shortWord,(value:string,before:string,start:string,at:number)=>{
+    const rest=value.slice(start.length),ends=/^[ .,!?]*(?:\n|$)/u.test(text.slice(at+value.length))
+    if(words.includes(value)||/\p{Lu}/u.test(rest)||onlyPrefix.test(start)&&!title.test(before)&&(!ends||/^[a-z]+$/u.test(rest)))return value
+    const found=new Set([...words.matchAll(/(?<![\p{L}\p{M}\p{N}])([\p{L}\p{M}"'׳״]+)[ \u00a0](?=([א-ת]+)(?![\p{L}\p{M}\p{N}"׳״@/_-]))/gu)].filter(m=>m[1]===before&&m[2].startsWith(start)&&m[2]!==start).map(m=>m[2]))
+    return found.size===1?[...found][0]:value
+  })
+}
+
 /** `given` is what the model was given. Its words stay as they are there. */
 export function smallRepairs(text:string,given:Turn[]){
   const asked=given.filter(turn=>turn.role==='user').map(turn=>turn.content).join('\n')
@@ -101,7 +118,7 @@ export function smallRepairs(text:string,given:Turn[]){
     // "Identity number: <phone>" asks for another number.
     if(numbers.size===1)text=text.replace(token,(found,at:number)=>otherNumber.test(text.slice(Math.max(0,at-30),at))?found:[...numbers.values()][0])
   }
-  text=rightWord(wholePhone(rightPhone(text,given),given),given)
+  text=wordAfter(rightWord(wholePhone(rightPhone(text,given),given),given),given)
   if(!/[ךםןףץ][א-ת]/u.test(text))return text
   let code=false
   return text.split('\n').map(line=>{
