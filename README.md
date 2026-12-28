@@ -10,7 +10,7 @@ SOULDEX Desktop is a free, local-first AI workspace for software development, co
 
 ## Platform and setup
 
-Desktop runs on macOS and Windows. The public **0.77.0** release verifies the Apple silicon source setup. It has no Windows installer, and a Windows setup has not been verified yet. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for that work. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-source.tar.gz) is available separately from the Mac setup ZIP.
+Desktop runs on macOS and Windows. The public **0.77.1** release verifies the Apple silicon source setup. It has no Windows installer, and a Windows setup has not been verified yet. Follow [Windows setup, packaging and first-run qualification](https://github.com/yochaiak/souldex-public/issues/15) for that work. The [source archive](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.1/SOULDEX-Desktop-0.77.1-source.tar.gz) is available separately from the Mac setup ZIP.
 
 ### Guided source setup on Apple silicon
 
@@ -24,7 +24,7 @@ Download the guided source setup and verify the ZIP with the published SHA-256 f
 
 Setup prepares the pinned toolchain inputs and builds locally. Use the [source build guide](desktop/docs/INSTALL.md) for operating system, toolchain and storage requirements. Chat needs a model. [Choose one of two models in the app](desktop/docs/LOCAL-MODELS.md). macOS asks before the download. The guided setup brings the matching Ollama along.
 
-[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.0/SOULDEX-Desktop-0.77.0-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.77.0)
+[Guided source ZIP](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.1/SOULDEX-Desktop-0.77.1-macos-source-setup.zip) · [SHA-256 checksums](https://github.com/yochaiak/souldex-public/releases/download/desktop-v0.77.1/SOULDEX-Desktop-0.77.1-SHA256SUMS.txt) · [Release verification](https://github.com/yochaiak/souldex-public/releases/tag/desktop-v0.77.1)
 
 ## Write a letter and correct it in one sentence
 
@@ -43,6 +43,8 @@ Then ask for the file: **“Save it as a PDF.”** or **“אפשר את זה ב
 ## Find the rows that do not add up
 
 Attach a CSV or Excel table and ask **“Check this table for rows that don't add up”** or **“בדוק אם יש בטבלה שורות שלא מסתדרות”**. SOULDEX finds the exact rule that connects the columns, such as `Total = Net + VAT`, and lists the rows that do not follow it. You do not have to write the rule. The check runs on your Mac without a language model.
+
+Ask the attached table: **“How much is not paid yet?”** or **“כמה לכל ספק?”** SOULDEX calculates on the whole table itself, without a language model, and says which rows it counted.
 
 In the daily debt table of the U.S. Treasury, 5,500 of 5,501 complete rows follow `tot_pub_debt_out_amt = debt_held_public_amt + intragov_hold_amt`. One does not. On 1 February 2011 the published total is 14,109,842,878,903.50 and its two parts add up to 14,109,842,878,903.53, a difference of 3 cents.
 

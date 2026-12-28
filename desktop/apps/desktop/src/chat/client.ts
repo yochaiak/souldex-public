@@ -103,6 +103,8 @@ export function useAssistant(locale:Locale):Controller {
     if(message.startsWith('permission_'))return t('The approval is no longer valid. The draft is saved.','האישור כבר לא תקף. הטיוטה נשמרה.')
     if(message.startsWith('runtime_'))return t('Local execution was interrupted. The draft is saved.','ההרצה המקומית נקטעה. הטיוטה נשמרה.')
     if(message==='undo_unavailable')return t('I couldn’t restore a previous version in this conversation. Nothing changed.','לא ניתן לשחזר גרסה קודמת בשיחה הזו. לא נעשה שינוי.')
+    if(message==='writing_table_numbers')return t('I did not write the file: its numbers did not fit the attached table. Ask for the sums here in the chat first, then for a file with them.',
+      'לא כתבתי את הקובץ: המספרים בו לא התאימו לטבלה המצורפת. אפשר לבקש קודם את הסכומים כאן בשיחה, ואז קובץ שמכיל אותם.')
     if(message==='writing_table')return t('Use one rectangular table of up to 100 rows and 12 columns, with no multiline cells.','אפשר להשתמש בטבלה מלבנית של עד 100 שורות ו־12 עמודות, ללא מעברי שורה בתוך תא.')
     if(message==='writing_too_long')return t('This draft is too long to revise in one pass. The original is safe.','הטיוטה ארוכה מדי לעדכון אחד. המקור נשמר.')
     if(message==='writing_model_limit')return t('The local model could not finish this text and repeated itself. Nothing was changed. Ask for a shorter text, or for one part at a time.','המודל המקומי לא הצליח לסיים את הטקסט וחזר על עצמו. לא נעשה שינוי. אפשר לבקש טקסט קצר יותר, או חלק אחד בכל פעם.')

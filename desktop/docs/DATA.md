@@ -53,6 +53,37 @@ In a small collection with complete records, you can ask for the highest daily u
 - Check the matching count and warnings. Queries display up to 40 results by default, 100 at most. Aggregates include all eligible matching rows. Document search counts matching passages. A local semantic model can rerank lexical matches when available. If an interpretive document search finds no passages, SOULDEX can ask the local model for revised terminology and translations, run that search under the same grant and retain both search attempts in the calculation and sources view. Explicit literal-phrase counts and publication comparisons keep their original query. Summaries select up to 48 excerpts across documents and sections, then use bounded groups to select original passages for the final interpretation. Check how many sections and documents are represented. Summary coverage can be partial even when every document was indexed.
 - Expand **Calculation and sources** to inspect the operation, parameters and source versions. For file-based aggregates, **Inspect records** shows up to 20 matching rows and the first 12 fields. Select a group to narrow the records when available. The `__row` field identifies the source row for spreadsheets. Disconnecting a source removes drill-down access. Expand numbered excerpts to check supporting text. Eligible grouped results offer **Chart** and **Table** views. Reports in XLSX, DOCX, PPTX or PDF contain the displayed results, subject to export limits.
 
+## Questions about an attached table
+
+Attach a CSV, TSV or Excel (XLSX) table with the paperclip in the chat and ask. SOULDEX reads the whole table and calculates the answer itself. No language model takes part. For example:
+
+- “What is the total?”, “How many invoices are there?”, “What is the average per month?”
+- “How much per supplier?”, “Which supplier cost the most?”, “Which are the three largest suppliers?”
+- “How much is not paid yet?”, “Which invoices are over 500?”, “How much did we pay Bezeq in March?”
+- “How much money came in?”, “What was the biggest expense?” and “What is the last balance?” in a bank statement
+- “Is anything wrong in this table?”
+- “כמה עוד לא שולם?”, “כמה יצא לכל ספק?”, “מה הסכום הכולל במרץ?”
+
+The answer says which rows were counted, for example *That is 8 of 73 rows, where “paid” is “no”.* When an invoice number is in the table twice, the answer names both rows and says that both are in the sum. Questions about several files or sheets get one figure for each of them, never one for all.
+
+**Lines below the list.** The last lines of an invoice, a quote or a list of costs, such as “Subtotal”, “VAT 18%”, “Total”, “Paid”, “Balance due” or “Average”, are no rows of the list. SOULDEX calculates without them and names them in the answer, for example *“Total” is 448.40 (row 6): 380.00 for the 2 rows of the list and 68.40 for “VAT 18%”.* “What is the balance due?” gives you one of these lines, and “What is the total without VAT?” the sum without the VAT. A row that you added below the total is counted, and the answer says so.
+
+**Letters and explanations.** When you ask for a letter, a message or an explanation about the table, a language model writes it. It gets the finished figures, and SOULDEX compares the numbers in its text with the table and with these figures. A text with another number is written once more. A sentence that is still wrong is left out, and the answer says so. The check does not understand every sentence, so read a letter before you send it. From a long table the model can read only a part, from about 100 rows on. The figures still cover all rows, and the answer says how many rows the model read.
+
+**When there is no number.** SOULDEX calculates only when it understands the whole question. Otherwise it names the words that it did not understand, and gives a question that works. Write a name as it stands in the table. There is also no number when
+
+- the question asks for a percentage, a difference, a median or a forecast
+- one sentence asks two things with conditions of their own, such as “How much did we spend on Bezeq in May and on Ikea in June?”. Ask for one of them at a time
+- the table has several amounts side by side, such as “Price” and “Shipping” or “Income” and “Expenses”, and “What is the total?” names none of them. Ask “What is the sum of Price?” or “How much did we spend?”
+- the question is about spending, and the table only says what came in. With “Income”, “Rent” and “Food”, “How much did we spend?” gets “No column of this table says what was spent.” Ask “What is the sum of Rent?”
+- a column holds amounts in several currencies, or amounts that cannot be read
+- the sheet has hidden or empty rows between the others, because the attachment leaves them out
+- a CSV file is larger than 256 KB
+
+For the last two, open the file with **Analyze data**. It reads the whole file and uses a language model only to choose the calculation. SOULDEX compares this choice with your question. When a condition such as “not paid” is missing in it, the model is asked once more. When it is missing again, you get no number, and the answer names the words that were not understood.
+
+“Analyze data” counts a row “Total” at the end of a table like any other row, so a sum is twice as large. Take this row out of the file first, or attach the file with the paperclip.
+
 ## Finding rows that disagree with a rule
 
 Connect a CSV, TSV, Excel or OpenDocument table and ask “Check this table for rows that don't add up” or “What rule connects these columns?”. In Hebrew, ask “בדוק אם יש בטבלה שורות שלא מסתדרות” or “איזה כלל מחבר בין העמודות?”. No language model takes part. The answer states:

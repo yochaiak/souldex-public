@@ -6,6 +6,7 @@ import {stepOffset} from './dataTypes'
 import {duplicateCheck,duplicateAnswer,duplicateList,type DuplicateKeys} from './dataDuplicates'
 import {scenario,scenarioSql,scenarioAnswer,type Scenario} from './dataScenario'
 import {orderedChecks} from './dataChecklist'
+import {shownNumber} from './dataDigits'
 import type {Locale} from './kinds'
 import {integer,normalize,num,operators,population,portions,quote,refineWhere,resolve,scalar,splitWords,type Population} from './dataExactScope'
 
@@ -453,7 +454,9 @@ function measureLines(checks:Metric[],row:(string|null)[],total:bigint,he:boolea
         counts.set(m.field,record)
       }
     }else if(m.kind!=='number')ensure(x===null||numeric.test(x))
-    result.push(safe(m.title)+' · **'+(x??(he?'אין ערכים':'No values'))+'**')
+    // A short exact fraction, as 1/3, stays beside the number that a person can read.
+    const shown=x===null?he?'אין ערכים':'No values':shownNumber(x)
+    result.push(safe(m.title)+' · **'+shown+'**'+(!x?.includes('/')?'':x.length>7?he?' (מעוגל)':' (rounded)':he?' (מעוגל, בדיוק '+x+')':' (rounded, exactly '+x+')'))
   }
   for(const record of counts.values()){
     const present=record.get('present'),missing=record.get('missing'),distinct=record.get('distinct')

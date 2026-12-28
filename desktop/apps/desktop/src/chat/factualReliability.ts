@@ -1,6 +1,7 @@
 import type {Locale} from './kinds'
 import type {DraftIdentity} from './identityLearning'
 import {commonForms} from './hebrewForms.ts'
+import {withoutTail} from './dataDigits.ts'
 
 export type FactualRisk='ordinary'|'factual'|'complex'
 export type FactualEvidence={id:number,text:string,title?:string}
@@ -9,6 +10,7 @@ type ClaimStatus='source'|'computed'|'provisional'|'omitted'
 export type FactualAudit={version:1,risk:FactualRisk,revised:boolean,claims:{kind:ClaimKind,status:ClaimStatus}[],
   counts:Record<ClaimStatus,number>}
 type Options={risk:FactualRisk,locale:Locale,evidence?:FactualEvidence[],revised?:boolean,question?:string,showNote?:boolean,identities?:DraftIdentity[],
+  figures?:boolean, // The program compared every number of the text with an attached table.
   apart?:boolean} // The caller shows the sentence next to a document, not inside it.
 
 const segmenter=new Intl.Segmenter('und',{granularity:'sentence'})
@@ -195,11 +197,14 @@ function arithmetic(line:string){
 function sourceRefs(s:string){return [...s.matchAll(refs)].flatMap(m=>(m[0].match(/\d+/gu)??[]).map(Number))}
 
 // One of these sentences stands above an answer about the world.
-const notes={he:{source:'התייחסתי לקטעים שיכולתי לבדוק. פרטים נוספים בתשובה הם הסבר כללי שטרם אומת באופן עצמאי.',memory:'זהו הסבר לפי הידע הזמין לי במצב מקומי. לא הצלחתי לאמת את הפרטים באופן עצמאי.'},
-  en:{source:'I checked the available passages. Other details are a general explanation that I could not independently verify.',memory:'This is my best explanation from the available local knowledge. I could not independently verify the details.'}}
+const notes={he:{source:'התייחסתי לקטעים שיכולתי לבדוק. פרטים נוספים בתשובה הם הסבר כללי שטרם אומת באופן עצמאי.',memory:'זהו הסבר לפי הידע הזמין לי במצב מקומי. לא הצלחתי לאמת את הפרטים באופן עצמאי.',
+    table:'המספרים כאן הושוו לטבלה המצורפת. השאר הוא ניסוח של המודל המקומי.'},
+  en:{source:'I checked the available passages. Other details are a general explanation that I could not independently verify.',memory:'This is my best explanation from the available local knowledge. I could not independently verify the details.',
+    table:'The numbers here were compared with the attached table. The rest is the wording of the local model.'}}
 const marks={he:' (פרט שלא אומת)',en:' (unverified detail)'}
 export const provisional=(audit?:FactualAudit)=>!!audit&&audit.risk!=='ordinary'&&(audit.counts.provisional>0||audit.counts.omitted>0)
 export const memoryNote=(locale:Locale)=>notes[locale].memory
+export const tableNote=(locale:Locale)=>notes[locale].table
 /** The local model copies the sentence and the mark from earlier answers.
  * A text without them can be reviewed again and then carries each only once. */
 export function withoutNotes(text:string,keepMarks=false){
@@ -290,6 +295,7 @@ export function reviewFactualAnswer(text:string,options:Options){
       if(!substantive||noClaim.test(substantive))return ''
       const absence=recordAbsence(substantive,sourced)
       if(risk==='ordinary'&&kind==='explanation'&&!refIds.length&&!absence)return part
+      if(options.figures&&kind==='quantity'){mark(kind,'computed');return part}
       if(kind!=='explanation'||selfVerification.test(substantive))needsReview=true
       // A purported citation is not evidence. Drop unbound URLs and reference
       // markers; don't retain an independently unsupported absolute prediction.
@@ -344,13 +350,14 @@ export function reviewFactualAnswer(text:string,options:Options){
       const item=eligible[0]?.p;if(!item)break
       quoted.add(item.source.id);quotedText.add(item.key);mark(claimKind(item.passage),'source')
       for(const figure of item.figures)pendingFigures.delete(figure)
-      snippets.push('> '+item.passage.replace(/[\\*_#~|`]/gu,'\\$&')+' [S'+item.source.id+']')
+      // The file of a workbook holds 8099.099999999999 where the person sees 8,099.10.
+      snippets.push('> '+item.passage.replace(/(?<![\d.,])\d+\.\d{6,}(?![\d.])/gu,withoutTail).replace(/[\\*_#~|`]/gu,'\\$&')+' [S'+item.source.id+']')
     }
     if(snippets.length)content+=(content?'\n\n':'')+(he?'**קטעים מהמקור**':'**Source passages**')+'\n\n'+snippets.join('\n\n')
   }
   let note:string|undefined
   if(audit.counts.provisional||removed){
-    note=notes[he?'he':'en'][evidence.length?'source':'memory']
+    note=notes[he?'he':'en'][options.figures?'table':evidence.length?'source':'memory']
     if(!content){
       content=he?'אין לי כרגע בסיס מספיק לתשובה מדויקת.':'I don’t have enough evidence here for a precise answer.'
     }else if(showNote&&!options.apart)content=note+'\n\n'+content

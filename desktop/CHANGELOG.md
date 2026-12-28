@@ -1,5 +1,14 @@
 # SOULDEX release history
 
+## Desktop and Workbench 0.77.1
+
+- **Wrong sums, repaired.** An attached table went to the language model as text, and the model added up by itself. With 73 invoices the small model gave 5 of 6 sums per supplier wrong, the larger one all 6. This was so in every version since 0.73.0. If you asked for a sum from an attached table, check that number again.
+- SOULDEX now calculates on attached CSV and Excel tables itself, without a model: sum, number of rows, average, largest and smallest, per supplier or month, and with a condition such as “not paid”, “over 500” or “in March”, in English and Hebrew. The answer says which rows were counted. [See what it answers](docs/DATA.md#questions-about-an-attached-table).
+- “Is anything wrong in this table?” lists numbers that are in it twice, rows that do not add up and empty cells, and says what was not checked.
+- When the model writes or explains something about an attached table, SOULDEX checks each number in it. A sentence with a wrong number is written again or left out, and the answer says so.
+- “Analyze data” keeps the condition of the question. Before, “Which invoices are not paid yet, and how much is that together?” could give the sum of all invoices. When the condition is lost twice, there is no number, and the answer names the words that were not understood.
+- Sums are shown with the digits of their column. Before, a sum could end in “410881.429999999999”.
+
 ## Desktop and Workbench 0.77.0
 
 - “Save it as a PDF.” makes the file from exactly the text that is meant, without a model, in English and Hebrew. After a letter and then a message, this is the message. “Save the letter as a PDF.” still means the letter.

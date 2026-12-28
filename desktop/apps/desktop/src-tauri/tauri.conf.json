@@ -1,6 +1,6 @@
 {
   "productName": "SOULDEX",
-  "version": "0.77.0",
+  "version": "0.77.1",
   "identifier": "ai.souldex.workspace",
   "build": {
     "frontendDist": "../dist"

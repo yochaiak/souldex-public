@@ -241,7 +241,7 @@ for(const he of [false,true])test('visible source refresh recovers a changed ver
   })})
   if(he)await page.setViewportSize({width:320,height:650})
   await pick()
-  await ask(he?'מהן המכירות לפי אזור?':'Calculate sales by region.')
+  await ask(he?'מהן המכירות לפי אזור בשנת 2025?':'Calculate sales by region in 2025.')
   const old=structuredClone(chat().messages[1].data)
   assert.equal(old.version,grant.version)
   await ask(he?'מהן המכירות כעת?':'Calculate the current sales.')
@@ -325,14 +325,14 @@ test('a mismatched source version cannot populate a result or earn a completed s
 
 test('refreshing a changed source retires its prior scope but preserves historical receipts',async t=>{
   const {page,button,pick,ask,chat,data,models}=await open(t)
-  const previous='Calculate last year’s totals by region.'
+  const previous='Calculate the 2025 totals by region.'
   await pick()
   await ask(previous)
   await button('Analyze data').click()
   await page.locator('.sdDataDialog').getByRole('button',{name:'Refresh sources',exact:true}).click()
   await page.locator('.sdDataChips').getByText('Updated.parquet').waitFor()
   assert.deepEqual(data.at(-1).sources,[grant.id])
-  await ask('Calculate sales by region for the new data.')
+  await ask('Calculate sales by region in 2025 for the new data.')
   const version='c'.repeat(64)
   assert.deepEqual(data.at(-1).versions,[version])
   assert.deepEqual(chat().messages.filter(m=>m.data).map(m=>m.data.version),[grant.version,version])
@@ -373,7 +373,7 @@ test('narrow Hebrew charts, controls and disclosures fit the conversation and pr
   const rows=[['מזרח','0.20'],['מערב','-23.10']]
   const {page,pick,ask,button}=await open(t,{he:true,ref:{...grant,name},query:{rows,complete:false,warnings:['הושמט קובץ']}})
   await pick()
-  await ask('מהן המכירות לפי אזור?')
+  await ask('מהן המכירות לפי אזור בשנת 2025?')
   assert.equal(await page.locator('.sdChat').getAttribute('dir'),'rtl')
   assert.match(await page.locator('.sdResponse').innerText(),/כיסוי חלקי/)
   assert.equal(await page.locator('.sdDataBars i[data-negative=true]').count(),1)
@@ -570,7 +570,7 @@ test('scalar field counts are paired with null counts and checked against full f
   const query={plan:{...planned,metrics:expected},rows:[['8','2']],columns:['count(Amount)','missing(Amount)'],matched:'10'}
   const {page,pick,ask,data}=await open(t,{planned,query})
   await pick()
-  await ask('How many Amount values are missing?')
+  await ask('How many Amount values are missing in 2025?')
   assert.deepEqual(data.at(-1).plan.metrics,expected)
   assert.match(await page.locator('.sdResponse').innerText(),/missing\(Amount\) · 2/)
   query.rows=[['8','1']]

@@ -4,7 +4,7 @@ import type {Conversation,Locale,Writing,Media,Message} from './kinds'
 import type {Turn} from './pantheon'
 import type {Purpose} from './tools'
 import {studio} from './tools'
-import type {DataCatalog,DataPlan,DataReceipt,DatasetRef,PendingDataReport,ReviewInterruption} from './dataTypes'
+import type {DataCatalog,DataPlan,DataReceipt,DataTable,DatasetRef,PendingDataReport,ReviewInterruption} from './dataTypes'
 import {dataError,dataPhase,dataJob} from './dataBridge'
 import {DataVerifier} from './dataVerification'
 import {DataRecovery,checkGrants} from './dataRecovery'
@@ -34,6 +34,8 @@ import {writingFormat,writingIntent} from './writingRun'
 import {financeMetricRequest,financeMetricTurn} from './financeCatalog'
 import type {ReviewContext} from './soulReasoning'
 import {operandRequest,previousComposition,rememberOperand} from './dataComposition'
+import {planGap,type Gap} from './tablePlan'
+import {shownRows} from './dataDigits'
 import {normalizeTableTerms} from './dataPlanNormalization'
 import {affineRequest,affineEvaluation,affineTurn,composeLawTurn,evaluateAcquired,previousAffine} from './dataLaw'
 import {lawCompositionEvaluation,lawCompositionRequest} from './dataLawComposition'
@@ -81,6 +83,20 @@ async function rerank(d:DataReceipt,q:string,keep:number){
   if(d.citations.length>keep)d.limited=true
   d.citations=d.citations.slice(0,keep)
 }
+const quotedWords=(said:string[],he:boolean)=>[...new Set(said.map(clean).map(s=>s.trim()).filter(Boolean))].slice(0,5).map(s=>he?'״'+s+'״':'“'+s+'”')
+/** Words that chose no rows and may be harmless. The person decides. */
+const asideText=(said:string[],locale:Locale)=>locale==='he'?`השורות לא נבחרו לפי ${quotedWords(said,true).join(' ו')}.`:`${quotedWords(said,false).join(' and ')} did not choose any rows here.`
+/** The paperclip takes tables up to this size. */
+const clips=(refs:DatasetRef[])=>refs.length===1&&!refs[0].directory&&/\.(?:csv|tsv|xlsx)$/iu.test(refs[0].name)&&refs[0].bytes<=256*1024
+const uncheckedText=(refs:DatasetRef[],locale:Locale)=>locale==='he'?'טעויות בטבלה לא נבדקו כאן.'+(clips(refs)?' אפשר לפתוח שיחה חדשה, להוסיף את הקובץ עם הכפתור ״צירוף קבצים״ ולשאול ״יש טעויות בטבלה?״.':''):
+  'I did not look for mistakes in the table here.'+(clips(refs)?' In a new chat you can add the file with the button “Attach files” and ask “Is anything wrong in this table?”.':'')
+/** No number without the condition. The words that got lost, and what works. */
+function leftOut(said:string[],refs:DatasetRef[],locale:Locale){
+  const he=locale==='he',list=quotedWords(said,he),small=clips(refs)
+  return (!list.length?he?'המודל הוסיף תנאי שלא מופיע בשאלה, ולכן לא נתתי מספר.':'The model added a condition that is not in your question, so I did not give a number.':
+    he?`לא הבנתי כאן את ${list.join(' ו')}, ולכן לא נתתי מספר.`:`I did not understand ${list.join(' and ')} here, so I did not give a number.`)+
+    (small?he?' אפשר לפתוח שיחה חדשה, להוסיף את הקובץ עם הכפתור ״צירוף קבצים״ ולשאול שוב. שם SOULDEX מחשב בעצמו, בלי מודל.':' In a new chat you can add the file with the button “Attach files” and ask again. There SOULDEX calculates by itself, without a model.':'')
+}
 function direct(plan:DataPlan,catalog:DataCatalog){
   if(!['search','summary','overview','query','investigate','clarify'].includes(plan?.kind)||
      !['none','docx','pdf','xlsx','pptx'].includes(plan.format)||
@@ -90,6 +106,8 @@ function direct(plan:DataPlan,catalog:DataCatalog){
   if(plan.kind==='query'&&!plan.table&&catalog.total===1)plan.table=catalog.tables[0].id
   if((plan.kind==='search'||plan.kind==='summary')&&!plan.table)plan.table='*'
   if(plan.kind==='query'&&plan.table!=='*'&&plan.table!==catalog.partition?.id&&!catalog.tables.some(t=>t.id===plan.table))throw Error('data_table')
+  // The same figure twice is still one figure.
+  plan.metrics=plan.metrics.filter((m,i,all)=>all.findIndex(x=>x.op===m.op&&x.column===m.column&&(x.other??'')===(m.other??''))===i)
   // Every scalar count of a named field can be independently checked
   // against the matching row count, even in the absence of nulls.
   if(plan.kind==='query'&&!plan.group.length){
@@ -123,7 +141,7 @@ function observations(d:DataReceipt,locale:Locale){
   for(const [i,s] of (steps??[d]).entries()){
     if('preview' in s&&s.preview||!s.rows.length)continue
     const ref=steps?' [Q'+(offset+i+1)+']':''
-    for(const [r,row] of s.rows.slice(0,3).entries()){
+    for(const [r,row] of shownRows(s).slice(0,3).entries()){
       const prefix=s.rows.length>1||s.limited?(locale==='he'?'שורה ':'Row ')+(r+1)+' · ':''
       const cells:string[]=[]
       for(const [j,x] of row.entries()){
@@ -761,14 +779,35 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
       m.data?.complete&&m.data.planKey===key&&m.data.version===expected)?.data
     let problem='',data:DataReceipt|undefined,plan:DataPlan|undefined,normalizedTerms=false
     let searchRetry:NonNullable<DataReceipt['verification']>['searchRetry']
+    let gap:Gap|undefined,aside:string[]=[],unchecked=false
+    /** What a plan does differently from the question. Without rows it is about a longer analysis, steps: what that one did. */
+    const compare=async(table:DataTable,plan:DataPlan,rows?:{matched:string,total:string},steps?:string[])=>{
+      const checks=new DataVerifier(expected,false),policy=budget&&plan.kind===prior?.plan.kind?budget:await dataPolicy(c,expected,'query')
+      const look=async(filters:DataPlan['filters'],group:string[],metrics:DataPlan['metrics'])=>{
+        const small:DataPlan={kind:'query',table:table.id,join:'',left:'',right:'',filters,group,metrics,sort:'',descending:false,limit:100,terms:'',format:'none',explain:false}
+        const d=await recovery.job<DataReceipt>(c.id,{op:'query',...request,plan:small,...policy},h.signal,progress)
+        checks.verify(d,small)
+        return d
+      }
+      try{
+        return await planGap({questions:[...history.filter(scoped).reverse().map(m=>m.content),ask],table,plan,matched:rows?.matched??'-1',total:rows?.total??'0',look,investigation:!rows,steps})
+      }catch(e){
+        // Without its small queries there is no comparison. The answer itself was verified before. The app gives its errors as plain text.
+        h.signal.throwIfAborted()
+        if(rows&&!(e instanceof Error?e.message:String(e)).startsWith('data_'))throw e
+      }
+    }
+    const single=!live&&!pair&&!explicit&&!compiled&&!resume&&catalog.total===1?exactCatalog.tables.find(x=>x.kind==='table'):undefined
     for(let attempt=0;attempt<2;attempt++){
       h.phase(attempt?h.ui('Checking the calculation','בדיקת החישוב'):h.ui('Planning the analysis','תכנון הניתוח'))
       try{
         if(!h.hasModel&&!explicit&&!compiled&&!stats)return {content:t('A local language model is needed to interpret this question. Available tables','נדרש מודל מקומי לפירוש השאלה. הטבלאות הזמינות')+' · '+catalog.tables.slice(0,8).map(s=>clean(s.name)).join(', ')}
-        const result=stats?JSON.stringify(stats):explore?JSON.stringify(investigationPlan(output??'none')):!attempt&&saved?JSON.stringify(saved.plan):await call('data_plan',[{role:'system',content:planRules},
+        const result=stats?JSON.stringify(stats):explore?JSON.stringify(investigationPlan(output??'none')):!attempt&&saved&&!gap?JSON.stringify(saved.plan):await call('data_plan',[{role:'system',content:planRules},
           {role:'user',content:'Catalog\n'+schema+'\nEarlier scope\n'+context+
             (problem?'\nRecheck the field bindings in this rejected plan. Preserve every condition. '+problem+' '+JSON.stringify(plan):'')+
-            '\nCurrent request\n'+ask}])
+            '\nCurrent request\n'+ask+
+            // Last, and without the wrong plan itself: a model writes that one again.
+            (gap?'\n\nYour last plan for this request was wrong. '+(gap.words.length?'It left out these words of the request: '+gap.words.map(w=>JSON.stringify(w)).join(', '):'It had a filter that the request does not ask for')+(gap.hint?'. The right plan has '+gap.hint:''):'')}])
         const next=direct(JSON.parse(result),catalog)
         if(attempt&&plan&&next.kind!=='clarify'){
           const pending=next.filters.slice()
@@ -788,6 +827,18 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
           'לא הצלחתי לאמת השוואה בין שני המקורות.')}
         if(plan.kind==='clarify')return {content:clean(plan.terms)||t('Which field should I use?','באיזו עמודה להשתמש?')}
         if(output)plan.format=output
+        // A question with a condition, of which every word is clear, needs one query and no longer analysis.
+        const bare:DataPlan|undefined=single&&{...plan,kind:'query',table:single.id,join:'',filters:[],group:[],metrics:[],sort:'',limit:0}
+        const open=plan.kind==='investigate'&&!explore&&single?await compare(single,bare!):undefined
+        if(open){
+          // One query says all of it. What it leaves out shows below.
+          if(plan.group.length||plan.metrics.length||plan.filters.length)plan={...plan,kind:'query',table:single!.id,join:'',explain:false}
+          else if(gap)return {content:leftOut(open.words,refs,locale)}
+          else{
+            gap={...open,hint:'"kind":"query"'+(open.hint?','+open.hint:'')};plan=undefined;problem='';attempt=-1
+            continue
+          }
+        }
         if(plan.kind==='investigate'){
           const markCompiled=(d:DataReceipt)=>{
             if(compiled&&d.investigation){
@@ -809,7 +860,9 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
               await h.checkpoint!(saved)
               lastCheckpoint=saved
             }:undefined
-          const outcome=await investigate(c,locale,{...h,call,job:query,checkpoint},{catalog,schema,ask,context,refs,format:plan.format,compiled:compiled?.decisions,
+          const outcome=await investigate(c,locale,{...h,call,job:query,checkpoint},{catalog,schema,ask,refs,
+            context:context+(gap?.words.length?'\nThe last analysis left out these words of the request: '+gap.words.map(w=>JSON.stringify(w)).join(', '):''),
+            format:plan.format,compiled:compiled?.decisions,
             // Revalidate all earlier profile counts on resume. The worker
             // can serve unchanged batches from its versioned local cache.
             resume:compiled?.profile?undefined:resume,earlier,
@@ -817,12 +870,30 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
           if(typeof outcome==='string')return {content:pair?t('I couldn’t verify a comparison of the two sources.',
             'לא הצלחתי לאמת השוואה בין שני המקורות.'):clean(outcome)}
           markCompiled(outcome)
+          // The model writes these steps itself. A condition that none of them has is lost for certain.
+          const lost=single&&await compare(single,bare!,undefined,outcome.investigation?.steps.map(s=>s.sql+'\n'+(s.program??''))??[])
+          if(lost){
+            if(gap||!h.hasModel)return {content:leftOut(lost.words,refs,locale)}
+            gap=lost;plan=undefined;problem='';attempt=-1
+            continue
+          }
           data=outcome
           break
         }
         const policy=budget&&plan.kind===prior?.plan.kind?budget:await dataPolicy(c,expected,plan.kind)
         data=await query<DataReceipt>(c.id,{op:'query',...request,plan,...policy},h.signal,progress)
         if(data.version!==expected)throw Error('data_changed')
+        // A plan that loses a condition of the question gives a wrong number that looks right.
+        const checkedTable=plan.kind==='query'&&!stats&&!explicit&&!live&&!pair&&!plan.join?exactCatalog.tables.find(x=>x.kind==='table'&&x.id===plan!.table):undefined
+        if(checkedTable){
+          const found=await compare(checkedTable,plan,data)
+          aside=found?.aside?found.words:[];unchecked=!!found?.unchecked
+          if(found&&!found.aside){
+            if(gap||!h.hasModel)return {content:leftOut(found.words,refs,locale)}
+            gap=found;plan=undefined;data=undefined;problem='';attempt=-1
+            continue
+          }
+        }
         // Only an interpretive document search can be reformulated. Exact
         // phrases, counts, explicit plans and comparisons retain their scope.
         if(!pair&&!lookup&&!collection&&!explicit&&!resume&&!live&&h.hasModel&&
@@ -889,7 +960,10 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
       }catch(e){
         h.signal.throwIfAborted()
         problem=e instanceof SyntaxError?'data_plan':e instanceof Error?e.message:String(e)
-        if(plan?.kind==='investigate'||attempt||!/^data_(column|table|sort|expression|plan|metric|types)$/.test(problem))throw e
+        const again=/^data_(column|table|sort|expression|plan|metric|types)$/.test(problem)
+        // The plan with the missing words does not work either.
+        if(gap&&plan?.kind!=='investigate'&&(again&&attempt||problem==='data_filter'))return {content:leftOut(gap.words,refs,locale)}
+        if(plan?.kind==='investigate'||attempt||!again)throw e
       }
     }
     if(!data)throw Error('data_invalid')
@@ -925,9 +999,9 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
     const scalar=stats?statisticsText(d,locale):compiled?exactAnswer(compiled,d,locale,()=>{
       d.limited=true
       d.complete=false
-    }):checked?items.map((s,i)=>clean(scalarLabel(s.title,s.sql,s.columns[0]))+' · **'+clean(s.rows[0][0]!)+'** [Q'+(offset+i+1)+']').join('\n\n'):reviewedScalar?'':
+    }):checked?items.map((s,i)=>clean(scalarLabel(s.title,s.sql,s.columns[0]))+' · **'+clean(shownRows(s)[0][0]!)+'** [Q'+(offset+i+1)+']').join('\n\n'):reviewedScalar?'':
       d.rows.length===1&&d.columns.length<=6&&d.rows[0].every(x=>x===null||x.length<=260&&!x.endsWith('…'))?
-      d.columns.map((col,i)=>clean(col)+' · **'+clean(d.rows[0][i]??'∅')+'**').join('\n\n'):''
+      d.columns.map((col,i)=>clean(col)+' · **'+clean(shownRows(d)[0][i]??'∅')+'**').join('\n\n'):''
     const scope=d.investigation?t('Result rows shown','שורות תוצאה מוצגות'):d.plan.kind==='summary'?t('Passages indexed','קטעים באינדקס'):d.plan.kind==='search'?t('Matching passages','קטעים תואמים'):d.plan.kind==='overview'?
       t('Tables and documents','טבלאות ומסמכים'):t('Matching rows','שורות תואמות')
     const tally=compiled?t('Completed queries','שאילתות שהושלמו')+' · '+(offset+items!.length)+' / '+compiled.groups.length:
@@ -936,6 +1010,8 @@ export async function analyzeData(c:Conversation,locale:Locale,h:Hooks):Promise<
       !d.complete?t('Partial coverage. Review the exclusions below.','כיסוי חלקי. בדקו את ההחרגות למטה.'):'',
       d.approximate?t('Statistical estimate or rounded calculation','אומדן סטטיסטי או חישוב מעוגל'):'']
     const parts=[...notices,d.documentStats?inventoryAnswer(d,locale):scalar,tally]
+    if(aside.length)parts.push(asideText(aside,locale))
+    if(unchecked)parts.push(uncheckedText(refs,locale))
     if(documentOnly)parts.push(t('This document summary covers extracted text. Structured table rows are outside its scope.',
       'סיכום המסמכים מבוסס על טקסט שחולץ. שורות הטבלאות אינן בתחום הסיכום.'))
     if(searchRetry){

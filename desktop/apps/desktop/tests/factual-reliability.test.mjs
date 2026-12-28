@@ -326,3 +326,8 @@ test('exact authorized record absence remains a literal source claim and a misma
   assert.match(contradicted.content,/> The selected catalog lists the institution as record 7\. \[S1\]/u)
   assert.ok(contradicted.audit.counts.omitted);assert.equal(contradicted.audit.counts.source,1)
 })
+
+test('a passage of a workbook is shown without the tail of binary arithmetic',()=>{
+  const {content}=review('The shelf order came to 8,099.10 in January.',{risk:'factual',evidence:[{id:1,text:'Orders\nA3: 1002\tB3: 2026-01-15\tC3: Shelf\tH3*: 8099.099999999999'}]})
+  assert.match(content,/Source passages/);assert.ok(content.includes('H3\\*: 8099.1')&&!content.includes('0999'),content)
+})

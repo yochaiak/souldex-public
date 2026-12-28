@@ -268,6 +268,7 @@ apps/desktop/src/chat/dataCollectionQuery.ts
 apps/desktop/src/chat/dataCompare.ts
 apps/desktop/src/chat/dataComparisonAnswer.ts
 apps/desktop/src/chat/dataComposition.ts
+apps/desktop/src/chat/dataDigits.ts
 apps/desktop/src/chat/dataDisplay.ts
 apps/desktop/src/chat/dataDocumentRequest.ts
 apps/desktop/src/chat/dataDuplicates.ts
@@ -443,6 +444,13 @@ apps/desktop/src/chat/stepDetails.ts
 apps/desktop/src/chat/store.ts
 apps/desktop/src/chat/strategy.ts
 apps/desktop/src/chat/styleExtension.ts
+apps/desktop/src/chat/tableFigures.ts
+apps/desktop/src/chat/tableGuard.ts
+apps/desktop/src/chat/tablePlan.ts
+apps/desktop/src/chat/tableQuestion.ts
+apps/desktop/src/chat/tableRead.ts
+apps/desktop/src/chat/tableTurn.ts
+apps/desktop/src/chat/tableWords.ts
 apps/desktop/src/chat/taskContinuity.ts
 apps/desktop/src/chat/textCheck.ts
 apps/desktop/src/chat/timelineRecords.ts
@@ -523,6 +531,7 @@ apps/desktop/tests/data-catalog-learning.test.mjs
 apps/desktop/tests/data-collection-query.test.mjs
 apps/desktop/tests/data-compare.test.mjs
 apps/desktop/tests/data-composition.test.mjs
+apps/desktop/tests/data-digits.test.mjs
 apps/desktop/tests/data-document-request.test.mjs
 apps/desktop/tests/data-endurance.test.mjs
 apps/desktop/tests/data-exhaustive.test.mjs
@@ -662,6 +671,8 @@ apps/desktop/tests/source-scope.test.mjs
 apps/desktop/tests/speech.test.mjs
 apps/desktop/tests/strategy.test.mjs
 apps/desktop/tests/style-extension.test.mjs
+apps/desktop/tests/table-answers.test.mjs
+apps/desktop/tests/table-plan.test.mjs
 apps/desktop/tests/task-continuity.test.mjs
 apps/desktop/tests/test-workflow-evidence.test.mjs
 apps/desktop/tests/text-check.test.mjs

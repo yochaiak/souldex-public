@@ -108,7 +108,7 @@ test('real worker detects hidden gaps even with expected count, min, max and sum
 })
 test('averages retain repeating fractions and no inconsistent count gets published',async()=>{
   const r=session(m=>({...receipt(m),columns:['v1','v2'],rows:[['1.00','3']]}))
-  assert.match((await r.ask('average Amount')).content,/\*\*1\/3\*\*/)
+  assert.match((await r.ask('average Amount')).content,/\*\*0\.3333\*\* \(rounded, exactly 1\/3\)/)
   const bad=await session(m=>receipt(m,'9500')).ask('count rows')
   assert.equal(bad.data,undefined)
   assert.doesNotMatch(bad.content,/9500/)

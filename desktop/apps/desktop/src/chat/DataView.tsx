@@ -12,6 +12,7 @@ import type {DataAction,DataComparison,DataReceipt,DatasetRef,DataStep} from './
 import {stepOffset} from './dataTypes'
 import {chartValues} from './dataTurn'
 import {comparisonGroup,copyDataRows,programLabel} from './documentContext'
+import {shownRows,withoutTail} from './dataDigits'
 import {CopyButton} from './Markdown'
 import {financeMetricGuide,financeMetricTemplate} from './financeCatalog'
 import {foreignEvidenceWarning,verifiedForeignKeys,verifiedForeignReconciliation} from './dataKeyDiscovery'
@@ -151,16 +152,18 @@ function metricLines(d:DataReceipt,locale:Locale){
   if(d.rows.length!==1||d.columns.length>6)return
   const captions=metricCaptions(d,locale)
   if(!captions)return
-  const lines=new Map<string,{caption:MetricCaption,value:string}|null>()
+  const lines=new Map<string,{caption:MetricCaption,value:string}|null>(),shown=shownRows(d)[0]
   captions.forEach((caption,i)=>{
-    const value=d.rows[0][i]??'∅'
+    const value=d.rows[0][i]??'∅',text=shown[i]??'∅'
     if(value!=='∅'&&!numberCell.test(value))return
     const name=d.columns[i].replace(/[\p{C}\[\]<>*_#~|]/gu,' ').slice(0,260)
-    const line=name+' · **'+value+'**'
-    // Distinct columns can coincide after punctuation removal. Keep
-    // ambiguous lines and clipped labels in their original presentation.
-    lines.set(line,!caption||lines.has(line)||d.columns[i].length>260||
-      /[<>]|\[[SQ]\d+\]/.test(d.columns[i])?null:{caption,value})
+    // Answers saved before 0.77.1 hold the number with its tail.
+    for(const line of new Set([value,text].map(x=>name+' · **'+x+'**'))){
+      // Distinct columns can coincide after punctuation removal. Keep
+      // ambiguous lines and clipped labels in their original presentation.
+      lines.set(line,!caption||lines.has(line)||d.columns[i].length>260||
+        /[<>]|\[[SQ]\d+\]/.test(d.columns[i])?null:{caption,value:text})
+    }
   })
   return lines
 }
@@ -240,7 +243,7 @@ function Results({d,locale,step}:{d:DataReceipt,locale:Locale,step?:DataStep}){
     d.collectionOverview?['מזהה','מקור','שדות','שורות']:
     d.documentStats&&d.columns[0]==='ID'?['מזהה','מקור','קטעים']:
     d.plan.kind==='overview'&&d.columns.join(',')==='Source,Fields,Records'?['מקור','שדות','רשומות']:undefined
-  const values=headings?{columns:headings,rows:d.rows}:step??d
+  const values={columns:headings??(step??d).columns,rows:shownRows(step??d)}
   const captions=step||headings?undefined:metricCaptions(d,locale)
   const chart=chartValues(step?{...d,...step}:d)
   const numeric=d.plan.kind==='investigate'&&chart?.labels.every(x=>x.trim()&&Number.isFinite(Number(x)))
@@ -264,7 +267,7 @@ function Results({d,locale,step}:{d:DataReceipt,locale:Locale,step?:DataStep}){
         <button type="button" aria-label={chartLabel} title={chartLabel} aria-pressed={view==='chart'} onClick={()=>display('chart')}><ChartColumn size={16}/></button>
         <button type="button" aria-label={tableLabel} title={tableLabel} aria-pressed={view==='table'} onClick={()=>display('table')}><Table2 size={16}/></button>
       </div>}
-      <CopyButton label={copy} locale={locale} text={()=>copyDataRows(step??d)}/>
+      <CopyButton label={copy} locale={locale} text={()=>copyDataRows({columns:(step??d).columns,rows:(step??d).rows.map(r=>r.map(x=>x===null?x:withoutTail(x)))})}/>
     </header>
     {chart&&view==='chart'?<div className="sdDataBars" role="list" aria-label={title} tabIndex={0}>
       {chart.values.map((v,i)=><div key={i} role="listitem" title={values.rows[i].join(' · ')}>
@@ -366,7 +369,7 @@ function SourceRows({owner,sources,d,locale}:Inspection){
     {status&&<small role="status" aria-live="polite">{status}</small>}
     {result&&<>
       <small>{t('Matching records','רשומות תואמות')} · <bdi dir="ltr">{result.rows.length} / {result.matched}</bdi> · {t('Up to 12 fields','עד 12 עמודות')}</small>
-      <ResultTable d={result} locale={locale}/>
+      <ResultTable d={{columns:result.columns,rows:shownRows(result)}} locale={locale}/>
     </>}
   </div>
 }

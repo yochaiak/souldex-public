@@ -2,6 +2,7 @@ import type {DataCatalog,DataColumn,DataPlan,DataReceipt} from './dataTypes'
 import type {Locale} from './kinds'
 import {integer,population,portions,refineWhere,resolve} from './dataExactScope'
 import {dataNotice,metricCaptions} from './dataDisplay'
+import {shownRows} from './dataDigits'
 
 const numeric=(c:DataColumn)=>integer.test(c.type)||/^(?:DOUBLE|REAL|FLOAT4?|FLOAT8|DOUBLE PRECISION)$/iu.test(c.type)
 type Metric=DataPlan['metrics'][number]
@@ -171,6 +172,6 @@ export function statisticsText(d:DataReceipt,locale:Locale){
   const captions=metricCaptions(d,locale)
   const fields=d.columns.map((col,i)=>captions?.[i]?captions[i]!.label+
     (captions[i]!.fields.length?' '+captions[i]!.fields.join(', '):''):col)
-  const values=d.rows.length===1?fields.map((field,i)=>clean(field)+' · **'+clean(d.rows[0][i]??'∅')+'**'):[]
+  const values=d.rows.length===1?fields.map((field,i)=>clean(field)+' · **'+clean(shownRows(d)[0][i]??'∅')+'**'):[]
   return [...values,...d.warnings.map(w=>clean(dataNotice(w,locale)))].join('\n\n')
 }

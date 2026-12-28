@@ -197,6 +197,25 @@ test('a reviewed direct answer does not display the final unrelated scalar as a 
   assert.deepEqual(queries().map(query=>query.plan.sql),[east,west])
 })
 
+test('a longer analysis that loses the condition of the question gives no number',async t=>{
+  const catalog=[{id:'t0',name:'Sales',kind:'table',warnings:[],columnCount:2,columns:[
+    {name:'Region',type:'VARCHAR'},{name:'Revenue',type:'DECIMAL(38,2)'}]}]
+  const all='SELECT sum(Revenue) AS Revenue FROM t0',west=all+" WHERE Region = 'West'",question='How much was the revenue from West, and why is it so high?'
+  const total={columns:['Revenue'],rows:[['210']]},own={columns:['Revenue'],rows:[['177']]},finding={text:'Revenue was 177',steps:[1],ids:[]}
+  // Asked once more with the missing word, the model gets it right.
+  const first=session(t,{catalog}),answer=await first.ask({question,steps:[decide(all),decide(west)],results:[total,own],findings:[finding]})
+  assert.match(first.prompts.filter(p=>p.purpose==='data_step').at(-1).messages.at(-1).content,/left out these words[^\n]*West/)
+  assert.match(answer.content,/177/)
+  assert.doesNotMatch(answer.content,/210/)
+  const second=session(t,{catalog}),never=await second.ask({question,steps:[decide(all),decide(all)],results:[total,total]})
+  assert.match(never.content,/did not understand “West”/)
+  assert.equal(never.data,undefined)
+  assert.equal(second.queries().length,2,'the comparison itself needs no query here')
+  const right=session(t,{catalog})
+  assert.match((await right.ask({question,steps:[decide(west)],results:[own],findings:[finding]})).content,/177/)
+  assert.equal(right.queries().length,1)
+})
+
 for(const live of [false,true])test('reopened '+(live?'live':'file')+' investigations retain only relevant earlier context',async t=>{
   const {ask,c,prompts}=session(t,{live})
   await ask()

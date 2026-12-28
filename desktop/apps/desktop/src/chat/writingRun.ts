@@ -1,3 +1,4 @@
+import {useful,type Guard} from './tableGuard'
 import {csvDraft,officeFormat,officeIntent,directOffice} from './office'
 import {officeSourceText,readOfficeSource,usesSourceOfficePreview,type OfficeSource} from './officeSourcePreview'
 import {editableTable,exactOfficeEdit,extractedDraft,importDraft,literalOfficeRequest,officeRevision,validPptxBodyEnds} from './officeImport'
@@ -17,7 +18,7 @@ import {anotherSince,savesOpenText} from './savedAs.ts'
 import {leavesAsIs,onlyGood,polite} from './noRequest.ts'
 import {documentLanguage} from './language'
 import {commonForms} from './hebrewForms.ts'
-import {classifyFactualRisk,factualAnswerRule,memoryNote,provisional,reviewFactualAnswer,withoutNotes,type FactualAudit} from './factualReliability'
+import {classifyFactualRisk,factualAnswerRule,memoryNote,provisional,reviewFactualAnswer,tableNote,withoutNotes,type FactualAudit} from './factualReliability'
 import {asksAboutWorld,asksOwnText,chatTextRequest,ownTextContext,ownTextRequest,ownTextTurn} from './ownText'
 import {checkText,datesAsGiven,needsMemoryNote} from './textCheck'
 import {finishedDocument,nameRule,ownDocumentRule,wordRule} from './finishedText'
@@ -491,7 +492,9 @@ async function projectMaterial(c:Conversation,v:Version,goal:string,signal:Abort
   return pack(v.files,match.selected,goal,5200).map(item=>({path:item.path,excerpt:item.text}))
 }
 
-type Request={known?:string[],photo?:Message['photo'],c:Conversation,messages:Message[],action:Action,locale:Locale,base?:Version,signal:AbortSignal,
+type Request={known?:string[],
+  /** For a text about an attached table: leaves out what the table does not hold. */
+  guard?:Guard,photo?:Message['photo'],c:Conversation,messages:Message[],action:Action,locale:Locale,base?:Version,signal:AbortSignal,
   staged?:(doc:Writing)=>Promise<void>,appendix?:string,
   write:(messages:Turn[])=>Promise<string>,phase:(s:string)=>void,ui:(en:string,he:string)=>string}
 
@@ -517,7 +520,7 @@ export function besideVersion(messages:Message[],previous:Writing,next:{title:st
   return check?{check}:{}
 }
 
-export async function writeDocument({c,photo,messages,action,locale,base,signal,write,phase,ui,staged,appendix,known}:Request){
+export async function writeDocument({c,photo,messages,action,locale,base,signal,write,phase,ui,staged,appendix,known,guard}:Request){
   const previous=selectedWriting(c),last=messages.at(-1)!
   const files=last.attachments??[],request=authored(last.content,files)
   const savedFormat=last.mode!=='chat'&&last.mode!=='build'?savedOfficeRevision(c,last.content,files):undefined
@@ -581,8 +584,9 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
   const inherited=!files.length&&(revise||!!output)&&provisional(audit)?audit:undefined
   const informs=revise&&!files.length&&asksAboutWorld(request)
   const own=!files.length&&!inherited&&!informs&&(ownTextTurn(messages)||revise&&origin>0&&ownTextTurn(messages.slice(0,origin)))
-  let warning=!!inherited||informs&&!output
+  let warning=!!inherited||informs&&!output,compared=false
   if(inherited)factualAudit={...inherited}
+  const authoredNow=!output
   if(!output){
     phase(ui(revise?'Revising your document':'Writing your document',revise?'עדכון המסמך':'כתיבת המסמך'))
     // Revisions of uploaded Office files need all extracted content in
@@ -653,7 +657,7 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
       if(attempt)throw Error('writing_title')
     }
     const shorter=revise&&wantsShorter(request),keepTitle=revise&&!translation&&keepsTitle(request)
-    let reminder='',beginning='',usable:typeof output
+    let reminder='',beginning='',usable:typeof output,first:typeof output,faults=''
     for(let attempt=0;attempt<2&&!output;attempt++){
       signal.throwIfAborted()
       try{
@@ -679,9 +683,9 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
           reviewed=checked.content;factualAudit=checked.audit
         }else if(verifyNew){
           const draft=splitDocument(reviewed,await untitled(reviewed))
-          const checked=reviewFactualAnswer(draft.body,{risk,locale:target??locale,question:request,apart:true})
+          const checked=reviewFactualAnswer(draft.body,{risk,locale:target??locale,question:request,apart:true,figures:!!guard?.facts})
           const title=evidenceReview('',[],draft.title).titleOK?draft.title:locale==='he'?'סקירה':'Overview'
-          reviewed='# '+title+'\n\n'+checked.content;factualAudit=checked.audit;warning=!!checked.note
+          reviewed='# '+title+'\n\n'+checked.content;factualAudit=checked.audit;compared=!!checked.note&&!!guard?.facts;warning=!!checked.note&&!compared
         }
         const draft:Message={id:uid(),role:'assistant',state:'done',sources,
           content:reviewed}
@@ -723,16 +727,24 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
         }
         if(revise&&!translation&&(changesPoint(request)&&otherText(previous!.body,body)||onlyAnswers(previous!.body,body,request)))throw Error('writing_other')
         output=usable&&usable.body.length<=body.length?usable:{title,body}
+        // Numbers that do not fit the attached table: once more, with the faults named. The better one of both stays.
+        if(guard&&(!attempt||first)){
+          const {text,left,why}=guard.check(output.body,own)
+          if(!attempt&&left&&(own||!useful(text))){first=output;faults=guard.critique(why);output=undefined;throw Error('writing_table_numbers')}
+          if(first&&guard.check(first.body,own).left<left)output=first
+        }
         if(factualAudit)factualAudit.revised=attempt>0
         break
       }catch(e){
         signal.throwIfAborted()
         // The first text was complete, only not shorter. Do not lose it now.
         if(usable&&attempt){output=usable;break}
+        if(first&&attempt){output=first;break}
         if(!(e instanceof Error)||!/^writing_|^context_limit/.test(e.message))throw e
         if(attempt)throw e.message==='context_limit'?Error('writing_model_limit'):e.message==='writing_unchanged'?Error('writing_same'):e
         reminder=translation&&['writing_unchanged','writing_language'].includes(e.message)?
           ' The last draft missed the translation. Translate the requested text in the selected draft into the requested language now. Return the translated document, preserving names and numeric cells.':
+          e.message==='writing_table_numbers'?' '+faults:
           e.message==='writing_long'||shorter&&e.message==='writing_unchanged'?
           ' The last draft was not shorter. Keep only the most important points and write about half as much.':
           e.message==='context_limit'?
@@ -752,6 +764,15 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
     }
   }
   if(!output)throw Error('writing_empty')
+  let missing=''
+  if(guard&&authoredNow){
+    const {text,left,confirmed}=guard.check(output.body,own),table=(body:string)=>format!=='xlsx'||writingBlocks(body).some(b=>b.kind==='table')
+    const fits=!left||useful(text)&&table(text),body=fits?text:guard.figures()
+    if(!body||!table(body))throw Error('writing_table_numbers')
+    missing=fits?guard.note(left):guard.replaced
+    if(compared&&!confirmed){compared=false;warning=true}
+    output={title:guard.check(output.title).left?ui('Report','דוח'):output.title,body}
+  }
   // Files of an earlier version, and answers from the chat, can still contain it.
   const noted=files.length||output===previous?undefined:withoutNotes(output.body,true)
   if(noted?.note){output={...output,body:noted.text.trim()};warning=true}
@@ -818,6 +839,6 @@ export async function writeDocument({c,photo,messages,action,locale,base,signal,
     'שמרתי חוברת חדשה מהתאים הגלויים. הקובץ המקורי נשאר ללא שינוי. העיצוב והנוסחאות המקוריים לא הועתקו.'):
     ui('I saved a new presentation from the slide text. The original file is unchanged. Images and layout are not carried over.',
       'שמרתי מצגת חדשה מטקסט השקופיות. הקובץ המקורי נשאר ללא שינוי. התמונות והעיצוב המקוריים לא הועתקו.')
-  return {writing,content:officeCopy?notice:textCopy?copied:content+values+ending+(warning?' '+memoryNote(locale):''),...(sources?{sources}:{}),...(factualAudit?{factualAudit}:{}),
+  return {writing,content:officeCopy?notice:textCopy?copied:content+values+ending+(warning?' '+memoryNote(locale):compared?' '+tableNote(locale):'')+(missing?' '+missing:''),...(sources?{sources}:{}),...(factualAudit?{factualAudit}:{}),
     ...(check?{check}:{})}
 }

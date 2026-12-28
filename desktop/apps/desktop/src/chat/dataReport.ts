@@ -3,6 +3,7 @@ import type {DataReceipt,DataReportStage,DatasetRef,PendingDataReport} from './d
 import {stepOffset} from './dataTypes'
 import {citationLocation,dataNotice} from './dataDisplay'
 import {dataBytes} from './dataHistory'
+import {shownRows} from './dataDigits'
 import {traceReply} from './analysisTrace'
 import {digest,uid} from './tools'
 import {publish,recoverStagedWriting,verifyWriting,writingPayloadBlocks} from './writingRun'
@@ -90,13 +91,13 @@ export function reportBody(d:DataReceipt,parts:string[],locale:Locale,earlier:Da
       if(refs.some(n=>!Number.isSafeInteger(n)||n<=0||n>receipt.citations.length))throw Error('data_verification')
       const note=refs.length?'\n\n'+refs.map(n=>scope+'S'+n).join(' · '):''
       const scalar=!tables&&s.rows.length===1&&s.rows[0].length===s.columns.length?
-        s.columns.map((name,j)=>cell(name)+' · '+cell(s.rows[0][j])).join('\n\n')+'\n\n':''
+        s.columns.map((name,j)=>cell(name)+' · '+cell(shownRows(s)[0][j])).join('\n\n')+'\n\n':''
       yield 'Q'+number+' · '+cell(s.title)+'\n\n'+scalar+
-        (tables&&i+1<steps.length&&s.columns.length&&fit(s)?reportTable(s)+'\n\n':'')+
+        (tables&&i+1<steps.length&&s.columns.length&&fit(s)?reportTable({columns:s.columns,rows:shownRows(s)})+'\n\n':'')+
         cell(s.sql)+(s.program?'\n\n'+cell(s.program):'')+note
     }
   }
-  const results=d.columns.length&&fit(d)?reportTable(d):''
+  const shown=shownRows(d),results=d.columns.length&&fit(d)?reportTable({columns:d.columns,rows:shown}):''
   const excerpt=limited?t('Excerpt of results','חלק מהתוצאות'):''
   // Stop assembling an oversized full report as soon as its writer budget
   // is exceeded. A resumed task can contain many independently saved parts.
@@ -144,7 +145,7 @@ export function reportBody(d:DataReceipt,parts:string[],locale:Locale,earlier:Da
   for(const w of warnings)add(w)
   if(!add(results)&&d.columns.length>0&&d.columns.length<=12){
     for(let n=Math.min(99,d.rows.length);n>0;n=Math.floor(n/2)){
-      if(add(reportTable({columns:d.columns,rows:d.rows.slice(0,n)})))break
+      if(add(reportTable({columns:d.columns,rows:shown.slice(0,n)})))break
     }
   }
   for(const item of details(d.plan.format!=='xlsx'))add(item)
